@@ -10,179 +10,145 @@
 </script>
 
 <div class="drawer">
-  <!-- Sound -->
-  <section class="group">
-    <h2 class="group-title">Sound</h2>
-    <div class="row">
-      <span class="row-label">Timbre</span>
-      <select
-        aria-label="Sound"
-        value={state.sound}
-        onchange={(e) => state.sound = e.currentTarget.value as SoundName}
-      >
-        {#each SOUNDS as s}
-          <option value={s.name}>{s.name}</option>
-        {/each}
-      </select>
-    </div>
-    <div class="row">
-      <span class="row-label">Volume</span>
-      <div class="value-right">
-        <input
-          class="slider"
-          type="range" min="0" max="1" step="0.1"
-          value={state.volume}
-          oninput={(e) => state.volume = +e.currentTarget.value}
-        />
-        <span class="val-num">{Math.round(state.volume * 100)}%</span>
-      </div>
-    </div>
-  </section>
+  <div class="row">
+    <label for="sfx-sound">Sound</label>
+    <select id="sfx-sound" value={state.sound}
+      onchange={(e) => state.sound = e.currentTarget.value as SoundName}
+    >
+      {#each SOUNDS as s}
+        <option value={s.name}>{s.name}</option>
+      {/each}
+    </select>
+  </div>
 
-  <!-- Timing -->
-  <section class="group">
-    <h2 class="group-title">Timing</h2>
-    <div class="row">
-      <span class="row-label">Tempo ramp</span>
-      <input class="switch" type="checkbox" aria-label="Tempo ramp"
-        checked={state.ramp.active}
-        onchange={(e) => state.ramp.active = e.currentTarget.checked}
+  <div class="row">
+    <label for="sfx-volume">Volume</label>
+    <div class="value-right">
+      <input id="sfx-volume" class="slider" type="range" min="0" max="1" step="0.1"
+        value={state.volume}
+        oninput={(e) => state.volume = +e.currentTarget.value}
       />
+      <span class="val-num">{Math.round(state.volume * 100)}%</span>
     </div>
-    {#if state.ramp.active}
-      <div class="sub">
-        <div class="row">
-          <span class="row-label">Range</span>
-          <div class="value-right">
-            <input class="num" type="number" aria-label="Start BPM"
-              bind:value={state.ramp.startBpm} min="20" max="300" />
-            <span class="arrow">→</span>
-            <input class="num" type="number" aria-label="End BPM"
-              bind:value={state.ramp.endBpm} min="20" max="300" />
-          </div>
-        </div>
-        <div class="row">
-          <span class="row-label">Rate</span>
-          <select class="rate" aria-label="Ramp rate"
-            value={state.ramp.perBar ? 'per bar' : 'per sec'}
-            onchange={(e) => state.ramp.perBar = e.currentTarget.value === 'per bar'}
-          >
-            <option>per bar</option>
-            <option>per sec</option>
-          </select>
-        </div>
-        <div class="row">
-          <span class="row-label">Adjust</span>
-          <div class="value-right">
-            <label class="pair"><span>Step</span>
-              <input class="num sm" type="number" bind:value={state.ramp.increment} aria-label="Step" />
-            </label>
-            <label class="pair"><span>Max</span>
-              <input class="num sm" type="number" bind:value={state.ramp.maxBpm} aria-label="Max BPM" />
-            </label>
-          </div>
-        </div>
-      </div>
-    {/if}
+  </div>
 
-    <div class="row">
-      <span class="row-label">Duration limit</span>
-      <input class="switch" type="checkbox" aria-label="Duration limit"
+  <div class="row">
+    <span class="outer-label">Duration limit</span>
+    <label class="check">
+      <input type="checkbox" aria-label="Duration limit"
         checked={state.duration.active}
         onchange={(e) => state.duration.active = e.currentTarget.checked}
       />
-    </div>
-    {#if state.duration.active}
-      <div class="sub">
-        <div class="row">
-          <span class="row-label">Length</span>
-          <div class="value-right">
-            <input class="num" type="number" bind:value={state.duration.value}
-              min="1" max="9999" aria-label="Duration" />
-            <select class="unit-select" aria-label="Duration unit"
-              value={state.duration.unit}
-              onchange={(e) => state.duration.unit = e.currentTarget.value as 'bars' | 'sec' | 'min'}
-            >
-              <option value="bars">bars</option>
-              <option value="sec">sec</option>
-              <option value="min">min</option>
-            </select>
-          </div>
-        </div>
-      </div>
-    {/if}
-  </section>
-
-  <!-- Mute -->
-  <section class="group">
-    <h2 class="group-title">Mute</h2>
+      <span class="box" aria-hidden="true"></span>
+    </label>
+  </div>
+  {#if state.duration.active}
     <div class="row">
-      <span class="row-label">Mute pattern</span>
-      <input class="switch" type="checkbox" aria-label="Mute pattern"
+      <span></span>
+      <div class="value-right">
+        <input class="num" type="number" bind:value={state.duration.value}
+          min="1" max="9999" aria-label="Duration" />
+        <select class="unit-select" aria-label="Duration unit"
+          value={state.duration.unit}
+          onchange={(e) => state.duration.unit = e.currentTarget.value as 'bars' | 'sec' | 'min'}
+        >
+          <option value="bars">bars</option>
+          <option value="sec">sec</option>
+          <option value="min">min</option>
+        </select>
+      </div>
+    </div>
+  {/if}
+
+  <div class="row">
+    <span class="outer-label">Tempo ramp</span>
+    <label class="check">
+      <input type="checkbox" aria-label="Tempo ramp"
+        checked={state.ramp.active}
+        onchange={(e) => state.ramp.active = e.currentTarget.checked}
+      />
+      <span class="box" aria-hidden="true"></span>
+    </label>
+  </div>
+  {#if state.ramp.active}
+    <div class="row">
+      <span></span>
+      <div class="value-right">
+        <input class="num" type="number" bind:value={state.ramp.startBpm} min="20" max="300" aria-label="Start BPM" />
+        <span class="arrow">→</span>
+        <input class="num" type="number" bind:value={state.ramp.endBpm} min="20" max="300" aria-label="End BPM" />
+      </div>
+    </div>
+    <div class="row">
+      <span></span>
+      <div class="value-right">
+        <select aria-label="Ramp rate"
+          value={state.ramp.perBar ? 'per bar' : 'per sec'}
+          onchange={(e) => state.ramp.perBar = e.currentTarget.value === 'per bar'}
+        >
+          <option>per bar</option>
+          <option>per sec</option>
+        </select>
+        <label class="pair"><span>Step</span>
+          <input class="num sm" type="number" bind:value={state.ramp.increment} aria-label="Step" /></label>
+        <label class="pair"><span>Max</span>
+          <input class="num sm" type="number" bind:value={state.ramp.maxBpm} aria-label="Max BPM" /></label>
+      </div>
+    </div>
+  {/if}
+
+  <div class="row">
+    <span class="outer-label">Mute</span>
+    <label class="check">
+      <input type="checkbox" aria-label="Mute"
         checked={state.mute.active}
         onchange={(e) => state.mute.active = e.currentTarget.checked}
       />
-    </div>
-    {#if state.mute.active}
-      <div class="sub">
-        <div class="row">
-          <span class="row-label">Pattern</span>
-          <div class="value-right">
-            <input class="num sm" type="number" bind:value={state.mute.barsOn} aria-label="Bars on" />
-            <span class="dim">on</span>
-            <input class="num sm" type="number" bind:value={state.mute.barsOff} aria-label="Bars off" />
-            <span class="dim">off</span>
-          </div>
-        </div>
-      </div>
-    {/if}
-  </section>
-
-  <!-- Monitor -->
-  <section class="group">
-    <h2 class="group-title">Monitor</h2>
+      <span class="box" aria-hidden="true"></span>
+    </label>
+  </div>
+  {#if state.mute.active}
     <div class="row">
-      <span class="row-label">Elapsed</span>
-      <div class="value-right stopwatch">
-        <span class="sw-item"><b>{state.elapsedBars}</b> bars</span>
-        <span class="sw-item sep"><b>{formatTime(state.elapsedSec)}</b></span>
+      <span></span>
+      <div class="value-right">
+        <input class="num sm" type="number" bind:value={state.mute.barsOn} aria-label="Bars on" />
+        <span class="dim">on</span>
+        <input class="num sm" type="number" bind:value={state.mute.barsOff} aria-label="Bars off" />
+        <span class="dim">off</span>
       </div>
     </div>
-    <details class="diag">
-      <summary>Click diagnostics</summary>
-      <ClickStats {stats} />
-    </details>
-  </section>
+  {/if}
+
+  <div class="row">
+    <span class="outer-label">Elapsed</span>
+    <div class="value-right stopwatch">
+      <span class="sw-item"><b>{state.elapsedBars}</b> bars</span>
+      <span class="sw-item sep"><b>{formatTime(state.elapsedSec)}</b></span>
+    </div>
+  </div>
+
+  <details class="diag">
+    <summary>Click diagnostics</summary>
+    <ClickStats {stats} />
+  </details>
 </div>
 
 <style>
   .drawer {
-    display: flex; flex-direction: column; gap: 1.25rem;
-  }
-  .group {
-    display: flex; flex-direction: column; gap: 0.6rem;
-  }
-  .group-title {
-    font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.22em;
-    color: #b08d4f; font-weight: 600; margin: 0;
-    display: flex; align-items: center; gap: 0.6rem;
-  }
-  .group-title::after {
-    content: ""; flex: 1; height: 1px; background: #2b241b;
+    display: flex; flex-direction: column; gap: 0.85rem;
   }
   .row {
     display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
   }
-  .row-label {
+  .row label {
+    display: flex; align-items: center; gap: 0.5rem;
+    font-size: 0.82rem; color: #a3967a;
+  }
+  .outer-label {
     font-size: 0.82rem; color: #a3967a;
   }
   .value-right {
     display: flex; align-items: center; gap: 0.5rem; justify-content: flex-end;
-  }
-  .sub {
-    display: flex; flex-direction: column; gap: 0.45rem;
-    padding: 0.6rem 0.7rem; margin-left: 0.25rem;
-    border-left: 1px solid #322a20; background: #181512; border-radius: 0 6px 6px 0;
   }
   .num, select {
     background: #1c1915; border: 1px solid #3a322a; color: #e8e4da;
@@ -195,17 +161,63 @@
   .dim { color: #6a5f4d; font-size: 0.7rem; }
   .pair {
     display: flex; align-items: center; gap: 0.4rem;
-    font-size: 0.7rem; color: #8a7f6d;
+    font-size: 0.7rem; color: #8a7f6d; margin-left: 0.3rem;
   }
-  .slider { flex: 1; max-width: 130px; accent-color: #b3352b; }
-  .val-num { font-size: 0.8rem; color: #ece4d2; min-width: 2.6rem; text-align: right; font-variant-numeric: tabular-nums; }
-  .rate { width: auto; }
-  .unit-select { width: auto; padding-right: 0.4rem; }
 
-  /* classic checkbox switch */
-  .switch {
-    width: 16px; height: 16px; accent-color: #b3352b; cursor: pointer;
+  /* --- custom checkbox --- */
+  .check {
+    position: relative; display: inline-flex; cursor: pointer; line-height: 0;
   }
+  .check input {
+    position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none;
+  }
+  .check .box {
+    width: 20px; height: 20px; border-radius: 5px;
+    border: 1px solid #4a4132; background: #121008;
+    position: relative; transition: background 0.12s, border-color 0.12s;
+  }
+  .check .box::after {
+    content: ""; position: absolute; left: 6px; top: 2px;
+    width: 5px; height: 10px; opacity: 0;
+    border: solid #18130c; border-width: 0 2.5px 2.5px 0;
+    transform: rotate(45deg) scale(0.6); transition: opacity 0.12s, transform 0.12s;
+  }
+  .check input:checked + .box { background: #c9a463; border-color: #c9a463; }
+  .check input:checked + .box::after { opacity: 1; transform: rotate(45deg) scale(1); }
+  .check input:focus-visible + .box { outline: 1px solid #b08d4f; outline-offset: 3px; }
+  .check:hover input:enabled + .box { border-color: #6a5c42; }
+
+  /* --- custom range slider --- */
+  .slider {
+    flex: 1; max-width: 130px;
+    -webkit-appearance: none; appearance: none;
+    background: transparent; height: 22px; cursor: pointer;
+  }
+  .slider:focus { outline: none; }
+  .slider::-webkit-slider-runnable-track {
+    height: 3px; border-radius: 2px;
+    background: linear-gradient(#3a322a, #3a322a);
+  }
+  .slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 16px; height: 16px; margin-top: -6.5px;
+    border-radius: 50%;
+    background: linear-gradient(#dfc58b, #a98a4f);
+    border: 1px solid #7a5a2e;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+  }
+  .slider::-moz-range-track {
+    height: 3px; border-radius: 2px; background: #3a322a;
+  }
+  .slider::-moz-range-thumb {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: linear-gradient(#dfc58b, #a98a4f);
+    border: 1px solid #7a5a2e;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+  }
+  .slider:focus-visible { outline: 1px solid #b08d4f; outline-offset: 3px; border-radius: 3px; }
+  .val-num { font-size: 0.8rem; color: #ece4d2; min-width: 2.6rem; text-align: right; font-variant-numeric: tabular-nums; }
+  .unit-select { width: auto; padding-right: 0.4rem; }
 
   .stopwatch { gap: 1rem; font-variant-numeric: tabular-nums; }
   .sw-item b { color: #ece4d2; font-weight: 600; }
@@ -213,7 +225,7 @@
   .sep b { font-size: 0.95rem; }
 
   .diag {
-    margin-top: 0.15rem; border-top: 1px solid #2b241b; padding-top: 0.5rem;
+    border-top: 1px solid #2b241b; padding-top: 0.5rem;
   }
   .diag summary {
     cursor: pointer; font-size: 0.72rem; letter-spacing: 0.1em;

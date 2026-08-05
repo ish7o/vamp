@@ -105,6 +105,8 @@
     } else {
       syncClock()
       clock.start()
+      appState.elapsedSec = 0
+      appState.elapsedBars = 0
       appState.running = true
     }
   }
@@ -201,21 +203,28 @@ function onBpmWheel(event: WheelEvent) {
     urlTimer = setTimeout(() => history.replaceState(null, '', url), 150)
   })
 
-  // poll click-interval stats and stopwatch stats while running
-  // (capture into locals — do not read the reactive `clickStats` inside the
-  // effect that writes it, or Svelte treats it as a self-referencing effect)
+  // live stopwatch + stats. The elapsed timer is driven by requestAnimationFrame
+  // from a wall-clock start time, so it ticks smoothly instead of stuttering on
+  // a coarse poll of the beat-quantized clock value.
   $effect(() => {
-    const read = () => {
+    const readStats = () => {
       const s = clock.getStats()
       if (!s) return
-      appState.elapsedSec = s.elapsedSec
       appState.elapsedBars = s.elapsedBars
       clickStats = s
     }
-    read()
+    readStats()
     if (!appState.running) return
-    const id = setInterval(read, 100)
-    return () => clearInterval(id)
+
+    const start = performance.now() - appState.elapsedSec * 1000
+    let raf = 0
+    const frame = () => {
+      readStats()
+      appState.elapsedSec = (performance.now() - start) / 1000
+      raf = requestAnimationFrame(frame)
+    }
+    raf = requestAnimationFrame(frame)
+    return () => cancelAnimationFrame(raf)
   })
 </script>
 

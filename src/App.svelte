@@ -220,6 +220,17 @@ function onBpmWheel(event: WheelEvent) {
 </script>
 
 <div class="app">
+  <!-- barely-visible mechanical metronome silhouette, purely a texture -->
+  <div class="metronome-bg" aria-hidden="true">
+    <svg viewBox="0 0 240 320" fill="none" stroke="#d9c49b">
+      <path d="M120 42 L42 300 H198 Z" stroke-width="2" />
+      <path d="M120 42 V258" stroke-width="1.5" />
+      <circle cx="120" cy="272" r="11" stroke-width="2" />
+      <path d="M120 74 H136 M120 106 H148 M120 138 H148 M120 170 H136" stroke-width="1.5" />
+      <line x1="112" y1="286" x2="128" y2="286" stroke-width="2" />
+    </svg>
+  </div>
+
   <BpmDisplay
     state={appState}
     {currentBeat}
@@ -265,6 +276,7 @@ function onBpmWheel(event: WheelEvent) {
 
 <style>
   .app {
+    position: relative;
     max-width: 480px;
     width: 100%;
     margin: 0 auto;
@@ -273,14 +285,24 @@ function onBpmWheel(event: WheelEvent) {
     gap: 1.5rem;
     padding: 1rem 1rem 2rem;
   }
+  .metronome-bg {
+    position: fixed; inset: 0; z-index: 0;
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: none; opacity: 0.045;
+  }
+  .metronome-bg svg {
+    width: 260px; height: 340px;
+    transform: translateY(8vh);
+  }
   .drawer-toggle {
+    position: relative; z-index: 1;
     display: flex; justify-content: center;
   }
   .drawer-toggle button {
-    background: none; border: 1px solid #2a2a2a; color: #555;
+    background: none; border: 1px solid #3a322a; color: #7a6f5c;
     padding: 0.5rem 1.5rem; border-radius: 999px; font-size: 0.8rem;
-    cursor: pointer; transition: all 0.15s;
+    font-family: inherit; cursor: pointer; transition: all 0.15s;
   }
-  .drawer-toggle button:hover { border-color: #444; color: #888; }
-  .drawer-toggle button.open { color: #f04e4e; border-color: #f04e4e; }
+  .drawer-toggle button:hover { border-color: #6a5c42; color: #c9b98f; }
+  .drawer-toggle button.open { color: #b3352b; border-color: #b3352b; }
 </style>

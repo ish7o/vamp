@@ -128,21 +128,22 @@
     display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
   }
   .control-row label {
-    font-size: 0.8rem; color: #888; min-width: 4rem;
+    font-size: 0.8rem; color: #8a7f6d; min-width: 4rem;
     display: flex; align-items: center; gap: 0.5rem;
   }
   .control-row input[type="number"],
   .control-row select {
-    background: #1a1a1a; border: 1px solid #333; color: #e0e0e0;
-    border-radius: 8px; padding: 0.4rem 0.75rem; font-size: 0.9rem;
+    background: #1c1915; border: 1px solid #3a322a; color: #e8e4da;
+    border-radius: 6px; padding: 0.4rem 0.75rem; font-size: 0.9rem;
+    font-family: Georgia, 'Times New Roman', serif;
     width: 80px; text-align: center;
   }
-  .control-row input[type="number"] { -moz-appearance: textfield; }
-  .control-row input[type="range"] { flex: 1; max-width: 120px; }
-  .control-row .unit { font-size: 0.75rem; color: #555; min-width: 2rem; }
+  .control-row input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+  .control-row input[type="range"] { flex: 1; max-width: 120px; accent-color: #b3352b; }
+  .control-row .unit { font-size: 0.75rem; color: #6a5f4d; min-width: 2rem; }
   .control-row .stopwatch {
     display: flex; gap: 1rem; font-size: 1.1rem; font-variant-numeric: tabular-nums;
   }
-  .stopwatch span { color: #888; font-size: 0.75rem; }
-  .stopwatch .val { color: #e0e0e0; font-size: 1.2rem; font-weight: 600; }
+  .stopwatch span { color: #8a7f6d; font-size: 0.75rem; }
+  .stopwatch .val { color: #ece4d2; font-size: 1.2rem; font-weight: 600; }
 </style>

@@ -106,6 +106,17 @@
       startMomentum(vel * 0.6)
     }
   }
+
+  // dial tick marks around the rim
+  const TICKS = Array.from({ length: 12 }, (_, i) => {
+    const a = ((i * 30 - 90) * Math.PI) / 180
+    return {
+      x1: 100 + 84 * Math.cos(a),
+      y1: 100 + 84 * Math.sin(a),
+      x2: 100 + 92 * Math.cos(a),
+      y2: 100 + 92 * Math.sin(a),
+    }
+  })
 </script>
 
 <div class="bpm-section">
@@ -128,6 +139,9 @@
   >
     <svg viewBox="0 0 200 200">
       <circle class="track" cx="100" cy="100" r="90" />
+      {#each TICKS as t}
+        <line class="tick" x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} />
+      {/each}
       <circle class="fill" cx="100" cy="100" r="90"
         style="stroke-dashoffset: {565.48 - (state.bpm - 20) / 280 * 565.48}"
       />
@@ -149,6 +163,7 @@
 
 <style>
   .bpm-section {
+    position: relative; z-index: 1;
     display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding-top: 1rem;
   }
   .bpm-ring {
@@ -160,31 +175,46 @@
   .bpm-ring svg {
     position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg);
   }
-  .bpm-ring svg circle { fill: none; stroke-width: 6; }
-  .bpm-ring svg .track { stroke: #2a2a2a; }
+  .bpm-ring svg circle { fill: none; stroke-width: 4; }
+  .bpm-ring svg .track { stroke: #332c22; }
+  .bpm-ring svg .tick { stroke: #b08d4f; stroke-width: 2; opacity: 0.55; }
   .bpm-ring svg .fill {
-    stroke: #f04e4e; stroke-dasharray: 565.48; stroke-linecap: round;
+    stroke: #c9a463; stroke-dasharray: 565.48; stroke-linecap: round;
     transition: stroke-dashoffset 0.15s;
   }
-  .bpm-ring.active svg .fill { stroke: #4ec04e; }
+  .bpm-ring.active svg .fill { stroke: #b3352b; }
   .bpm-inner {
     display: flex; flex-direction: column; align-items: center; z-index: 1;
   }
-  .bpm-value { font-size: 4rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
-  .bpm-label { font-size: 0.8rem; color: #888; text-transform: uppercase; letter-spacing: 0.08em; }
-  .bpm-italian { font-size: 1rem; color: #f04e4e; font-weight: 500; margin-top: 0.1rem; }
+  .bpm-value {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 4rem; font-weight: 700; letter-spacing: 0; line-height: 1;
+    color: #ece4d2;
+  }
+  .bpm-label {
+    font-size: 0.72rem; color: #b08d4f; text-transform: uppercase; letter-spacing: 0.28em;
+    margin-top: 0.2rem;
+  }
+  .bpm-italian {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 1rem; color: #b3352b; font-style: italic; margin-top: 0.15rem;
+  }
   .bpm-adjust {
+    position: relative; z-index: 1;
     display: flex; gap: 0.75rem; align-items: center; margin-top: 0.25rem;
   }
   .bpm-adjust button {
-    background: none; border: 1px solid #333; color: #888;
+    background: none; border: 1px solid #3a322a; color: #a3967a;
+    font-family: Georgia, 'Times New Roman', serif;
     font-size: 1.1rem; cursor: pointer; width: 44px; height: 44px;
-    border-radius: 10px; display: flex; align-items: center; justify-content: center;
-    transition: background 0.15s, color 0.15s;
+    border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
   }
-  .bpm-adjust button:hover { background: #1a1a1a; color: #e0e0e0; }
-  .bpm-adjust button:active { background: #2a2a2a; }
+  .bpm-adjust button:hover { background: #1c1915; color: #e8e4da; border-color: #6a5c42; }
+  .bpm-adjust button:active { background: #26211a; }
   .bpm-adjust .bpm-current {
+    font-family: Georgia, 'Times New Roman', serif;
     font-size: 1.1rem; font-weight: 600; min-width: 3rem; text-align: center;
+    color: #ece4d2;
   }
 </style>

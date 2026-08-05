@@ -32,12 +32,13 @@
   }
   .buttons { display: flex; gap: 0.3rem; flex-wrap: wrap; }
   .buttons button {
-    background: none; border: 1px solid #333; color: #888;
+    background: none; border: 1px solid #3a322a; color: #a3967a;
     padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 1.1rem;
+    font-family: Georgia, 'Times New Roman', serif;
     cursor: pointer; transition: all 0.15s; min-width: 3rem;
   }
   .buttons button.active {
-    background: #f04e4e; border-color: #f04e4e; color: #fff;
+    background: #b3352b; border-color: #b3352b; color: #f4e7c9;
   }
-  .buttons button:hover { border-color: #555; }
+  .buttons button:hover { border-color: #6a5c42; color: #e8e4da; }
 </style>

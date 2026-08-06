@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>cliknoet — BPM circle animation mockups</title>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+
+      body {
+        font-family: Georgia, 'Times New Roman', serif;
+        background: #0f0e0c; color: #e8e4da;
+        padding: 2rem 1rem 4rem;
+      }
+      h1 {
+        font-size: 1.2rem; font-weight: 600; letter-spacing: 0.08em;
+        text-transform: uppercase; color: #b08d4f; text-align: center; margin-bottom: 0.4rem;
+      }
+      .sub { text-align: center; color: #6a5f4d; font-size: 0.8rem; margin-bottom: 2.5rem; }
+
+      .grid {
+        display: flex; flex-wrap: wrap; gap: 2rem; justify-content: center;
+        max-width: 1100px; margin: 0 auto;
+      }
+      .card {
+        width: 300px; background: #141210; border: 1px solid #2b241b;
+        border-radius: 10px; padding: 1.25rem 1.25rem 1rem;
+        display: flex; flex-direction: column; gap: 0.9rem;
+      }
+      .card h2 { font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase; color: #c9a463; }
+      .card p { font-size: 0.78rem; color: #8a7f6d; line-height: 1.5; min-height: 3.2em; }
+      .stage { position: relative; height: 220px; display: flex; align-items: center; justify-content: center; }
+
+      /* ---------- shared base ring ---------- */
+      .ring {
+        position: relative; width: 200px; height: 200px;
+      }
+      .ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+      .ring svg circle { fill: none; stroke-width: 5; }
+      .ring svg .track { stroke: #332c22; }
+      .ring svg .fill {
+        stroke: #c9a463; stroke-dasharray: 565.48; stroke-linecap: round;
+        stroke-dashoffset: calc(565.48 * (1 - var(--p, 0.4)));
+      }
+      .inner {
+        position: absolute; inset: 0; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 0.15rem;
+      }
+      .num { font-size: 3rem; font-weight: 700; color: #ece4d2; line-height: 1; }
+      .lbl { font-size: 0.62rem; letter-spacing: 0.26em; color: #b08d4f; text-transform: uppercase; }
+      .it { font-size: 0.85rem; color: #b3352b; font-style: italic; }
+
+      .beat { will-change: transform, opacity; }
+
+      /* ============================================================
+         IDEA 1 — Beat pulse: the whole ring breathes on every beat,
+         and the arc flashes brighter. Syncs to 60/bpm.
+         ============================================================ */
+      .pulse { animation: pulse 0.5s ease-out infinite; }
+      @keyframes pulse {
+        0%   { transform: scale(1); filter: brightness(1); }
+        30%  { transform: scale(1.045); filter: brightness(1.35); }
+        100% { transform: scale(1); filter: brightness(1); }
+      }
+      .pulse-ring { animation: pulseRing 0.5s ease-out infinite; }
+      @keyframes pulseRing {
+        0%   { stroke: #c9a463; stroke-width: 5; }
+        30%  { stroke: #e0c78c; stroke-width: 6.5; }
+        100% { stroke: #c9a463; stroke-width: 5; }
+      }
+
+      /* ============================================================
+         IDEA 2 — Sweep needle: a brass hand rotates around the ring
+         once per bar (or per beat), like a watch hand / tachymeter.
+         ============================================================ */
+      .needle-wrap { position: absolute; inset: 0; animation: spin 4s linear infinite; }
+      .needle {
+        position: absolute; left: 50%; top: 6px; width: 2px; height: 74px;
+        margin-left: -1px; background: linear-gradient(#e0c78c, #7a5a2e);
+        transform-origin: 50% 94px; border-radius: 2px;
+      }
+      .needle::after {
+        content: ""; position: absolute; bottom: 0; left: 50%; width: 8px; height: 8px;
+        margin-left: -4px; border-radius: 50%; background: #b3352b;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      /* ============================================================
+         IDEA 3 — Comet: a glowing dot orbits the ring, with a fading
+         tail. One lap = one bar (or one subdivision).
+         ============================================================ */
+      .comet-wrap { position: absolute; inset: 0; animation: spin 2s linear infinite; }
+      .comet {
+        position: absolute; left: 50%; top: 2px; width: 10px; height: 10px;
+        margin-left: -5px; border-radius: 50%;
+        background: radial-gradient(circle at 30% 30%, #fff, #e0c78c 40%, #a98a4f);
+        box-shadow: 0 0 8px 2px rgba(201, 164, 99, 0.7);
+      }
+      .comet::after {
+        content: ""; position: absolute; top: 50%; right: 8px; width: 26px; height: 3px;
+        border-radius: 2px; transform: translateY(-50%);
+        background: linear-gradient(90deg, rgba(224,199,140,0.7), rgba(224,199,140,0));
+      }
+
+      /* ============================================================
+         IDEA 4 — Radar sweep: a bright leading arc + fading trail
+         rotates continuously, reading like a radar/tachymeter.
+         ============================================================ */
+      .radar {
+        position: absolute; inset: 0; border-radius: 50%;
+        background: conic-gradient(from 0deg,
+          rgba(224, 199, 140, 0.95) 0deg,
+          rgba(224, 199, 140, 0) 55deg,
+          transparent 55deg, transparent 360deg);
+        -webkit-mask: radial-gradient(farthest-side,
+          transparent calc(100% - 16px), #000 calc(100% - 15px),
+          #000 calc(100% - 4px), transparent calc(100% - 3px));
+        mask: radial-gradient(farthest-side,
+          transparent calc(100% - 16px), #000 calc(100% - 15px),
+          #000 calc(100% - 4px), transparent calc(100% - 3px));
+        animation: spin 3s linear infinite;
+      }
+
+      /* ============================================================
+         IDEA 5 — Beat ripple: on each beat a ring shockwave expands
+         out from the dial edge and fades.
+         ============================================================ */
+      .ripple {
+        position: absolute; left: 50%; top: 50%; width: 200px; height: 200px;
+        margin: -100px 0 0 -100px; border-radius: 50%;
+        border: 2px solid rgba(201, 164, 99, 0.6); opacity: 0; pointer-events: none;
+      }
+      .ripple.run { animation: ripple 0.6s ease-out; }
+      @keyframes ripple {
+        0%   { transform: scale(1); opacity: 0.7; }
+        100% { transform: scale(1.45); opacity: 0; }
+      }
+
+      /* ============================================================
+         IDEA 6 — Tick sequencer: the 12 rim ticks light up one by one
+         around the dial, classic LED/analog light chase.
+         ============================================================ */
+      .ticks { position: absolute; inset: 0; }
+      .ticks span {
+        position: absolute; left: 50%; top: 2px; width: 3px; height: 12px;
+        margin-left: -1.5px; transform-origin: 50% 98px; border-radius: 2px;
+        background: #332c22; animation: tickChase 2.4s steps(1) infinite;
+      }
+      @keyframes tickChase {
+        0%, 100% { background: #332c22; box-shadow: none; }
+        12%      { background: #e0c78c; box-shadow: 0 0 6px rgba(224,199,140,0.9); }
+        24%      { background: #332c22; box-shadow: none; }
+      }
+
+      /* ============================================================
+         IDEA 7 — Brass shimmer: a specular highlight glides across the
+         metal ring like light moving over polished brass.
+         ============================================================ */
+      .shimmer {
+        position: absolute; inset: 0; border-radius: 50%;
+        background: conic-gradient(from -20deg,
+          transparent 0deg, rgba(255,255,255,0) 120deg,
+          rgba(240,225,190,0.55) 150deg, rgba(240,225,190,0) 180deg,
+          transparent 360deg);
+        -webkit-mask: radial-gradient(farthest-side,
+          transparent calc(100% - 16px), #000 calc(100% - 15px),
+          #000 calc(100% - 4px), transparent calc(100% - 3px));
+        mask: radial-gradient(farthest-side,
+          transparent calc(100% - 16px), #000 calc(100% - 15px),
+          #000 calc(100% - 4px), transparent calc(100% - 3px));
+        animation: spin 5s linear infinite;
+      }
+
+      /* ============================================================
+         IDEA 8 — Breathing glow: a soft brass glow around the ring and
+         the BPM numeral slowly breathe with the tempo.
+         ============================================================ */
+      .breath {
+        animation: breath 1.2s ease-in-out infinite;
+      }
+      @keyframes breath {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(201, 164, 99, 0); }
+        50%      { box-shadow: 0 0 26px 4px rgba(201, 164, 99, 0.28); }
+      }
+      .breath .num { animation: numBreath 1.2s ease-in-out infinite; }
+      @keyframes numBreath {
+        0%, 100% { transform: scale(1); }
+        50%      { transform: scale(1.04); }
+      }
+      .breath .it { animation: numBreath 1.2s ease-in-out infinite; }
+
+      .foot { max-width: 700px; margin: 3rem auto 0; color: #6a5f4d; font-size: 0.78rem; line-height: 1.6; text-align: center; }
+      .foot b { color: #a3967a; }
+    </style>
+  </head>
+  <body>
+    <h1>BPM circle — animation mockups</h1>
+    <div class="sub">All dummies run on fake timings (120 BPM = 500ms/beat). In the app they'd sync to the real scheduler.</div>
+
+    <div class="grid">
+
+      <!-- 1 -->
+      <div class="card">
+        <h2>1 · Beat pulse</h2>
+        <p>Ring and arc breathe on every beat — subtle scale + brightness flash. Pure CSS, syncs to 60/bpm.</p>
+        <div class="stage">
+          <div class="ring pulse">
+            <svg viewBox="0 0 200 200">
+              <circle class="track" cx="100" cy="100" r="90" />
+              <circle class="fill pulse-ring" cx="100" cy="100" r="90" style="--p:0.42" />
+            </svg>
+            <div class="inner"><div class="num">120</div><div class="lbl">BPM</div><div class="it">Allegro</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2 -->
+      <div class="card">
+        <h2>2 · Sweep needle</h2>
+        <p>A brass hand rotates once per bar — watch/tachymeter feel. Red counterweight is the bob.</p>
+        <div class="stage">
+          <div class="ring">
+            <svg viewBox="0 0 200 200">
+              <circle class="track" cx="100" cy="100" r="90" />
+              <circle class="fill" cx="100" cy="100" r="90" style="--p:0.42" />
+            </svg>
+            <div class="needle-wrap"><div class="needle"></div></div>
+            <div class="inner"><div class="num">120</div><div class="lbl">BPM</div><div class="it">Allegro</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 -->
+      <div class="card">
+        <h2>3 · Comet orbit</h2>
+        <p>A glowing dot with a fading tail orbits the dial. One lap per bar — great for subdivisions.</p>
+        <div class="stage">
+          <div class="ring">
+            <svg viewBox="0 0 200 200">
+              <circle class="track" cx="100" cy="100" r="90" />
+              <circle class="fill" cx="100" cy="100" r="90" style="--p:0.42" />
+            </svg>
+            <div class="comet-wrap"><div class="comet"></div></div>
+            <div class="inner"><div class="num">120</div><div class="lbl">BPM</div><div class="it">Allegro</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 -->
+      <div class="card">
+        <h2>4 · Radar sweep</h2>
+        <p>Bright leading arc + fading trail sweeps the ring. Continuous, reads as "scanning the tempo".</p>
+        <div class="stage">
+          <div class="ring">
+            <svg viewBox="0 0 200 200">
+              <circle class="track" cx="100" cy="100" r="90" />
+              <circle class="fill" cx="100" cy="100" r="90" style="--p:0.42" />
+            </svg>
+            <div class="radar"></div>
+            <div class="inner"><div class="num">120</div><div class="lbl">BPM</div><div class="it">Allegro</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 -->
+      <div class="card">
+        <h2>5 · Beat ripple</h2>
+        <p>A shockwave ring expands off the dial on every beat. Strong "now" feedback, very tactile.</p>
+        <div class="stage">
+          <div class="ring">
+            <svg viewBox="0 0 200 200">
+              <circle class="track" cx="100" cy="100" r="90" />
+              <circle class="fill" cx="100" cy="100" r="90" style="--p:0.42" />
+            </svg>
+            <div class="ripple run" id="ripple"></div>
+            <div class="inner"><div class="num">120</div><div class="lbl">BPM</div><div class="it">Allegro</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6 -->
+      <div class="card">
+        <h2>6 · Tick sequencer</h2>
+        <p>Rim ticks light up in a chase around the dial — old analog counter / led sequencer charm.</p>
+        <div class="stage">
+          <div class="ring">
+            <svg viewBox="0 0 200 200">
+              <circle class="track" cx="100" cy="100" r="90" />
+              <circle class="fill" cx="100" cy="100" r="90" style="--p:0.42" />
+            </svg>
+            <div class="ticks" id="ticks"></div>
+            <div class="inner"><div class="num">120</div><div class="lbl">BPM</div><div class="it">Allegro</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7 -->
+      <div class="card">
+        <h2>7 · Brass shimmer</h2>
+        <p>A specular highlight glides over the metal ring — light moving across polished brass. Very slow, subtle.</p>
+        <div class="stage">
+          <div class="ring">
+            <svg viewBox="0 0 200 200">
+              <circle class="track" cx="100" cy="100" r="90" />
+              <circle class="fill" cx="100" cy="100" r="90" style="--p:0.42" />
+            </svg>
+            <div class="shimmer"></div>
+            <div class="inner"><div class="num">120</div><div class="lbl">BPM</div><div class="it">Allegro</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 8 -->
+      <div class="card">
+        <h2>8 · Breathing glow</h2>
+        <p>Soft brass glow + the numeral gently scales with the tempo. Calm, ambient, easy on the eyes.</p>
+        <div class="stage">
+          <div class="ring breath" style="border-radius:50%">
+            <svg viewBox="0 0 200 200">
+              <circle class="track" cx="100" cy="100" r="90" />
+              <circle class="fill" cx="100" cy="100" r="90" style="--p:0.42" />
+            </svg>
+            <div class="inner"><div class="num">120</div><div class="lbl">BPM</div><div class="it">Allegro</div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <p class="foot">
+      <b>Notes:</b> ideas 1, 5, 6 are <b>beat-synced</b> (need the real scheduler beat);
+      2, 3, 4, 7 are <b>continuous</b> (pure CSS, but can still take the beat interval as duration);
+      8 is ambient. In the app, the beat-synced ones would fire from the same beat
+      counter that already pulses the beat grid, so they stay perfectly in time —
+      and they cost nothing: all are composited CSS/SVG, no new libraries.
+    </p>
+
+    <script>
+      // Drive beat-synced mockups: fake 120 BPM (one beat every 500ms).
+      const RIPPLE = document.getElementById('ripple')
+      setInterval(() => {
+        RIPPLE.classList.remove('run')
+        void RIPPLE.offsetWidth // restart animation
+        RIPPLE.classList.add('run')
+      }, 500)
+
+      // Build the 12 chase ticks with staggered delays.
+      const TICKS = document.getElementById('ticks')
+      for (let i = 0; i < 12; i++) {
+        const t = document.createElement('span')
+        t.style.transform = `rotate(${i * 30}deg)`
+        t.style.animationDelay = `${-(i * 200)}ms` // 12 ticks over ~2.4s
+        TICKS.appendChild(t)
+      }
+    </script>
+  </body>
+</html>

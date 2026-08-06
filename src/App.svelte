@@ -28,6 +28,7 @@
   const clock = new MetronomeClock()
 
   let clickStats: ClockStats | null = $state(null)
+  let audioSessionSet = false
 
   /** iOS: declare this page as media playback, not ringer. */
   function setPlaybackAudioSession() {
@@ -42,7 +43,10 @@
    *  Returns a promise that resolves when the context is ready.
    *  Must be called inside a user gesture handler. */
   async function ensureAudio(): Promise<void> {
-    setPlaybackAudioSession()
+    if (!audioSessionSet) {
+      setPlaybackAudioSession()
+      audioSessionSet = true
+    }
 
     if (ctx) {
       if (ctx.state === 'running') return
@@ -136,7 +140,6 @@
   }
 
   function changeBpm(delta: number) {
-    ensureAudio()
     appState.bpm = clampBpm(appState.bpm + delta)
     if (appState.running) clock.setBpm(appState.bpm)
   }
@@ -241,8 +244,7 @@ function onBpmWheel(event: WheelEvent) {
   </div>
 
   <BpmDisplay
-    state={appState}
-    {currentBeat}
+    dial={appState}
     onMinus5={() => changeBpm(-5)}
     onMinus1={() => changeBpm(-1)}
     onPlus1={() => changeBpm(1)}

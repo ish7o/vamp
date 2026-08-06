@@ -2,8 +2,7 @@
   import { italianMark } from '../domain/bpm.ts'
 
   let {
-    state,
-    currentBeat,
+    dial,
     onMinus5,
     onMinus1,
     onPlus1,
@@ -11,8 +10,7 @@
     onWheel,
     onDragDelta,
   }: {
-    state: { bpm: number; running: boolean }
-    currentBeat: number
+    dial: { bpm: number; running: boolean }
     onMinus5: () => void
     onMinus1: () => void
     onPlus1: () => void
@@ -22,7 +20,7 @@
   } = $props()
 
   let ringEl: HTMLDivElement
-  let dragging = false
+  let dragging = $state(false)
   let lastY = 0
   let distAccum = 0
   let pendingChange = 0
@@ -31,6 +29,11 @@
   let lastMoveTime = 0
   const STEP_PX = 10 // px of vertical swipe per 1 BPM
   const FLICK_THRESHOLD = 0.4 // px/ms needed to trigger momentum
+
+  // number + needle track the current BPM directly — instant, no animation lag
+  let dispBpm = $derived(dial.bpm)
+  // 20 BPM → -135°, 300 BPM → +135° (270° sweep around the dial)
+  let needleAngle = $derived((dial.bpm - 20) / 280 * 270 - 135)
 
   /** Coalesce BPM changes to once per animation frame instead of once per
    *  pointermove, so a fast swipe doesn't flood the parent with state updates. */
@@ -52,7 +55,6 @@
     lastMoveTime = performance.now()
     ringEl.setPointerCapture(e.pointerId)
   }
-
   /** Momentum: after a fast flick the BPM keeps moving past the screen edge
    *  (where the finger has to stop), decaying smoothly. Total travel is no
    *  longer bounded by physical swipe distance. */
@@ -106,30 +108,19 @@
       startMomentum(vel * 0.6)
     }
   }
-
-  // dial tick marks around the rim
-  const TICKS = Array.from({ length: 12 }, (_, i) => {
-    const a = ((i * 30 - 90) * Math.PI) / 180
-    return {
-      x1: 100 + 84 * Math.cos(a),
-      y1: 100 + 84 * Math.sin(a),
-      x2: 100 + 92 * Math.cos(a),
-      y2: 100 + 92 * Math.sin(a),
-    }
-  })
 </script>
 
 <div class="bpm-section">
   <div
     class="bpm-ring"
-    class:active={state.running}
+    class:active={dial.running}
     bind:this={ringEl}
     role="slider"
     tabindex="0"
     aria-label="BPM"
     aria-valuemin="20"
     aria-valuemax="300"
-    aria-valuenow={state.bpm}
+    aria-valuenow={dial.bpm}
     title="Swipe up/down to set BPM, or scroll"
     onwheel={onWheel}
     onpointerdown={onPointerDown}
@@ -138,24 +129,25 @@
     onpointercancel={onPointerUp}
   >
     <svg viewBox="0 0 200 200">
-      <circle class="track" cx="100" cy="100" r="90" />
-      {#each TICKS as t}
-        <line class="tick" x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} />
-      {/each}
-      <circle class="fill" cx="100" cy="100" r="90"
-        style="stroke-dashoffset: {565.48 - (state.bpm - 20) / 280 * 565.48}"
-      />
+      <g
+        class="needle-g"
+        class:dragging
+        style="transform: rotate({needleAngle}deg);"
+      >
+        <line class="hand" x1="100" y1="100" x2="100" y2="24" />
+      </g>
+      <circle class="pivot" cx="100" cy="100" r="4" />
     </svg>
     <div class="bpm-inner">
-      <div class="bpm-value">{state.bpm}</div>
+      <div class="bpm-value">{dispBpm}</div>
       <div class="bpm-label">BPM</div>
-      <div class="bpm-italian">{italianMark(state.bpm)}</div>
+      <div class="bpm-italian">{italianMark(dial.bpm)}</div>
     </div>
   </div>
   <div class="bpm-adjust">
     <button onclick={onMinus5}>−5</button>
     <button onclick={onMinus1}>−</button>
-    <span class="bpm-current">{state.bpm}</span>
+    <span class="bpm-current">{dial.bpm}</span>
     <button onclick={onPlus1}>+</button>
     <button onclick={onPlus5}>+5</button>
   </div>
@@ -173,31 +165,35 @@
   }
   .bpm-ring:active { cursor: grabbing; }
   .bpm-ring svg {
-    position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg);
+    position: absolute; inset: 0; width: 100%; height: 100%;
   }
-  .bpm-ring svg circle { fill: none; stroke-width: 4; }
-  .bpm-ring svg .track { stroke: #332c22; }
-  .bpm-ring svg .tick { stroke: #b08d4f; stroke-width: 2; opacity: 0.55; }
-  .bpm-ring svg .fill {
-    stroke: #c9a463; stroke-dasharray: 565.48; stroke-linecap: round;
-    transition: stroke-dashoffset 0.15s;
+  .needle-g {
+    transform-origin: 100px 100px; transform-box: view-box;
+    will-change: transform;
   }
-  .bpm-ring.active svg .fill { stroke: #b3352b; }
+  .hand {
+    stroke: #c9a463; stroke-width: 3; stroke-linecap: round;
+  }
+  .pivot {
+    fill: #b3352b;
+  }
   .bpm-inner {
-    display: flex; flex-direction: column; align-items: center; z-index: 1;
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 1; pointer-events: none;
   }
   .bpm-value {
     font-family: Georgia, 'Times New Roman', serif;
-    font-size: 4rem; font-weight: 700; letter-spacing: 0; line-height: 1;
-    color: #ece4d2;
+    font-size: 3.2rem; font-weight: 700; line-height: 1;
+    color: #ece4d2; font-variant-numeric: tabular-nums;
   }
   .bpm-label {
-    font-size: 0.72rem; color: #b08d4f; text-transform: uppercase; letter-spacing: 0.28em;
-    margin-top: 0.2rem;
+    font-size: 0.62rem; color: #b08d4f; text-transform: uppercase; letter-spacing: 0.28em;
+    margin-top: 0.25rem;
   }
   .bpm-italian {
     font-family: Georgia, 'Times New Roman', serif;
-    font-size: 1rem; color: #b3352b; font-style: italic; margin-top: 0.15rem;
+    font-size: 0.95rem; color: #b3352b; font-style: italic; margin-top: 0.1rem;
   }
   .bpm-adjust {
     position: relative; z-index: 1;

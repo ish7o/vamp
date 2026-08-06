@@ -34,6 +34,13 @@
   let dispBpm = $derived(dial.bpm)
   // 20 BPM → -135°, 300 BPM → +135° (270° sweep around the dial)
   let needleAngle = $derived((dial.bpm - 20) / 280 * 270 - 135)
+  // stop posts at the two travel extremes (same radius as the needle tip)
+  function stop(deg: number) {
+    const a = (deg * Math.PI) / 180
+    return { x: 100 + 76 * Math.sin(a), y: 100 - 76 * Math.cos(a) }
+  }
+  const STOP_LOW = stop(-135)
+  const STOP_HIGH = stop(135)
 
   /** Coalesce BPM changes to once per animation frame instead of once per
    *  pointermove, so a fast swipe doesn't flood the parent with state updates. */
@@ -137,6 +144,8 @@
         <line class="hand" x1="100" y1="100" x2="100" y2="24" />
       </g>
       <circle class="pivot" cx="100" cy="100" r="4" />
+      <circle class="stop" class:lit={dial.bpm <= 20} cx={STOP_LOW.x} cy={STOP_LOW.y} r="4" />
+      <circle class="stop" class:lit={dial.bpm >= 300} cx={STOP_HIGH.x} cy={STOP_HIGH.y} r="4" />
     </svg>
     <div class="bpm-inner">
       <div class="bpm-value">{dispBpm}</div>
@@ -172,10 +181,18 @@
     will-change: transform;
   }
   .hand {
-    stroke: #c9a463; stroke-width: 3; stroke-linecap: round;
+    stroke: var(--brass); stroke-width: 3; stroke-linecap: round;
   }
   .pivot {
-    fill: #b3352b;
+    fill: var(--accent);
+  }
+  .stop {
+    fill: var(--border-hi);
+    transition: fill 0.15s, filter 0.15s;
+  }
+  .stop.lit {
+    fill: var(--brass);
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--brass) 70%, transparent));
   }
   .bpm-inner {
     position: absolute; inset: 0;
@@ -185,32 +202,33 @@
   .bpm-value {
     font-family: Georgia, 'Times New Roman', serif;
     font-size: 3.2rem; font-weight: 700; line-height: 1;
-    color: #ece4d2; font-variant-numeric: tabular-nums;
+    color: var(--text); font-variant-numeric: tabular-nums;
   }
   .bpm-label {
-    font-size: 0.62rem; color: #b08d4f; text-transform: uppercase; letter-spacing: 0.28em;
+    font-size: 0.62rem; color: var(--brass-dim); text-transform: uppercase; letter-spacing: 0.28em;
     margin-top: 0.25rem;
   }
   .bpm-italian {
+    position: absolute; bottom: 4px; left: 0; right: 0; text-align: center;
     font-family: Georgia, 'Times New Roman', serif;
-    font-size: 0.95rem; color: #b3352b; font-style: italic; margin-top: 0.1rem;
+    font-size: 0.9rem; color: var(--accent); font-style: italic;
   }
   .bpm-adjust {
     position: relative; z-index: 1;
     display: flex; gap: 0.75rem; align-items: center; margin-top: 0.25rem;
   }
   .bpm-adjust button {
-    background: none; border: 1px solid #3a322a; color: #a3967a;
+    background: none; border: 1px solid var(--border); color: var(--muted);
     font-family: Georgia, 'Times New Roman', serif;
     font-size: 1.1rem; cursor: pointer; width: 44px; height: 44px;
     border-radius: 8px; display: flex; align-items: center; justify-content: center;
     transition: background 0.15s, color 0.15s, border-color 0.15s;
   }
-  .bpm-adjust button:hover { background: #1c1915; color: #e8e4da; border-color: #6a5c42; }
-  .bpm-adjust button:active { background: #26211a; }
+  .bpm-adjust button:hover { background: var(--panel-2); color: var(--text); border-color: var(--border-hi); }
+  .bpm-adjust button:active { background: var(--panel-3); }
   .bpm-adjust .bpm-current {
     font-family: Georgia, 'Times New Roman', serif;
     font-size: 1.1rem; font-weight: 600; min-width: 3rem; text-align: center;
-    color: #ece4d2;
+    color: var(--text);
   }
 </style>

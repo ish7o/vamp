@@ -1,0 +1,30 @@
+:root {
+  --bg: #0d0d0d;
+  --panel: #151515;
+  --panel-2: #111111;
+  --panel-3: #1d1d1d;
+  --border: #2c2c2c;
+  --border-hi: #4a4a4a;
+  --text: #f2f2f0;
+  --muted: #9a9a9a;
+  --dim: #6b6b6b;
+  --brass: #d8cdb4;
+  --brass-hi: #f4ecdc;
+  --brass-dim: #a89f8b;
+  --accent: #c9a24a;
+  --accent-hi: #dfb96b;
+  --accent-dim: #8a6a2f;
+  --accent-dark: #4e3512;
+  --on-accent: #14110a;
+  --ghost-bg: #3a4a5a;
+  --ghost-fg: #a9c0d0;
+  --ok: #7a9b6a;
+  --warn: #c99a3f;
+}
+
+body {
+  font-family: Georgia, 'Times New Roman', 'Noto Serif', serif;
+  background: var(--bg);
+  color: var(--text);
+  transition: background 0.25s, color 0.25s;
+}

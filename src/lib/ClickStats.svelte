@@ -52,15 +52,15 @@
   .control-row {
     display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
   }
-  .unit { font-size: 0.75rem; color: #6a5f4d; }
-  .unit.label { color: #8a7f6d; }
-  .ok { font-size: 0.75rem; color: #7a9b6a; }
-  .bad-warn { font-size: 0.75rem; color: #c99a3f; }
+  .unit { font-size: 0.75rem; color: var(--dim); }
+  .unit.label { color: var(--muted); }
+  .ok { font-size: 0.75rem; color: var(--ok); }
+  .bad-warn { font-size: 0.75rem; color: var(--warn); }
   .log {
     display: flex; flex-wrap: wrap; gap: 3px;
-    font-family: ui-monospace, monospace; font-size: 0.7rem; color: #a3967a;
+    font-family: ui-monospace, monospace; font-size: 0.7rem; color: var(--muted);
   }
-  .sample { background: #1c1915; padding: 2px 5px; border-radius: 4px; }
-  .muted { color: #6a5f4d; font-family: inherit; }
-  .warn { font-size: 0.72rem; color: #c99a3f; }
+  .sample { background: var(--panel-2); padding: 2px 5px; border-radius: 4px; }
+  .muted { color: var(--dim); font-family: inherit; }
+  .warn { font-size: 0.72rem; color: var(--warn); }
 </style>

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { fly } from 'svelte/transition'
+  import { cubicOut } from 'svelte/easing'
   import type { AppState } from '../domain/state.ts'
   import type { SoundName } from '../domain/sounds.ts'
   import { SOUNDS } from '../domain/sounds.ts'
@@ -6,10 +8,19 @@
   import type { ClockStats } from '../audio/clock.ts'
   import ClickStats from './ClickStats.svelte'
 
-  let { state, stats }: { state: AppState; stats: ClockStats | null } = $props()
+  let { state, stats, onClose }: {
+    state: AppState
+    stats: ClockStats | null
+    onClose: () => void
+  } = $props()
 </script>
 
-<div class="drawer">
+<div class="sheet" transition:fly={{ y: 120, duration: 240, easing: cubicOut }}>
+  <div class="sheet-header">
+    <span class="sheet-title">Settings</span>
+    <button class="close" onclick={onClose} aria-label="Close settings">&#215;</button>
+  </div>
+
   <div class="row">
     <label for="sfx-sound">Sound</label>
     <select id="sfx-sound" value={state.sound}
@@ -134,9 +145,31 @@
 </div>
 
 <style>
-  .drawer {
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    max-width: 480px; margin: 0 auto;
     display: flex; flex-direction: column; gap: 0.85rem;
+    max-height: 78vh; overflow-y: auto;
+    background: #14110c;
+    border: 1px solid #3a322a; border-bottom: none;
+    border-radius: 16px 16px 0 0;
+    padding: 1rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+    box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.6);
   }
+  .sheet-header {
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid #2b241b; padding-bottom: 0.65rem;
+  }
+  .sheet-title {
+    font-size: 0.85rem; letter-spacing: 0.16em; text-transform: uppercase;
+    color: #c9a463;
+  }
+  .close {
+    background: none; border: none; color: #8a7f6d; cursor: pointer;
+    font-size: 1.25rem; line-height: 1; padding: 0.2rem 0.4rem;
+    transition: color 0.15s;
+  }
+  .close:hover { color: #ece4d2; }
   .row {
     display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
   }

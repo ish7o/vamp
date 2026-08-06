@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import { fade } from 'svelte/transition'
   import BpmDisplay from './lib/BpmDisplay.svelte'
   import PlayControls from './lib/PlayControls.svelte'
   import BeatGrid from './lib/BeatGrid.svelte'
@@ -176,6 +177,10 @@ function onBpmWheel(event: WheelEvent) {
     drawerOpen = !drawerOpen
   }
 
+  function closeDrawer() {
+    drawerOpen = false
+  }
+
   // handle phone audio context suspend/resume
   function handleVisibility() {
     if (!document.hidden) clock.resume()
@@ -281,9 +286,12 @@ function onBpmWheel(event: WheelEvent) {
   </div>
 
   {#if drawerOpen}
-    <SettingsDrawer state={appState} stats={clickStats} />
+    <button type="button" class="drawer-overlay" aria-label="Close settings" onclick={closeDrawer} transition:fade={{ duration: 180 }}></button>
+    <SettingsDrawer state={appState} stats={clickStats} onClose={closeDrawer} />
   {/if}
 </div>
+
+<svelte:window onkeydown={(e) => { if (e.key === 'Escape') closeDrawer() }} />
 
 <style>
   .app {
@@ -304,6 +312,11 @@ function onBpmWheel(event: WheelEvent) {
   .metronome-bg svg {
     width: 260px; height: 340px;
     transform: translateY(8vh);
+  }
+  .drawer-overlay {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(0, 0, 0, 0.5);
+    border: none; padding: 0; cursor: pointer;
   }
   .drawer-toggle {
     position: relative; z-index: 1;

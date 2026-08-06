@@ -145,6 +145,11 @@
     if (appState.running) clock.setBpm(appState.bpm)
   }
 
+  function setBpm(value: number) {
+    appState.bpm = clampBpm(value)
+    if (appState.running) clock.setBpm(appState.bpm)
+  }
+
 function onBpmWheel(event: WheelEvent) {
     const magnitude = Math.abs(event.deltaY) > 40 ? 5 : 1
     const delta = event.deltaY > 0 ? -magnitude : magnitude
@@ -256,6 +261,7 @@ function onBpmWheel(event: WheelEvent) {
     onPlus5={() => changeBpm(5)}
     onWheel={onBpmWheel}
     onDragDelta={(delta) => changeBpm(delta)}
+    onSetBpm={setBpm}
   />
 
   <PlayControls

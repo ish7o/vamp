@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { fade } from 'svelte/transition'
   import BpmDisplay from './lib/BpmDisplay.svelte'
+  import BpmAdjust from './lib/BpmAdjust.svelte'
   import PlayControls from './lib/PlayControls.svelte'
   import BeatGrid from './lib/BeatGrid.svelte'
   import SubdivisionSelector from './lib/SubdivisionSelector.svelte'
@@ -253,21 +254,24 @@ function onBpmWheel(event: WheelEvent) {
     </svg>
   </div>
 
-  <BpmDisplay
-    dial={appState}
+  <BpmAdjust
     onMinus5={() => changeBpm(-5)}
     onMinus1={() => changeBpm(-1)}
     onPlus1={() => changeBpm(1)}
     onPlus5={() => changeBpm(5)}
-    onWheel={onBpmWheel}
-    onDragDelta={(delta) => changeBpm(delta)}
-    onSetBpm={setBpm}
   />
 
   <PlayControls
     running={appState.running}
     onPlay={togglePlay}
     onTap={tapTempo}
+  />
+
+  <BpmDisplay
+    dial={appState}
+    onWheel={onBpmWheel}
+    onDragDelta={(delta) => changeBpm(delta)}
+    onSetBpm={setBpm}
   />
 
   <SubdivisionSelector

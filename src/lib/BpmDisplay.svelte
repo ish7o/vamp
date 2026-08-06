@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte'
-  import { fade } from 'svelte/transition'
   import { italianMark } from '../domain/bpm.ts'
 
   let {
@@ -64,11 +63,11 @@
   }
   onDestroy(stopHold)
 
-  // One-time swipe hint. Shows until the user has actually dragged the dial
-  // once (persisted), so new users are told — but never twice afterwards.
-  // A session-only dismiss happens on any interaction, timeout, or tap.
-  let hintShown = $state(false)
-  let hintTimer: number | null = null
+  // On-dial swipe affordance: faint up/down chevron columns hug the left and
+  // right edges of the dial, pulsing gently, so it's obvious where the swipe
+  // gesture lives. They persist (across visits) until the user has actually
+  // dragged the dial once — impossible to forget, and never nagging after.
+  let showSwipeHint = $state(false)
   let swipedOnce = false
   function persistSwiped() {
     try { localStorage.setItem('cliknoet-has-swiped', '1') } catch { /* ignore */ }
@@ -76,26 +75,17 @@
   function hasSwiped() {
     try { return localStorage.getItem('cliknoet-has-swiped') === '1' } catch { return false }
   }
-  function hideHint() {
-    if (hintTimer !== null) { clearTimeout(hintTimer); hintTimer = null }
-    hintShown = false
-  }
   /** Swipe deltas flow through here so the first real drag is remembered. */
   function applyDrag(delta: number) {
     if (!swipedOnce && delta !== 0) {
       swipedOnce = true
       persistSwiped()
+      showSwipeHint = false
     }
     onDragDelta(delta)
   }
   onMount(() => {
-    if (!hasSwiped()) {
-      hintShown = true
-      hintTimer = window.setTimeout(() => { hintShown = false }, 5000)
-    }
-  })
-  onDestroy(() => {
-    if (hintTimer !== null) clearTimeout(hintTimer)
+    showSwipeHint = !hasSwiped()
   })
 
   let ringEl: HTMLDivElement
@@ -155,7 +145,6 @@
 
   function onPointerDown(e: PointerEvent) {
     if (e.pointerType === 'mouse' && e.button !== 0) return
-    hideHint()
     dragging = true
     distAccum = 0
     pendingChange = 0
@@ -231,7 +220,7 @@
     aria-valuemax="300"
     aria-valuenow={dial.bpm}
     title="Swipe up/down to set BPM, or scroll"
-    onwheel={(e) => { hideHint(); onWheel(e) }}
+    onwheel={onWheel}
     onpointerdown={onPointerDown}
     onpointermove={onPointerMove}
     onpointerup={onPointerUp}
@@ -249,6 +238,16 @@
       <circle class="stop" class:lit={dial.bpm <= 20} cx={STOP_LOW.x} cy={STOP_LOW.y} r="4" />
       <circle class="stop" class:lit={dial.bpm >= 300} cx={STOP_HIGH.x} cy={STOP_HIGH.y} r="4" />
     </svg>
+    {#if showSwipeHint}
+      <div class="swipe-hint left" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 4l8 10H4z" /></svg>
+        <svg viewBox="0 0 24 24"><path d="M12 20l8-10H4z" /></svg>
+      </div>
+      <div class="swipe-hint right" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 4l8 10H4z" /></svg>
+        <svg viewBox="0 0 24 24"><path d="M12 20l8-10H4z" /></svg>
+      </div>
+    {/if}
     <div class="bpm-inner">
       <input
         class="bpm-value"
@@ -267,28 +266,6 @@
       <div class="bpm-label">BPM</div>
       <div class="bpm-italian">{italianMark(dial.bpm)}</div>
     </div>
-  </div>
-  <div class="bpm-hint-slot">
-    {#if hintShown}
-      <div
-        class="hint-pill"
-        role="button"
-        tabindex="0"
-        aria-label="Swipe up or down to set BPM. Tap to dismiss."
-        title="Tap to dismiss"
-        onclick={hideHint}
-        onkeydown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hideHint() }
-        }}
-        transition:fade={{ duration: 300 }}
-      >
-        <span class="hint-arrows" aria-hidden="true">
-          <svg class="up" viewBox="0 0 24 24"><path d="M12 4l8 10H4z" /></svg>
-          <svg class="down" viewBox="0 0 24 24"><path d="M12 20l8-10H4z" /></svg>
-        </span>
-        <span>Swipe up / down to set BPM</span>
-      </div>
-    {/if}
   </div>
   <div class="bpm-adjust">
     {#each STEPS as s}
@@ -364,26 +341,17 @@
     font-family: Georgia, 'Times New Roman', serif;
     font-size: 0.9rem; color: var(--accent); font-style: italic;
   }
-  .bpm-hint-slot {
-    height: 40px; margin-top: 6px;
-    display: flex; align-items: center; justify-content: center;
+  .swipe-hint {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 2px;
+    color: var(--brass-dim);
+    pointer-events: none; z-index: 1;
+    animation: hintPulse 2.4s ease-in-out infinite;
   }
-  .hint-pill {
-    display: flex; align-items: center; gap: 8px;
-    padding: 0.45rem 0.9rem; border-radius: 999px;
-    background: var(--panel-2); border: 1px solid var(--border-hi);
-    font-size: 0.8rem; color: var(--muted); white-space: nowrap;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-    cursor: pointer; user-select: none; -webkit-user-select: none;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .hint-pill:hover { color: var(--brass); border-color: var(--brass-dim); }
-  .hint-arrows { display: flex; flex-direction: column; align-items: center; line-height: 0; }
-  .hint-arrows svg { width: 12px; height: 12px; fill: var(--brass-dim); }
-  .hint-arrows svg.up { animation: bobUp 1.1s ease-in-out infinite; }
-  .hint-arrows svg.down { animation: bobDown 1.1s ease-in-out infinite; margin-top: 2px; }
-  @keyframes bobUp { 0%, 100% { transform: translateY(1px); } 50% { transform: translateY(-4px); } }
-  @keyframes bobDown { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(4px); } }
+  .swipe-hint.left { left: 6px; }
+  .swipe-hint.right { right: 6px; }
+  .swipe-hint svg { width: 15px; height: 15px; fill: currentColor; }
+  @keyframes hintPulse { 0%, 100% { opacity: 0.22; } 50% { opacity: 0.6; } }
   .bpm-adjust {
     position: relative; z-index: 1;
     display: flex; gap: 0.4rem; align-items: center; margin-top: 0.25rem;

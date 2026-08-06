@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, onDestroy } from 'svelte'
+  import { onDestroy } from 'svelte'
   import { italianMark } from '../domain/bpm.ts'
 
   let {
@@ -63,31 +63,6 @@
   }
   onDestroy(stopHold)
 
-  // On-dial swipe affordance: faint up/down chevron columns hug the left and
-  // right edges of the dial, pulsing gently, so it's obvious where the swipe
-  // gesture lives. They persist (across visits) until the user has actually
-  // dragged the dial once — impossible to forget, and never nagging after.
-  let showSwipeHint = $state(false)
-  let swipedOnce = false
-  function persistSwiped() {
-    try { localStorage.setItem('cliknoet-has-swiped', '1') } catch { /* ignore */ }
-  }
-  function hasSwiped() {
-    try { return localStorage.getItem('cliknoet-has-swiped') === '1' } catch { return false }
-  }
-  /** Swipe deltas flow through here so the first real drag is remembered. */
-  function applyDrag(delta: number) {
-    if (!swipedOnce && delta !== 0) {
-      swipedOnce = true
-      persistSwiped()
-      showSwipeHint = false
-    }
-    onDragDelta(delta)
-  }
-  onMount(() => {
-    showSwipeHint = !hasSwiped()
-  })
-
   let ringEl: HTMLDivElement
   let dragging = $state(false)
   let lastY = 0
@@ -137,7 +112,7 @@
    *  pointermove, so a fast swipe doesn't flood the parent with state updates. */
   function flushPending() {
     if (pendingChange !== 0) {
-      applyDrag(pendingChange)
+      onDragDelta(pendingChange)
       pendingChange = 0
     }
     rafId = null
@@ -168,7 +143,7 @@
       while (dist >= STEP_PX) { dist -= STEP_PX; pendingChange++ }
       while (dist <= -STEP_PX) { dist += STEP_PX; pendingChange-- }
       if (pendingChange !== 0) {
-        applyDrag(pendingChange)
+        onDragDelta(pendingChange)
         pendingChange = 0
       }
       if (Math.abs(dist) >= STEP_PX || Math.abs(v) >= FLICK_THRESHOLD * 0.1) {
@@ -238,16 +213,6 @@
       <circle class="stop" class:lit={dial.bpm <= 20} cx={STOP_LOW.x} cy={STOP_LOW.y} r="4" />
       <circle class="stop" class:lit={dial.bpm >= 300} cx={STOP_HIGH.x} cy={STOP_HIGH.y} r="4" />
     </svg>
-    {#if showSwipeHint}
-      <div class="swipe-hint left" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M12 4l8 10H4z" /></svg>
-        <svg viewBox="0 0 24 24"><path d="M12 20l8-10H4z" /></svg>
-      </div>
-      <div class="swipe-hint right" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M12 4l8 10H4z" /></svg>
-        <svg viewBox="0 0 24 24"><path d="M12 20l8-10H4z" /></svg>
-      </div>
-    {/if}
     <div class="bpm-inner">
       <input
         class="bpm-value"
@@ -341,17 +306,6 @@
     font-family: Georgia, 'Times New Roman', serif;
     font-size: 0.9rem; color: var(--accent); font-style: italic;
   }
-  .swipe-hint {
-    position: absolute; top: 50%; transform: translateY(-50%);
-    display: flex; flex-direction: column; gap: 2px;
-    color: var(--brass-dim);
-    pointer-events: none; z-index: 1;
-    animation: hintPulse 2.4s ease-in-out infinite;
-  }
-  .swipe-hint.left { left: 6px; }
-  .swipe-hint.right { right: 6px; }
-  .swipe-hint svg { width: 15px; height: 15px; fill: currentColor; }
-  @keyframes hintPulse { 0%, 100% { opacity: 0.22; } 50% { opacity: 0.6; } }
   .bpm-adjust {
     position: relative; z-index: 1;
     display: flex; gap: 0.4rem; align-items: center; margin-top: 0.25rem;

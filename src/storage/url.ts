@@ -1,6 +1,7 @@
 import type { BeatGrid } from '../domain/beatGrid.ts'
 import type { BeatState } from '../domain/constants.ts'
-import { BPM_DEFAULT } from '../domain/bpm.ts'
+import { BPM_DEFAULT, clampBpm } from '../domain/bpm.ts'
+import { NOTE_DIVISIONS } from '../domain/constants.ts'
 
 export interface EncodedState {
   bpm: number
@@ -16,12 +17,26 @@ export function encodeToUrl(state: EncodedState): string {
   return `?${params.toString()}`
 }
 
-export function decodeFromUrl(search: string): EncodedState | null {
+export function hasUrlParams(search: string): boolean {
+  if (!search) return false
   const params = new URLSearchParams(search)
-  const bpm = Number(params.get('b')) || BPM_DEFAULT
-  const div = params.get('d') || 'Quarter'
-  const raw = params.get('g')
-  const grid = raw ? decodeGrid(raw) : []
+  return params.has('b') || params.has('bpm') || params.has('d') || params.has('g')
+}
+
+export function decodeFromUrl(search: string): EncodedState | null {
+  if (!hasUrlParams(search)) return null
+  const params = new URLSearchParams(search)
+
+  const rawBpm = params.get('b') ?? params.get('bpm')
+  const bpmNum = rawBpm !== null ? Number(rawBpm) : NaN
+  const bpm = !isNaN(bpmNum) ? clampBpm(bpmNum) : BPM_DEFAULT
+
+  const rawDiv = params.get('d')
+  const div = rawDiv && NOTE_DIVISIONS.some(d => d.label === rawDiv) ? rawDiv : 'Quarter'
+
+  const rawGrid = params.get('g')
+  const grid = rawGrid ? decodeGrid(rawGrid) : []
+
   return { bpm, div, grid }
 }
 

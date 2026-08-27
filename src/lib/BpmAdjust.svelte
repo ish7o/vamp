@@ -4,16 +4,17 @@
   let {
     onMinus5,
     onMinus1,
+    onTap,
     onPlus1,
     onPlus5,
   }: {
     onMinus5: () => void
     onMinus1: () => void
+    onTap: () => void
     onPlus1: () => void
     onPlus5: () => void
   } = $props()
 
-  // step buttons: coarse −5/+5 flank the precise −1/+1
   let STEPS = $derived([
     { label: '−5', cb: onMinus5, coarse: true },
     { label: '−1', cb: onMinus1, coarse: false },
@@ -56,7 +57,10 @@
 </script>
 
 <div class="bpm-adjust">
-  {#each STEPS as s}
+  {#each STEPS as s, i}
+    {#if i === 2}
+      <button class="step tap" onclick={onTap}>Tap</button>
+    {/if}
     <button
       class="step"
       class:coarse={s.coarse}
@@ -92,4 +96,9 @@
   .bpm-adjust .step:hover { background: var(--panel-2); color: var(--text); border-color: var(--border-hi); }
   .bpm-adjust .step.coarse:hover { color: var(--brass-hi); background: var(--panel-3); }
   .bpm-adjust .step:active { background: var(--panel-3); }
+  .bpm-adjust .step.tap {
+    width: auto; padding: 0 0.8rem; margin: 0 0.25rem;
+    font-size: 0.85rem; color: var(--muted); border-style: dashed;
+  }
+  .bpm-adjust .step.tap:hover { color: var(--text); border-color: var(--border-hi); }
 </style>

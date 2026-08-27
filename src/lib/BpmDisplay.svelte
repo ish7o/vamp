@@ -1,65 +1,25 @@
 <script lang="ts">
-  import { italianMark } from '../domain/bpm.ts'
-
   let {
     dial,
     onWheel,
     onDragDelta,
-    onSetBpm,
   }: {
     dial: { bpm: number; running: boolean }
     onWheel: (event: WheelEvent) => void
     onDragDelta: (delta: number) => void
-    onSetBpm: (bpm: number) => void
   } = $props()
 
-  let ringEl: HTMLDivElement
+  let surfaceEl: HTMLDivElement
   let dragging = $state(false)
   let lastY = 0
   let distAccum = 0
   let pendingChange = 0
   let rafId: number | null = null
-  let vel = 0 // upward velocity in px/ms (up = +)
+  let vel = 0
   let lastMoveTime = 0
-  const STEP_PX = 10 // px of vertical swipe per 1 BPM
-  const FLICK_THRESHOLD = 0.4 // px/ms needed to trigger momentum
+  const STEP_PX = 10
+  const FLICK_THRESHOLD = 0.4
 
-  // editable BPM readout: click the number to type an exact value
-  let editing = $state(false)
-  let draft = $state('')
-  let bpmInput: HTMLInputElement | undefined = $state()
-  function startEdit() {
-    editing = true
-    draft = String(dial.bpm)
-    queueMicrotask(() => {
-      bpmInput?.focus()
-      bpmInput?.select()
-    })
-  }
-  function commitEdit() {
-    if (!editing) return
-    editing = false
-    const n = parseInt(draft, 10)
-    if (!Number.isNaN(n)) onSetBpm(n)
-  }
-  function cancelEdit() {
-    editing = false
-  }
-
-  // number + needle track the current BPM directly — instant, no animation lag
-  let dispBpm = $derived(dial.bpm)
-  // 20 BPM → -135°, 300 BPM → +135° (270° sweep around the dial)
-  let needleAngle = $derived((dial.bpm - 20) / 280 * 270 - 135)
-  // stop posts at the two travel extremes (same radius as the needle tip)
-  function stop(deg: number) {
-    const a = (deg * Math.PI) / 180
-    return { x: 100 + 76 * Math.sin(a), y: 100 - 76 * Math.cos(a) }
-  }
-  const STOP_LOW = stop(-135)
-  const STOP_HIGH = stop(135)
-
-  /** Coalesce BPM changes to once per animation frame instead of once per
-   *  pointermove, so a fast swipe doesn't flood the parent with state updates. */
   function flushPending() {
     if (pendingChange !== 0) {
       onDragDelta(pendingChange)
@@ -76,11 +36,9 @@
     vel = 0
     lastY = e.clientY
     lastMoveTime = performance.now()
-    ringEl.setPointerCapture(e.pointerId)
+    surfaceEl.setPointerCapture(e.pointerId)
   }
-  /** Momentum: after a fast flick the BPM keeps moving past the screen edge
-   *  (where the finger has to stop), decaying smoothly. Total travel is no
-   *  longer bounded by physical swipe distance. */
+
   function startMomentum(startVel: number) {
     let dist = 0
     let v = startVel
@@ -89,7 +47,7 @@
       const dt = Math.min(now - prev, 60)
       prev = now
       dist += v * dt
-      v *= Math.pow(0.9, dt / 12) // decay
+      v *= Math.pow(0.9, dt / 12)
       while (dist >= STEP_PX) { dist -= STEP_PX; pendingChange++ }
       while (dist <= -STEP_PX) { dist += STEP_PX; pendingChange-- }
       if (pendingChange !== 0) {
@@ -108,10 +66,10 @@
     const now = performance.now()
     const dt = now - lastMoveTime
     if (dt > 0) {
-      vel = (lastY - e.clientY) / dt // upward +, matches the sw/scroll direction
+      vel = (lastY - e.clientY) / dt
       lastMoveTime = now
     }
-    const dy = lastY - e.clientY // up = positive = faster
+    const dy = lastY - e.clientY
     lastY = e.clientY
     distAccum += dy
     while (distAccum >= STEP_PX) { distAccum -= STEP_PX; pendingChange++ }
@@ -133,112 +91,38 @@
   }
 </script>
 
-<div class="bpm-section">
-  <div
-    class="bpm-ring"
-    class:active={dial.running}
-    bind:this={ringEl}
-    role="slider"
-    tabindex="0"
-    aria-label="BPM"
-    aria-valuemin="20"
-    aria-valuemax="300"
-    aria-valuenow={dial.bpm}
-    title="Swipe up/down to set BPM, or scroll"
-    onwheel={onWheel}
-    onpointerdown={onPointerDown}
-    onpointermove={onPointerMove}
-    onpointerup={onPointerUp}
-    onpointercancel={onPointerUp}
-  >
-    <svg viewBox="0 0 200 200">
-      <g
-        class="needle-g"
-        class:dragging
-        style="transform: rotate({needleAngle}deg);"
-      >
-        <line class="hand" x1="100" y1="100" x2="100" y2="24" />
-      </g>
-      <circle class="pivot" cx="100" cy="100" r="4" />
-      <circle class="stop" class:lit={dial.bpm <= 20} cx={STOP_LOW.x} cy={STOP_LOW.y} r="4" />
-      <circle class="stop" class:lit={dial.bpm >= 300} cx={STOP_HIGH.x} cy={STOP_HIGH.y} r="4" />
-    </svg>
-    <div class="bpm-inner">
-      <input
-        class="bpm-value"
-        bind:this={bpmInput}
-        readonly={!editing}
-        value={editing ? draft : dispBpm}
-        oninput={(e) => draft = e.currentTarget.value}
-        onfocus={startEdit}
-        onkeydown={(e) => {
-          if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() }
-          else if (e.key === 'Escape') { cancelEdit(); e.currentTarget.blur() }
-        }}
-        onblur={commitEdit}
-        aria-label="BPM value"
-      />
-      <div class="bpm-label">BPM</div>
-      <div class="bpm-italian">{italianMark(dial.bpm)}</div>
-    </div>
-  </div>
-</div>
+<div
+  class="surface"
+  class:dragging
+  bind:this={surfaceEl}
+  role="slider"
+  tabindex="0"
+  aria-label="BPM swipe surface"
+  aria-valuemin="20"
+  aria-valuemax="300"
+  aria-valuenow={dial.bpm}
+  title="Swipe up/down to change BPM"
+  onwheel={onWheel}
+  onpointerdown={onPointerDown}
+  onpointermove={onPointerMove}
+  onpointerup={onPointerUp}
+  onpointercancel={onPointerUp}
+></div>
 
 <style>
-  .bpm-section {
-    position: relative; z-index: 1;
-    display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding-top: 1rem;
-  }
-  .bpm-ring {
-    position: relative; width: 220px; height: 220px;
-    display: flex; align-items: center; justify-content: center;
+  .surface {
+    position: relative;
+    width: 170px; height: 170px;
+    border-radius: 16px;
+    background: radial-gradient(circle at 50% 50%, #3a3a3a -20%, #1a1a1a 110%);
+    border: 2px solid #2a2a2a;
     cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+    transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
   }
-  .bpm-ring:active { cursor: grabbing; }
-  .bpm-ring svg {
-    position: absolute; inset: 0; width: 100%; height: 100%;
-  }
-  .needle-g {
-    transform-origin: 100px 100px; transform-box: view-box;
-    will-change: transform;
-  }
-  .hand {
-    stroke: var(--brass); stroke-width: 3; stroke-linecap: round;
-  }
-  .pivot {
-    fill: var(--accent);
-  }
-  .stop {
-    fill: var(--border-hi);
-    transition: fill 0.15s, filter 0.15s;
-  }
-  .stop.lit {
-    fill: var(--brass);
-    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--brass) 70%, transparent));
-  }
-  .bpm-inner {
-    position: absolute; inset: 0;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    z-index: 1; pointer-events: none;
-  }
-  .bpm-value {
-    pointer-events: auto;
-    width: 4.2ch; text-align: center;
-    background: none; border: none; outline: none;
-    font-family: Georgia, 'Times New Roman', serif;
-    font-size: 3.2rem; font-weight: 700; line-height: 1;
-    color: var(--text); font-variant-numeric: tabular-nums;
-    padding: 0; cursor: text;
-  }
-  .bpm-value:hover { text-decoration: underline dotted; text-decoration-color: var(--dim); text-underline-offset: 4px; }
-  .bpm-value:focus { cursor: text; }
-  .bpm-label {
-    font-size: 0.62rem; color: var(--brass-dim); text-transform: uppercase; letter-spacing: 0.28em;
-    margin-top: 0.25rem;
-  }
-  .bpm-italian {
-    position: absolute; bottom: 4px; left: 0; right: 0; text-align: center;
-    font-family: Georgia, 'Times New Roman', serif;
-    font-size: 0.9rem; color: var(--accent); font-style: italic;
+  .surface:active { cursor: grabbing; }
+  .surface.dragging {
+    background: radial-gradient(circle at 50% 50%, #4a4a4a -20%, #222 110%);
+    border-color: var(--brass-dim, #a89f8b);
+    box-shadow: 0 0 20px color-mix(in srgb, var(--brass, #d8cdb4) 12%, transparent);
   }
 </style>

@@ -19,8 +19,14 @@
     removeLastBlock,
   } from './domain/beatGrid.ts'
   import { MAX_BLOCKS, MIN_BLOCKS, NOTE_DIVISIONS, type NoteIndex } from './domain/constants.ts'
-  import { clampBpm } from './domain/bpm.ts'
+  import { clampBpm, italianMark } from './domain/bpm.ts'
   import { decodeFromUrl, encodeToUrl } from './storage/url.ts'
+  import {
+    extractUserSettings,
+    resolveInitialSettings,
+    saveLastQuery,
+    saveSettings,
+  } from './storage/persistence.ts'
 
   let appState: AppState = $state(DEFAULT_STATE)
   let drawerOpen = $state(false)
@@ -151,6 +157,27 @@
     if (appState.running) clock.setBpm(appState.bpm)
   }
 
+  let bpmEditing = $state(false)
+  let bpmDraft = $state('')
+  let bpmInputEl: HTMLInputElement | undefined = $state()
+  function startBpmEdit() {
+    bpmEditing = true
+    bpmDraft = String(appState.bpm)
+    queueMicrotask(() => {
+      bpmInputEl?.focus()
+      bpmInputEl?.select()
+    })
+  }
+  function commitBpmEdit() {
+    if (!bpmEditing) return
+    bpmEditing = false
+    const n = parseInt(bpmDraft, 10)
+    if (!Number.isNaN(n)) setBpm(n)
+  }
+  function cancelBpmEdit() {
+    bpmEditing = false
+  }
+
 function onBpmWheel(event: WheelEvent) {
     const magnitude = Math.abs(event.deltaY) > 40 ? 5 : 1
     const delta = event.deltaY > 0 ? -magnitude : magnitude
@@ -192,29 +219,36 @@ function onBpmWheel(event: WheelEvent) {
     if (!document.hidden) clock.resume()
   }
 
-  // restore from URL on mount
+  // restore settings on mount using URL / localStorage precedence
   onMount(() => {
     document.addEventListener('visibilitychange', handleVisibility)
-    const saved = decodeFromUrl(location.search)
-    if (saved) {
-      appState.bpm = saved.bpm
-      appState.grid = saved.grid.length > 0 ? saved.grid : createGrid(4)
-      const divIdx = NOTE_DIVISIONS.findIndex(d => d.label === saved.div)
-      if (divIdx >= 0) appState.noteDivision = divIdx as NoteIndex
-    }
+    const initial = resolveInitialSettings(location.search)
+    appState.bpm = initial.bpm
+    appState.noteDivision = initial.noteDivision
+    appState.grid = initial.grid.length > 0 ? initial.grid : createGrid(4)
+    appState.sound = initial.sound
+    appState.volume = initial.volume
+    appState.ramp = initial.ramp
+    appState.mute = initial.mute
+    appState.duration = initial.duration
   })
 
-  // sync URL on state change (debounced — replaceState is expensive on mobile
+  // sync settings to localStorage and URL on state change (debounced — replaceState is expensive on mobile
   // and would run per-BPM-change during a drag otherwise)
-  let urlTimer: ReturnType<typeof setTimeout> | undefined
+  let syncTimer: ReturnType<typeof setTimeout> | undefined
   $effect(() => {
     const url = encodeToUrl({
       bpm: appState.bpm,
       div: NOTE_DIVISIONS[appState.noteDivision].label,
       grid: appState.grid,
     })
-    clearTimeout(urlTimer)
-    urlTimer = setTimeout(() => history.replaceState(null, '', url), 150)
+
+    clearTimeout(syncTimer)
+    syncTimer = setTimeout(() => {
+      saveSettings(extractUserSettings(appState))
+      saveLastQuery(url)
+      history.replaceState(null, '', url)
+    }, 150)
   })
 
   // live stopwatch + stats. The elapsed timer is driven by requestAnimationFrame
@@ -243,51 +277,61 @@ function onBpmWheel(event: WheelEvent) {
 </script>
 
 <div class="app">
-  <!-- barely-visible mechanical metronome silhouette, purely a texture -->
-  <div class="metronome-bg" aria-hidden="true">
-    <svg viewBox="0 0 240 320" fill="none" stroke="var(--brass)">
-      <path d="M120 42 L42 300 H198 Z" stroke-width="2" />
-      <path d="M120 42 V258" stroke-width="1.5" />
-      <circle cx="120" cy="272" r="11" stroke-width="2" />
-      <path d="M120 74 H136 M120 106 H148 M120 138 H148 M120 170 H136" stroke-width="1.5" />
-      <line x1="112" y1="286" x2="128" y2="286" stroke-width="2" />
-    </svg>
-  </div>
+  <section class="top-section">
+    <PlayControls running={appState.running} onPlay={togglePlay} />
+    <div class="bpm-number">
+      <input
+        class="bpm-value"
+        bind:this={bpmInputEl}
+        readonly={!bpmEditing}
+        value={bpmEditing ? bpmDraft : appState.bpm}
+        oninput={(e) => bpmDraft = e.currentTarget.value}
+        onfocus={startBpmEdit}
+        onkeydown={(e) => {
+          if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() }
+          else if (e.key === 'Escape') { cancelBpmEdit(); e.currentTarget.blur() }
+        }}
+        onblur={commitBpmEdit}
+        aria-label="BPM value"
+      />
+      <div class="bpm-italian">{italianMark(appState.bpm)}</div>
+    </div>
+  </section>
 
-  <BpmAdjust
-    onMinus5={() => changeBpm(-5)}
-    onMinus1={() => changeBpm(-1)}
-    onPlus1={() => changeBpm(1)}
-    onPlus5={() => changeBpm(5)}
-  />
+  <section class="mid-section">
+    <BpmDisplay
+      dial={appState}
+      onWheel={onBpmWheel}
+      onDragDelta={(delta) => changeBpm(delta)}
+    />
+  </section>
 
-  <PlayControls
-    running={appState.running}
-    onPlay={togglePlay}
-    onTap={tapTempo}
-  />
+  <section class="bottom-section">
+    <div class="controls-row">
+      <BpmAdjust
+        onMinus5={() => changeBpm(-5)}
+        onMinus1={() => changeBpm(-1)}
+        onTap={tapTempo}
+        onPlus1={() => changeBpm(1)}
+        onPlus5={() => changeBpm(5)}
+      />
+    </div>
 
-  <BpmDisplay
-    dial={appState}
-    onWheel={onBpmWheel}
-    onDragDelta={(delta) => changeBpm(delta)}
-    onSetBpm={setBpm}
-  />
+    <SubdivisionSelector
+      noteDivision={appState.noteDivision}
+      onNoteDivisionChange={onNoteDivisionChange}
+    />
 
-  <SubdivisionSelector
-    noteDivision={appState.noteDivision}
-    onNoteDivisionChange={onNoteDivisionChange}
-  />
-
-  <BeatGrid
-    grid={appState.grid}
-    currentBeat={currentBeat}
-    onCycle={cycleBeat}
-    onPrepend={handlePrepend}
-    onAppend={handleAppend}
-    onRemoveFirst={handleRemoveFirst}
-    onRemoveLast={handleRemoveLast}
-  />
+    <BeatGrid
+      grid={appState.grid}
+      currentBeat={currentBeat}
+      onCycle={cycleBeat}
+      onPrepend={handlePrepend}
+      onAppend={handleAppend}
+      onRemoveFirst={handleRemoveFirst}
+      onRemoveLast={handleRemoveLast}
+    />
+  </section>
 
   <div class="drawer-toggle">
     <button onclick={toggleDrawer} class:open={drawerOpen}>
@@ -311,17 +355,45 @@ function onBpmWheel(event: WheelEvent) {
     margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
-    padding: 1rem 1rem 2rem;
+    align-items: center;
+    gap: 2.75rem;
+    padding: 2rem 1rem;
   }
-  .metronome-bg {
-    position: fixed; inset: 0; z-index: 0;
-    display: flex; align-items: center; justify-content: center;
-    pointer-events: none; opacity: 0.045;
+  .top-section {
+    display: flex; flex-direction: column; align-items: center; gap: 1.75rem;
+    width: 100%;
   }
-  .metronome-bg svg {
-    width: 260px; height: 340px;
-    transform: translateY(8vh);
+  .bpm-number {
+    text-align: center;
+  }
+  .bpm-number .bpm-value {
+    width: 4.2ch; text-align: center;
+    background: none; border: none; outline: none;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 3.5rem; font-weight: 700; line-height: 1;
+    color: var(--text); font-variant-numeric: tabular-nums;
+    padding: 0; cursor: text;
+  }
+  .bpm-number .bpm-value:hover {
+    text-decoration: underline dotted;
+    text-decoration-color: var(--dim);
+    text-underline-offset: 4px;
+  }
+  .bpm-number .bpm-italian {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 0.85rem; color: var(--accent);
+    font-style: italic;
+  }
+  .bottom-section {
+    width: 100%;
+    display: flex; flex-direction: column; align-items: center;
+    gap: 1.75rem;
+    border-top: 1px solid var(--border);
+    padding-top: 2.25rem;
+  }
+  .controls-row {
+    display: flex; align-items: center; gap: 0.75rem;
+    width: 100%; justify-content: center;
   }
   .drawer-overlay {
     position: fixed; inset: 0; z-index: 50;

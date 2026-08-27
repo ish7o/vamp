@@ -278,7 +278,6 @@ function onBpmWheel(event: WheelEvent) {
 
 <div class="app">
   <section class="top-section">
-    <PlayControls running={appState.running} onPlay={togglePlay} />
     <div class="bpm-number">
       <input
         class="bpm-value"
@@ -296,6 +295,7 @@ function onBpmWheel(event: WheelEvent) {
       />
       <div class="bpm-italian">{italianMark(appState.bpm)}</div>
     </div>
+    <PlayControls running={appState.running} onPlay={togglePlay} />
   </section>
 
   <section class="mid-section">
@@ -352,12 +352,12 @@ function onBpmWheel(event: WheelEvent) {
     position: relative;
     max-width: 480px;
     width: 100%;
-    margin: 0 auto;
+    margin: auto;           /* centers when short, scrolls when tall */
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2.75rem;
-    padding: 2rem 1rem;
+    gap: 2.5rem;
+    padding: 1rem;
   }
   .top-section {
     display: flex; flex-direction: column; align-items: center; gap: 1.75rem;
@@ -387,9 +387,8 @@ function onBpmWheel(event: WheelEvent) {
   .bottom-section {
     width: 100%;
     display: flex; flex-direction: column; align-items: center;
-    gap: 1.75rem;
-    border-top: 1px solid var(--border);
-    padding-top: 2.25rem;
+    gap: 0.25rem;
+    padding-top: 0;
   }
   .controls-row {
     display: flex; align-items: center; gap: 0.75rem;

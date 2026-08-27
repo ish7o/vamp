@@ -112,7 +112,7 @@
 <style>
   .surface {
     position: relative;
-    width: 170px; height: 170px;
+    width: 10.875rem; height: 10.875rem;
     border-radius: 16px;
     background: radial-gradient(circle at 50% 50%, #3a3a3a -20%, #1a1a1a 110%);
     border: 2px solid #2a2a2a;

@@ -32,6 +32,13 @@ body {
   color: var(--text);
   transition: background 0.25s, color 0.25s;
   display: flex;
+  overflow: auto;
+}
+
+#app {
+  margin: auto;             /* centers when short, scrolls when tall */
+  width: 100%;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
 }

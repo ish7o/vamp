@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { fade } from 'svelte/transition'
-  import BpmDisplay from './lib/BpmDisplay.svelte'
   import BpmAdjust from './lib/BpmAdjust.svelte'
   import PlayControls from './lib/PlayControls.svelte'
   import BeatGrid from './lib/BeatGrid.svelte'
@@ -160,6 +159,7 @@
   let bpmEditing = $state(false)
   let bpmDraft = $state('')
   let bpmInputEl: HTMLInputElement | undefined = $state()
+  let scrubContainerEl: HTMLDivElement | undefined = $state()
   function startBpmEdit() {
     bpmEditing = true
     bpmDraft = String(appState.bpm)
@@ -176,6 +176,102 @@
   }
   function cancelBpmEdit() {
     bpmEditing = false
+  }
+
+  // The BPM number is the scrub surface. A light tap edits; a swipe changes BPM.
+  let scrubbing = $state(false)
+  const STEP_PX = 10
+  const TAP_SLOP = 8 // px of movement before a press counts as a drag
+  const FLICK_THRESHOLD = 0.4
+  let dragActive = false
+  let lastY = 0
+  let distAccum = 0
+  let pendingScrub = 0
+  let rafId: number | null = null
+  let vel = 0
+  let lastMoveTime = 0
+
+  function flushScrub() {
+    if (pendingScrub !== 0) {
+      changeBpm(pendingScrub)
+      pendingScrub = 0
+    }
+    rafId = null
+  }
+
+  function scrubMomentum(startVel: number) {
+    let dist = 0
+    let v = startVel
+    let prev = performance.now()
+    function step(now: number) {
+      const dt = Math.min(now - prev, 60)
+      prev = now
+      dist += v * dt
+      v *= Math.pow(0.9, dt / 12)
+      while (dist >= STEP_PX) { dist -= STEP_PX; pendingScrub++ }
+      while (dist <= -STEP_PX) { dist += STEP_PX; pendingScrub-- }
+      if (pendingScrub !== 0) {
+        changeBpm(pendingScrub)
+        pendingScrub = 0
+      }
+      if (Math.abs(dist) >= STEP_PX || Math.abs(v) >= FLICK_THRESHOLD * 0.1) {
+        requestAnimationFrame(step)
+      }
+    }
+    requestAnimationFrame(step)
+  }
+
+  function scrubDown(e: PointerEvent) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    bpmInputEl?.blur() // commit a pending typed value before scrubbing
+    scrubContainerEl?.setPointerCapture(e.pointerId)
+    scrubbing = true
+    dragActive = false
+    distAccum = 0
+    pendingScrub = 0
+    vel = 0
+    lastY = e.clientY
+    lastMoveTime = performance.now()
+  }
+
+  function scrubMove(e: PointerEvent) {
+    if (!scrubbing) return
+    const dy = lastY - e.clientY
+    lastY = e.clientY
+    if (Math.abs(distAccum) + Math.abs(dy) < TAP_SLOP && !dragActive) {
+      distAccum += dy
+      return
+    }
+    if (!dragActive) {
+      dragActive = true
+      distAccum = 0
+    }
+    const now = performance.now()
+    const dt = now - lastMoveTime
+    if (dt > 0) {
+      vel = dy / dt
+      lastMoveTime = now
+    }
+    distAccum += dy
+    while (distAccum >= STEP_PX) { distAccum -= STEP_PX; pendingScrub++ }
+    while (distAccum <= -STEP_PX) { distAccum += STEP_PX; pendingScrub-- }
+    if (rafId === null) rafId = requestAnimationFrame(flushScrub)
+  }
+
+  function scrubUp() {
+    if (!scrubbing) return
+    const wasDrag = dragActive
+    scrubbing = false
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId)
+      rafId = null
+      flushScrub()
+    }
+    if (wasDrag) {
+      if (Math.abs(vel) > FLICK_THRESHOLD) scrubMomentum(vel * 0.6)
+    } else {
+      startBpmEdit() // clean tap → focus + select for typing
+    }
   }
 
 function onBpmWheel(event: WheelEvent) {
@@ -278,32 +374,40 @@ function onBpmWheel(event: WheelEvent) {
 
 <div class="app">
   <section class="top-section">
-    <div class="bpm-number">
-      <input
-        class="bpm-value"
-        bind:this={bpmInputEl}
-        readonly={!bpmEditing}
-        value={bpmEditing ? bpmDraft : appState.bpm}
-        oninput={(e) => bpmDraft = e.currentTarget.value}
-        onfocus={startBpmEdit}
-        onkeydown={(e) => {
-          if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() }
-          else if (e.key === 'Escape') { cancelBpmEdit(); e.currentTarget.blur() }
-        }}
-        onblur={commitBpmEdit}
-        aria-label="BPM value"
-      />
-      <div class="bpm-italian">{italianMark(appState.bpm)}</div>
-    </div>
     <PlayControls running={appState.running} onPlay={togglePlay} />
-  </section>
-
-  <section class="mid-section">
-    <BpmDisplay
-      dial={appState}
-      onWheel={onBpmWheel}
-      onDragDelta={(delta) => changeBpm(delta)}
-    />
+    <div
+      class="bpm-number"
+      class:scrubbing
+      bind:this={scrubContainerEl}
+      role="group"
+      aria-label="BPM display: tap to type, swipe to change"
+      title="Tap to type · swipe to change"
+      onwheel={onBpmWheel}
+      onpointerdown={scrubDown}
+      onpointermove={scrubMove}
+      onpointerup={scrubUp}
+      onpointercancel={scrubUp}
+    >
+      <div class="bpm-italian">{italianMark(appState.bpm)}</div>
+      <div class="bpm-row">
+        <span class="scrub-arrow up" aria-hidden="true">▲</span>
+        <input
+          class="bpm-value"
+          bind:this={bpmInputEl}
+          readonly={!bpmEditing}
+          value={bpmEditing ? bpmDraft : appState.bpm}
+          oninput={(e) => bpmDraft = e.currentTarget.value}
+          onfocus={startBpmEdit}
+          onkeydown={(e) => {
+            if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() }
+            else if (e.key === 'Escape') { cancelBpmEdit(); e.currentTarget.blur() }
+          }}
+          onblur={commitBpmEdit}
+          aria-label="BPM value"
+        />
+        <span class="scrub-arrow down" aria-hidden="true">▼</span>
+      </div>
+    </div>
   </section>
 
   <section class="bottom-section">
@@ -356,38 +460,64 @@ function onBpmWheel(event: WheelEvent) {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2.5rem;
-    padding: 1rem;
+    gap: var(--app-gap, 2.5rem);
+    padding: max(0.75rem, env(safe-area-inset-top)) 1rem max(0.75rem, env(safe-area-inset-bottom));
   }
   .top-section {
-    display: flex; flex-direction: column; align-items: center; gap: 1.75rem;
+    flex: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: var(--inner-gap, 1.75rem);
     width: 100%;
+    min-height: 0;
   }
   .bpm-number {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 0.35rem;
     text-align: center;
+    cursor: ns-resize;
+    touch-action: none;
+    user-select: none; -webkit-user-select: none;
+    padding: 0.5rem 1rem;
+    border-radius: 14px;
   }
+  .bpm-number .bpm-italian {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 0.95rem; color: var(--accent);
+    font-style: italic;
+  }
+  .bpm-row {
+    display: flex; align-items: center; gap: 0.6rem;
+  }
+  .scrub-arrow {
+    font-size: 0.7rem; line-height: 1;
+    color: var(--brass-dim);
+    opacity: 0.45;
+    pointer-events: none;
+    transition: opacity 0.15s, transform 0.15s;
+  }
+  .bpm-number:hover .scrub-arrow,
+  .bpm-number.scrubbing .scrub-arrow {
+    opacity: 0.9;
+  }
+  .bpm-number.scrubbing .scrub-arrow.up { transform: translateY(-2px); }
+  .bpm-number.scrubbing .scrub-arrow.down { transform: translateY(2px); }
   .bpm-number .bpm-value {
     width: 4.2ch; text-align: center;
     background: none; border: none; outline: none;
     font-family: Georgia, 'Times New Roman', serif;
-    font-size: 3.5rem; font-weight: 700; line-height: 1;
+    font-size: var(--bpm-font, 4rem); font-weight: 700; line-height: 1;
     color: var(--text); font-variant-numeric: tabular-nums;
-    padding: 0; cursor: text;
+    padding: 0; cursor: ns-resize;
   }
   .bpm-number .bpm-value:hover {
     text-decoration: underline dotted;
     text-decoration-color: var(--dim);
     text-underline-offset: 4px;
   }
-  .bpm-number .bpm-italian {
-    font-family: Georgia, 'Times New Roman', serif;
-    font-size: 0.85rem; color: var(--accent);
-    font-style: italic;
-  }
   .bottom-section {
     width: 100%;
     display: flex; flex-direction: column; align-items: center;
-    gap: 0.25rem;
+    gap: 0.75rem;
     padding-top: 0;
   }
   .controls-row {

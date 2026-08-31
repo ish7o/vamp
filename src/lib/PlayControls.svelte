@@ -19,7 +19,7 @@
 
 <style>
   .btn-play {
-    width: 88px; height: 88px; border-radius: 50%;
+    width: var(--play-size, 88px); height: var(--play-size, 88px); border-radius: 50%;
     border: none; background: var(--accent); color: var(--on-accent);
     font-family: Georgia, 'Times New Roman', serif;
     font-size: 1.3rem; cursor: pointer;

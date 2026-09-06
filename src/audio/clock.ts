@@ -15,20 +15,7 @@ export interface SchedulerCallbacks {
   onStop: () => void
 }
 
-export interface ClockStats {
-  expectedIntervalMs: number
-  /** Scheduled intervals between successive clicks, most recent last */
-  intervals: number[]
-  /** Clicks scheduled in the past (queue underrun) — the real drift signal */
-  lateClicks: number
-  maxLateMs: number
-  totalClicks: number
-  elapsedSec: number
-  elapsedBars: number
-}
-
 const LOOK_AHEAD = 0.2
-const INTERVAL_LOG_LENGTH = 64
 
 export class MetronomeClock {
   private ctx: AudioContext | null = null
@@ -50,14 +37,6 @@ export class MetronomeClock {
   private _barIndex = 0
   private _elapsedSec = 0
 
-  private _stats = {
-    intervals: [] as number[],
-    lateClicks: 0,
-    maxLateMs: 0,
-    totalClicks: 0,
-  }
-  private _lastClickTime: number | null = null
-
   callbacks: SchedulerCallbacks = {
     onBeat: () => {},
     onBar: () => {},
@@ -67,6 +46,8 @@ export class MetronomeClock {
 
   get running() { return this._running }
   get bpm() { return this._bpm }
+  get elapsedBars() { return this._barIndex }
+  get elapsedSec() { return this._elapsedSec }
 
   setBpm(n: number) { this._bpm = n }
   setPerBeat(n: number) { this._perBeat = Math.max(1, n) }
@@ -92,8 +73,6 @@ export class MetronomeClock {
     this._beatIndex = 0
     this._barIndex = 0
     this._elapsedSec = 0
-    this._stats = { intervals: [], lateClicks: 0, maxLateMs: 0, totalClicks: 0 }
-    this._lastClickTime = null
     this.nextSchedTime = this.ctx.currentTime
     // Schedule first batch synchronously (iOS: must happen inside user gesture)
     this.scheduleNextBeats()
@@ -109,18 +88,6 @@ export class MetronomeClock {
   /** Call when returning from background */
   resume() {
     if (this.ctx?.state === 'suspended') this.ctx.resume()
-  }
-
-  getStats(): ClockStats {
-    return {
-      expectedIntervalMs: this._perBeat > 0 ? 60000 / this._bpm / this._perBeat : 0,
-      intervals: [...this._stats.intervals],
-      lateClicks: this._stats.lateClicks,
-      maxLateMs: this._stats.maxLateMs,
-      totalClicks: this._stats.totalClicks,
-      elapsedSec: this._elapsedSec,
-      elapsedBars: this._barIndex,
-    }
   }
 
   /**
@@ -166,33 +133,17 @@ export class MetronomeClock {
     for (let s = 0; s < this._perBeat; s++) {
       const time = this.nextSchedTime + s * subTime
 
-      if (this._lastClickTime !== null) {
-        const intervalMs = (time - this._lastClickTime) * 1000
-        this._stats.intervals.push(intervalMs)
-        if (this._stats.intervals.length > INTERVAL_LOG_LENGTH) this._stats.intervals.shift()
-      }
-      this._lastClickTime = time
-
       // First click of the block plays the block's sound, the rest play default.
       const clickState: BeatState = blockState === 'silent'
         ? 'silent'
         : (s === 0 ? blockState : 'normal')
 
       if (clickState !== 'silent' && isAudible) {
-        // A click scheduled in the past means the queue starved (late worker
-        // tick / background throttling). This is the real source of drift.
-        const lateMs = (this.ctx.currentTime - time) * 1000
-        if (lateMs > 0) {
-          this._stats.lateClicks++
-          if (lateMs > this._stats.maxLateMs) this._stats.maxLateMs = lateMs
-        }
         this.playClick(time, clickState)
       }
 
       this.callbacks.onBeat(beatIndex, this._barIndex, blockState)
     }
-
-    this._stats.totalClicks += this._perBeat
 
     this._elapsedSec += beatTime
     this.nextSchedTime += beatTime

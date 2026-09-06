@@ -1,18 +1,57 @@
 <script lang="ts">
   import { fly } from 'svelte/transition'
   import { cubicOut } from 'svelte/easing'
-  import type { AppState } from '../domain/state.ts'
+  import type { AppState, DurationConfig } from '../domain/state.ts'
   import type { SoundName } from '../domain/sounds.ts'
   import { SOUNDS } from '../domain/sounds.ts'
   import { formatTime } from '../domain/duration.ts'
-  import type { ClockStats } from '../audio/clock.ts'
-  import ClickStats from './ClickStats.svelte'
+  import type { TempoRamp } from '../domain/tempoRamp.ts'
+  import type { MutePattern } from '../domain/mutePattern.ts'
 
-  let { state, stats, onClose }: {
+  let {
+    state,
+    ramp,
+    mute,
+    duration,
+    appliedRamp,
+    appliedMute,
+    appliedDuration,
+    onApply,
+    onRevert,
+    justApplied,
+    onClose,
+  }: {
     state: AppState
-    stats: ClockStats | null
+    /** Pending drafts — edits land here, applied only on Apply. */
+    ramp: TempoRamp
+    mute: MutePattern
+    duration: DurationConfig
+    /** Committed config the running clock is actually using. */
+    appliedRamp: TempoRamp
+    appliedMute: MutePattern
+    appliedDuration: DurationConfig
+    onApply: () => void
+    onRevert: () => void
+    justApplied: boolean
     onClose: () => void
   } = $props()
+
+  function shallowEqual<T extends object>(a: T, b: T): boolean {
+    return (Object.keys(a) as (keyof T)[]).every((k) => a[k] === b[k])
+  }
+
+  let dirty = $derived(
+    !shallowEqual(ramp, appliedRamp) ||
+      !shallowEqual(mute, appliedMute) ||
+      !shallowEqual(duration, appliedDuration),
+  )
+
+  let rampEqual = $derived(ramp.startBpm === ramp.endBpm)
+  let rampActiveBlocked = $derived(ramp.active && rampEqual)
+  let canApply = $derived(dirty && !rampActiveBlocked)
+  let rampDirection = $derived(
+    ramp.endBpm > ramp.startBpm ? '↑ Speeding up' : '↓ Slowing down',
+  )
 </script>
 
 <div class="sheet" transition:fly={{ y: 120, duration: 240, easing: cubicOut }}>
@@ -46,23 +85,17 @@
   <div class="row">
     <span class="outer-label">Duration limit</span>
     <label class="check">
-      <input type="checkbox" aria-label="Duration limit"
-        checked={state.duration.active}
-        onchange={(e) => state.duration.active = e.currentTarget.checked}
-      />
+      <input type="checkbox" aria-label="Duration limit" bind:checked={duration.active} />
       <span class="box" aria-hidden="true"></span>
     </label>
   </div>
-  {#if state.duration.active}
+  {#if duration.active}
     <div class="row">
       <span></span>
       <div class="value-right">
-        <input class="num" type="number" bind:value={state.duration.value}
+        <input class="num" type="number" bind:value={duration.value}
           min="1" max="9999" aria-label="Duration" />
-        <select class="unit-select" aria-label="Duration unit"
-          value={state.duration.unit}
-          onchange={(e) => state.duration.unit = e.currentTarget.value as 'bars' | 'sec' | 'min'}
-        >
+        <select class="unit-select" aria-label="Duration unit" bind:value={duration.unit}>
           <option value="bars">bars</option>
           <option value="sec">sec</option>
           <option value="min">min</option>
@@ -75,35 +108,45 @@
     <span class="outer-label">Tempo ramp</span>
     <label class="check">
       <input type="checkbox" aria-label="Tempo ramp"
-        checked={state.ramp.active}
-        onchange={(e) => state.ramp.active = e.currentTarget.checked}
+        disabled={!ramp.active && rampEqual}
+        bind:checked={ramp.active}
       />
       <span class="box" aria-hidden="true"></span>
     </label>
   </div>
-  {#if state.ramp.active}
+  {#if rampEqual}
+    <div class="row">
+      <span class="warn-inline">Start and end tempo must be different.</span>
+    </div>
+  {/if}
+  {#if ramp.active || rampEqual}
     <div class="row">
       <span></span>
       <div class="value-right">
-        <input class="num" type="number" bind:value={state.ramp.startBpm} min="20" max="300" aria-label="Start BPM" />
+        <input class="num" type="number" bind:value={ramp.startBpm} min="20" max="300" aria-label="Start BPM" />
         <span class="arrow">→</span>
-        <input class="num" type="number" bind:value={state.ramp.endBpm} min="20" max="300" aria-label="End BPM" />
+        <input class="num" type="number" bind:value={ramp.endBpm} min="20" max="300" aria-label="End BPM" />
       </div>
     </div>
+    {#if !rampEqual}
+      <div class="row">
+        <span class="direction">{rampDirection}</span>
+      </div>
+    {/if}
     <div class="row">
       <span></span>
       <div class="value-right">
         <select aria-label="Ramp rate"
-          value={state.ramp.perBar ? 'per bar' : 'per sec'}
-          onchange={(e) => state.ramp.perBar = e.currentTarget.value === 'per bar'}
+          value={ramp.perBar ? 'per bar' : 'per sec'}
+          onchange={(e) => ramp.perBar = e.currentTarget.value === 'per bar'}
         >
           <option>per bar</option>
           <option>per sec</option>
         </select>
         <label class="pair"><span>Step</span>
-          <input class="num sm" type="number" bind:value={state.ramp.increment} aria-label="Step" /></label>
+          <input class="num sm" type="number" bind:value={ramp.step} min="1" aria-label="Step" /></label>
         <label class="pair"><span>Max</span>
-          <input class="num sm" type="number" bind:value={state.ramp.maxBpm} aria-label="Max BPM" /></label>
+          <input class="num sm" type="number" bind:value={ramp.maxBpm} aria-label="Max BPM" /></label>
       </div>
     </div>
   {/if}
@@ -111,20 +154,17 @@
   <div class="row">
     <span class="outer-label">Mute</span>
     <label class="check">
-      <input type="checkbox" aria-label="Mute"
-        checked={state.mute.active}
-        onchange={(e) => state.mute.active = e.currentTarget.checked}
-      />
+      <input type="checkbox" aria-label="Mute" bind:checked={mute.active} />
       <span class="box" aria-hidden="true"></span>
     </label>
   </div>
-  {#if state.mute.active}
+  {#if mute.active}
     <div class="row">
       <span></span>
       <div class="value-right">
-        <input class="num sm" type="number" bind:value={state.mute.barsOn} aria-label="Bars on" />
+        <input class="num sm" type="number" bind:value={mute.barsOn} aria-label="Bars on" />
         <span class="dim">on</span>
-        <input class="num sm" type="number" bind:value={state.mute.barsOff} aria-label="Bars off" />
+        <input class="num sm" type="number" bind:value={mute.barsOff} aria-label="Bars off" />
         <span class="dim">off</span>
       </div>
     </div>
@@ -138,10 +178,16 @@
     </div>
   </div>
 
-  <details class="diag">
-    <summary>Click diagnostics</summary>
-    <ClickStats {stats} />
-  </details>
+  <div class="rules-note">
+    Ramp, mute, and duration changes take effect when you tap Apply, which stops the metronome.
+  </div>
+
+  <div class="actions">
+    <button class="action ghost" disabled={!dirty} onclick={onRevert}>Revert changes</button>
+    <button class="action primary" disabled={!canApply} onclick={onApply}>
+      {justApplied ? 'Applied ✓' : 'Apply'}
+    </button>
+  </div>
 </div>
 
 <style>
@@ -196,6 +242,33 @@
     display: flex; align-items: center; gap: 0.4rem;
     font-size: 0.7rem; color: var(--muted); margin-left: 0.3rem;
   }
+  .direction {
+    font-size: 0.82rem; color: var(--ok); font-style: italic;
+  }
+  .warn-inline {
+    font-size: 0.78rem; color: var(--warn);
+  }
+  .rules-note {
+    font-size: 0.72rem; color: var(--dim); line-height: 1.4;
+    border-top: 1px solid var(--border); padding-top: 0.5rem;
+  }
+  .actions {
+    display: flex; gap: 0.6rem;
+  }
+  .action {
+    flex: 1; border-radius: 7px; padding: 0.55rem 0.75rem;
+    font-size: 0.85rem; font-family: Georgia, 'Times New Roman', serif;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .action.primary {
+    background: var(--accent); border: none; color: var(--on-accent); font-weight: 600;
+  }
+  .action.primary:hover:not(:disabled) { background: var(--accent-hi); }
+  .action.ghost {
+    background: none; border: 1px solid var(--border); color: var(--muted);
+  }
+  .action.ghost:hover:not(:disabled) { border-color: var(--border-hi); color: var(--text); }
+  .action:disabled { opacity: 0.35; cursor: default; }
 
   /* --- custom checkbox --- */
   .check {
@@ -204,6 +277,7 @@
   .check input {
     position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none;
   }
+  .check input:disabled + .box { opacity: 0.35; }
   .check .box {
     width: 20px; height: 20px; border-radius: 5px;
     border: 1px solid var(--border-hi); background: var(--panel-2);
@@ -259,15 +333,4 @@
   .sw-item.bars { min-width: 4.6rem; text-align: right; }
   .sw-item.sep { min-width: 4rem; text-align: right; }
   .sep b { font-size: 0.95rem; }
-
-  .diag {
-    border-top: 1px solid var(--border); padding-top: 0.5rem;
-  }
-  .diag summary {
-    cursor: pointer; font-size: 0.72rem; letter-spacing: 0.1em;
-    text-transform: uppercase; color: var(--dim);
-  }
-  .diag summary:hover { color: var(--muted); }
-  .diag[open] summary { color: var(--muted); }
-  .diag :global(.click-stats) { margin-top: 0.6rem; }
 </style>

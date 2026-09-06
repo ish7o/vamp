@@ -6,9 +6,11 @@
   import BeatGrid from './lib/BeatGrid.svelte'
   import SubdivisionSelector from './lib/SubdivisionSelector.svelte'
   import SettingsDrawer from './lib/SettingsDrawer.svelte'
-  import { MetronomeClock, type ClockStats } from './audio/clock.ts'
-  import type { AppState } from './domain/state.ts'
+  import { MetronomeClock } from './audio/clock.ts'
+  import type { AppState, DurationConfig } from './domain/state.ts'
   import { DEFAULT_STATE } from './domain/state.ts'
+  import type { MutePattern } from './domain/mutePattern.ts'
+  import type { TempoRamp } from './domain/tempoRamp.ts'
   import {
     appendBlock,
     cycleCell,
@@ -34,8 +36,33 @@
   let ctx: AudioContext | null = null
   const clock = new MetronomeClock()
 
-  let clickStats: ClockStats | null = $state(null)
   let audioSessionSet = false
+
+  // Pending drafts for the Apply-workflow settings (ramp / mute / duration).
+  // Edits land here; they only reach the live config on Apply.
+  let pendingRamp: TempoRamp = $state({ ...DEFAULT_STATE.ramp })
+  let pendingMute: MutePattern = $state({ ...DEFAULT_STATE.mute })
+  let pendingDuration: DurationConfig = $state({ ...DEFAULT_STATE.duration })
+  let justApplied = $state(false)
+  let appliedFlashTimer: ReturnType<typeof setTimeout> | undefined
+
+  function applyPendingSettings() {
+    clock.stop()
+    appState.ramp = { ...pendingRamp }
+    appState.mute = { ...pendingMute }
+    appState.duration = { ...pendingDuration }
+    clearTimeout(appliedFlashTimer)
+    justApplied = true
+    appliedFlashTimer = setTimeout(() => {
+      justApplied = false
+    }, 1500)
+  }
+
+  function revertPendingSettings() {
+    pendingRamp = { ...appState.ramp }
+    pendingMute = { ...appState.mute }
+    pendingDuration = { ...appState.duration }
+  }
 
   /** iOS: declare this page as media playback, not ringer. */
   function setPlaybackAudioSession() {
@@ -327,6 +354,9 @@ function onBpmWheel(event: WheelEvent) {
     appState.ramp = initial.ramp
     appState.mute = initial.mute
     appState.duration = initial.duration
+    pendingRamp = { ...initial.ramp }
+    pendingMute = { ...initial.mute }
+    pendingDuration = { ...initial.duration }
   })
 
   // sync settings to localStorage and URL on state change (debounced — replaceState is expensive on mobile
@@ -347,23 +377,17 @@ function onBpmWheel(event: WheelEvent) {
     }, 150)
   })
 
-  // live stopwatch + stats. The elapsed timer is driven by requestAnimationFrame
-  // from a wall-clock start time, so it ticks smoothly instead of stuttering on
-  // a coarse poll of the beat-quantized clock value.
+  // live stopwatch. The elapsed timer is driven by requestAnimationFrame from a
+  // wall-clock start time, so it ticks smoothly instead of stuttering on a coarse
+  // poll of the beat-quantized clock value.
   $effect(() => {
-    const readStats = () => {
-      const s = clock.getStats()
-      if (!s) return
-      appState.elapsedBars = s.elapsedBars
-      clickStats = s
-    }
-    readStats()
+    appState.elapsedBars = clock.elapsedBars
     if (!appState.running) return
 
     const start = performance.now() - appState.elapsedSec * 1000
     let raf = 0
     const frame = () => {
-      readStats()
+      appState.elapsedBars = clock.elapsedBars
       appState.elapsedSec = (performance.now() - start) / 1000
       raf = requestAnimationFrame(frame)
     }
@@ -445,7 +469,19 @@ function onBpmWheel(event: WheelEvent) {
 
   {#if drawerOpen}
     <button type="button" class="drawer-overlay" aria-label="Close settings" onclick={closeDrawer} transition:fade={{ duration: 180 }}></button>
-    <SettingsDrawer state={appState} stats={clickStats} onClose={closeDrawer} />
+    <SettingsDrawer
+      state={appState}
+      ramp={pendingRamp}
+      mute={pendingMute}
+      duration={pendingDuration}
+      appliedRamp={appState.ramp}
+      appliedMute={appState.mute}
+      appliedDuration={appState.duration}
+      onApply={applyPendingSettings}
+      onRevert={revertPendingSettings}
+      justApplied={justApplied}
+      onClose={closeDrawer}
+    />
   {/if}
 </div>
 

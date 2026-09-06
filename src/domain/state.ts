@@ -35,7 +35,7 @@ export const DEFAULT_STATE: AppState = {
   barIndex: 0,
   elapsedBars: 0,
   elapsedSec: 0,
-  ramp: { active: false, startBpm: 80, endBpm: 160, increment: 2, perBar: true, maxBpm: 300 },
+  ramp: { active: false, startBpm: 80, endBpm: 160, step: 1, perBar: true, maxBpm: 300 },
   mute: { active: false, barsOn: 4, barsOff: 2 },
   duration: { active: false, value: 4, unit: 'bars' },
 }

@@ -114,11 +114,14 @@ export function validateSettings(raw: unknown): UserSettings {
 function validateRamp(raw: unknown): TempoRamp {
   if (!raw || typeof raw !== 'object') return { ...RAMP_DEFAULT }
   const r = raw as Record<string, unknown>
+  // step === increment on old saved configs (pre-button-ramp). Reuse a positive
+  // legacy increment so existing users keep their ramps instead of resetting.
+  const rawStep = typeof r.step === 'number' ? r.step : r.increment
   return {
     active: Boolean(r.active),
     startBpm: typeof r.startBpm === 'number' && Number.isFinite(r.startBpm) ? clampBpm(r.startBpm) : RAMP_DEFAULT.startBpm,
     endBpm: typeof r.endBpm === 'number' && Number.isFinite(r.endBpm) ? clampBpm(r.endBpm) : RAMP_DEFAULT.endBpm,
-    increment: typeof r.increment === 'number' && Number.isFinite(r.increment) && r.increment > 0 ? r.increment : RAMP_DEFAULT.increment,
+    step: typeof rawStep === 'number' && Number.isFinite(rawStep) && rawStep > 0 ? rawStep : RAMP_DEFAULT.step,
     perBar: typeof r.perBar === 'boolean' ? r.perBar : RAMP_DEFAULT.perBar,
     maxBpm: typeof r.maxBpm === 'number' && Number.isFinite(r.maxBpm) ? clampBpm(r.maxBpm) : RAMP_DEFAULT.maxBpm,
   }

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { fade } from 'svelte/transition'
-  import BpmAdjust from './lib/BpmAdjust.svelte'
+  import TempoSteps from './lib/TempoSteps.svelte'
   import PlayControls from './lib/PlayControls.svelte'
   import BeatGrid from './lib/BeatGrid.svelte'
   import SubdivisionSelector from './lib/SubdivisionSelector.svelte'
@@ -181,6 +181,13 @@
   function setBpm(value: number) {
     appState.bpm = clampBpm(value)
     if (appState.running) clock.setBpm(appState.bpm)
+  }
+
+  function halveBpm() {
+    setBpm(Math.round(appState.bpm / 2))
+  }
+  function doubleBpm() {
+    setBpm(appState.bpm * 2)
   }
 
   let bpmEditing = $state(false)
@@ -398,7 +405,23 @@ function onBpmWheel(event: WheelEvent) {
 
 <div class="app">
   <section class="top-section">
-    <PlayControls running={appState.running} onPlay={togglePlay} />
+    <div class="play-wrap">
+      <TempoSteps
+        steps={[
+          { label: '−1', cb: () => changeBpm(-1) },
+          { label: '−5', cb: () => changeBpm(-5), coarse: true },
+          { label: '/2', cb: halveBpm, coarse: true },
+        ]}
+      />
+      <PlayControls running={appState.running} onPlay={togglePlay} />
+      <TempoSteps
+        steps={[
+          { label: '+1', cb: () => changeBpm(1) },
+          { label: '+5', cb: () => changeBpm(5), coarse: true },
+          { label: '*2', cb: doubleBpm, coarse: true },
+        ]}
+      />
+    </div>
     <div
       class="bpm-number"
       class:scrubbing
@@ -436,13 +459,7 @@ function onBpmWheel(event: WheelEvent) {
 
   <section class="bottom-section">
     <div class="controls-row">
-      <BpmAdjust
-        onMinus5={() => changeBpm(-5)}
-        onMinus1={() => changeBpm(-1)}
-        onTap={tapTempo}
-        onPlus1={() => changeBpm(1)}
-        onPlus5={() => changeBpm(5)}
-      />
+      <button type="button" class="tap-tempo" onclick={tapTempo}>Tap</button>
     </div>
 
     <SubdivisionSelector
@@ -498,6 +515,11 @@ function onBpmWheel(event: WheelEvent) {
     align-items: center;
     gap: var(--app-gap, 2.5rem);
     padding: max(0.75rem, env(safe-area-inset-top)) 1rem max(0.75rem, env(safe-area-inset-bottom));
+  }
+  .play-wrap {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
   }
   .top-section {
     flex: 1;
@@ -560,6 +582,15 @@ function onBpmWheel(event: WheelEvent) {
     display: flex; align-items: center; gap: 0.75rem;
     width: 100%; justify-content: center;
   }
+  .tap-tempo {
+    background: none; border: 1px dashed var(--border); color: var(--muted);
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 0.85rem; cursor: pointer; height: 44px; padding: 0 0.8rem;
+    border-radius: 8px; transition: all 0.15s;
+    -webkit-user-select: none; user-select: none; touch-action: manipulation;
+    -webkit-touch-callout: none;
+  }
+  .tap-tempo:hover { color: var(--text); border-color: var(--border-hi); }
   .drawer-overlay {
     position: fixed; inset: 0; z-index: 50;
     background: color-mix(in srgb, var(--bg) 60%, transparent);
@@ -573,6 +604,8 @@ function onBpmWheel(event: WheelEvent) {
     background: none; border: 1px solid var(--border); color: var(--muted);
     padding: 0.5rem 1.5rem; border-radius: 999px; font-size: 0.8rem;
     font-family: inherit; cursor: pointer; transition: all 0.15s;
+    -webkit-user-select: none; user-select: none; touch-action: manipulation;
+    -webkit-touch-callout: none;
   }
   .drawer-toggle button:hover { border-color: var(--border-hi); color: var(--brass); }
   .drawer-toggle button.open { color: var(--accent); border-color: var(--accent); }

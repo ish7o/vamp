@@ -1,26 +1,13 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
 
-  let {
-    onMinus5,
-    onMinus1,
-    onTap,
-    onPlus1,
-    onPlus5,
-  }: {
-    onMinus5: () => void
-    onMinus1: () => void
-    onTap: () => void
-    onPlus1: () => void
-    onPlus5: () => void
-  } = $props()
+  export interface TempoStep {
+    label: string
+    cb: () => void
+    coarse?: boolean
+  }
 
-  let STEPS = $derived([
-    { label: '−5', cb: onMinus5, coarse: true },
-    { label: '−1', cb: onMinus1, coarse: false },
-    { label: '+1', cb: onPlus1, coarse: false },
-    { label: '+5', cb: onPlus5, coarse: true },
-  ])
+  let { steps }: { steps: TempoStep[] } = $props()
 
   // hold-to-repeat: tap fires once, holding keeps stepping with acceleration
   let holdTimer: number | null = null
@@ -56,12 +43,10 @@
   onDestroy(stopHold)
 </script>
 
-<div class="bpm-adjust">
-  {#each STEPS as s, i}
-    {#if i === 2}
-      <button class="step tap" onclick={onTap}>Tap</button>
-    {/if}
+<div class="steps-col">
+  {#each steps as s}
     <button
+      type="button"
       class="step"
       class:coarse={s.coarse}
       onpointerdown={(e) => startHold(e, s.cb)}
@@ -76,29 +61,23 @@
 </div>
 
 <style>
-  .bpm-adjust {
-    position: relative; z-index: 1;
-    display: flex; gap: 0.4rem; align-items: center; justify-content: center;
+  .steps-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
     -webkit-user-select: none; user-select: none; touch-action: manipulation;
   }
-  .bpm-adjust .step {
+  .steps-col .step {
     background: none; border: 1px solid var(--border); color: var(--muted);
     font-family: Georgia, 'Times New Roman', serif;
     font-size: 1.1rem; cursor: pointer; width: 44px; height: 44px;
     border-radius: 8px; display: flex; align-items: center; justify-content: center;
     transition: background 0.15s, color 0.15s, border-color 0.15s;
     -webkit-touch-callout: none;
+    -webkit-user-select: none; user-select: none; touch-action: manipulation;
   }
-  /* group coarse ramps away from the precision pair */
-  .bpm-adjust .step.coarse:first-child { margin-right: 0.45rem; }
-  .bpm-adjust .step.coarse:last-child { margin-left: 0.45rem; }
-  .bpm-adjust .step.coarse { color: var(--brass); border-color: var(--border-hi); font-weight: 600; }
-  .bpm-adjust .step:hover { background: var(--panel-2); color: var(--text); border-color: var(--border-hi); }
-  .bpm-adjust .step.coarse:hover { color: var(--brass-hi); background: var(--panel-3); }
-  .bpm-adjust .step:active { background: var(--panel-3); }
-  .bpm-adjust .step.tap {
-    width: auto; padding: 0 0.8rem; margin: 0 0.25rem;
-    font-size: 0.85rem; color: var(--muted); border-style: dashed;
-  }
-  .bpm-adjust .step.tap:hover { color: var(--text); border-color: var(--border-hi); }
+  .steps-col .step.coarse { color: var(--brass); border-color: var(--border-hi); font-weight: 600; }
+  .steps-col .step:hover { background: var(--panel-2); color: var(--text); border-color: var(--border-hi); }
+  .steps-col .step.coarse:hover { color: var(--brass-hi); background: var(--panel-3); }
+  .steps-col .step:active { background: var(--panel-3); }
 </style>

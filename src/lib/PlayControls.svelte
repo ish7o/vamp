@@ -26,10 +26,12 @@
     display: flex; align-items: center; justify-content: center;
     box-shadow: 0 3px 0 var(--accent-dark), inset 0 1px 0 rgba(255,255,255,0.25);
     transition: background 0.15s, transform 0.1s, box-shadow 0.1s;
+    -webkit-user-select: none; user-select: none; touch-action: manipulation;
+    -webkit-touch-callout: none;
   }
   .btn-play:hover { background: var(--accent-hi); }
   .btn-play:active { transform: scale(0.95); box-shadow: 0 1px 0 var(--accent-dark); }
   .btn-play.stopped { background: var(--accent); }
-  .ico { fill: currentColor; width: 28px; height: 28px; display: block; }
+  .ico { fill: currentColor; width: 28px; height: 28px; display: block; pointer-events: none; }
   .ico-stop rect { width: 14px; height: 14px; }
 </style>

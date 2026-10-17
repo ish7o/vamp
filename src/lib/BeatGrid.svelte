@@ -51,11 +51,14 @@
     background: none; border: 1px solid var(--border); color: var(--muted);
     width: 1.8rem; height: 1.4rem; border-radius: 5px;
     font-size: 1rem; line-height: 1; cursor: pointer; transition: all 0.15s;
+    -webkit-user-select: none; user-select: none; touch-action: manipulation;
+    -webkit-touch-callout: none;
   }
   .edge button:hover:not(:disabled) { border-color: var(--border-hi); color: var(--text); }
   .edge button:disabled { opacity: 0.25; cursor: default; }
   .beat-grid {
     display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; max-width: 340px;
+    -webkit-user-select: none; user-select: none; touch-action: manipulation;
   }
   .beat-cell {
     width: 38px; height: 38px; border-radius: 6px;
@@ -63,6 +66,8 @@
     display: flex; align-items: center; justify-content: center;
     font-family: Georgia, 'Times New Roman', serif;
     font-size: 0.75rem; font-weight: 600; transition: all 0.1s;
+    -webkit-user-select: none; user-select: none; touch-action: manipulation;
+    -webkit-touch-callout: none;
   }
   .beat-cell:hover { border-color: var(--border-hi); }
   .beat-cell.active { transform: scale(1.15); z-index: 1; }

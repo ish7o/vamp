@@ -214,6 +214,8 @@
     background: none; border: none; color: var(--muted); cursor: pointer;
     font-size: 1.25rem; line-height: 1; padding: 0.2rem 0.4rem;
     transition: color 0.15s;
+    -webkit-user-select: none; user-select: none; touch-action: manipulation;
+    -webkit-touch-callout: none;
   }
   .close:hover { color: var(--text); }
   .row {
@@ -259,6 +261,8 @@
     flex: 1; border-radius: 7px; padding: 0.55rem 0.75rem;
     font-size: 0.85rem; font-family: Georgia, 'Times New Roman', serif;
     cursor: pointer; transition: all 0.15s;
+    -webkit-user-select: none; user-select: none; touch-action: manipulation;
+    -webkit-touch-callout: none;
   }
   .action.primary {
     background: var(--accent); border: none; color: var(--on-accent); font-weight: 600;

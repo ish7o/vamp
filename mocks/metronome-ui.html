@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cliknoet - UI tweak target</title>
+  <link rel="stylesheet" href="metronome-ui.css" />
+  <!--
+    CodePen: paste the contents of metronome-ui.css into the CSS panel,
+    and everything inside <body> below into the HTML panel.
+    The ramp/start fields, mute fields, and duration fields are normally
+    hidden until their checkbox is checked - they are shown here so you
+    can restyle them all at once. Check the <!-- comments -->.
+  -->
+</head>
+<body>
+
+  <div class="app">
+    <section class="top-section">
+
+      <!-- Play cluster: step columns flanking the play button -->
+      <div class="play-wrap">
+        <!-- left column: make it slower / smaller -->
+        <div class="steps-col">
+          <button class="step">&#8722;1</button>
+          <button class="step coarse">&#8722;5</button>
+          <button class="step coarse">/2</button>
+        </div>
+
+        <!-- Play / Stop button -->
+        <button class="btn-play stopped" aria-label="Play">
+          <svg class="ico ico-play" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 4.5v15l13-7.5z" />
+          </svg>
+          <!-- stop square (swap in while running) -->
+          <!--
+          <svg class="ico ico-stop" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="5" y="5" width="14" height="14" />
+          </svg>
+          -->
+        </button>
+
+        <!-- right column: make it faster / bigger -->
+        <div class="steps-col">
+          <button class="step">+1</button>
+          <button class="step coarse">+5</button>
+          <button class="step coarse">*2</button>
+        </div>
+      </div>
+
+      <!-- BPM number = the scrub surface -->
+      <div class="bpm-number">
+        <div class="bpm-italian">Allegro</div>
+        <div class="bpm-row">
+          <span class="scrub-arrow up" aria-hidden="true">&#9650;</span>
+          <input class="bpm-value" value="120" readonly aria-label="BPM value" />
+          <span class="scrub-arrow down" aria-hidden="true">&#9660;</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="bottom-section">
+
+      <!-- Tap tempo stays on its own in this row -->
+      <div class="controls-row">
+        <button type="button" class="tap-tempo">Tap</button>
+      </div>
+
+      <!-- Subdivision selector -->
+      <div class="selector">
+        <div class="row">
+          <div class="buttons">
+            <button title="Quarter">&#9833;</button>
+            <button class="active" title="8th">&#9834;</button>
+            <button title="Triplet">&#9834;3</button>
+            <button title="16th">&#9835;</button>
+            <!-- overflow button: ⋯ when no complex subdivision selected;
+                 shows the complex placeholder chip (e.g. D8) when one is active -->
+            <button class="overflow active" title="More subdivisions">&#8943;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Beat grid (default 4 beats: accent + 3 normal) -->
+      <div class="block-row">
+        <div class="edge">
+          <button title="Add block before">+</button>
+          <button title="Remove first block" disabled>&#8722;</button>
+        </div>
+        <div class="beat-grid">
+          <button class="beat-cell state-accent active">1</button>
+          <button class="beat-cell state-normal">2</button>
+          <button class="beat-cell state-normal">3</button>
+          <button class="beat-cell state-normal">4</button>
+        </div>
+        <div class="edge">
+          <button title="Add block after">+</button>
+          <button title="Remove last block" disabled>&#8722;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toggle button opens the drawer -->
+    <div class="drawer-toggle">
+      <button>More settings</button>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       Settings drawer. The overlay + sheet are position:fixed, so keep
+       them as the last children. Comment out .drawer-overlay/.sheet to
+       hide the drawer in the preview.
+       ================================================================ -->
+
+  <button type="button" class="drawer-overlay" aria-label="Close settings"></button>
+
+  <div class="sheet">
+    <div class="sheet-header">
+      <span class="sheet-title">Settings</span>
+      <button class="close" aria-label="Close settings">&#215;</button>
+    </div>
+
+    <!-- Sound + volume apply instantly -->
+    <div class="row">
+      <label for="sfx-sound">Sound</label>
+      <select id="sfx-sound">
+        <option>woodblock</option>
+        <option>rimshot</option>
+        <option>cowbell</option>
+        <option>beep</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <label for="sfx-volume">Volume</label>
+      <div class="value-right">
+        <input id="sfx-volume" class="slider" type="range" min="0" max="1" step="0.1" value="0.5" />
+        <span class="val-num">50%</span>
+      </div>
+    </div>
+
+    <!-- Duration limit (field only shows when checkbox is on) -->
+    <div class="row">
+      <span class="outer-label">Duration limit</span>
+      <label class="check">
+        <input type="checkbox" checked aria-label="Duration limit" />
+        <span class="box" aria-hidden="true"></span>
+      </label>
+    </div>
+    <div class="row">
+      <span></span>
+      <div class="value-right">
+        <input class="num" type="number" value="4" min="1" max="9999" aria-label="Duration" />
+        <select class="unit-select" aria-label="Duration unit">
+          <option>bars</option>
+          <option>sec</option>
+          <option>min</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Tempo ramp -->
+    <div class="row">
+      <span class="outer-label">Tempo ramp</span>
+      <label class="check">
+        <!-- Add disabled to greys it out, e.g. disabled -->
+        <input type="checkbox" checked aria-label="Tempo ramp" />
+        <span class="box" aria-hidden="true"></span>
+      </label>
+    </div>
+    <!-- shown when start === end (conflict) -->
+    <div class="row">
+      <span class="warn-inline">Start and end tempo must be different.</span>
+    </div>
+    <!-- shown when ramp is active (or when start === end so you can fix it) -->
+    <div class="row">
+      <span></span>
+      <div class="value-right">
+        <input class="num" type="number" value="140" min="20" max="300" aria-label="Start BPM" />
+        <span class="arrow">&#8594;</span>
+        <input class="num" type="number" value="90" min="20" max="300" aria-label="End BPM" />
+      </div>
+    </div>
+    <!-- derived live label (↑ Speeding up / ↓ Slowing down) -->
+    <div class="row">
+      <span class="direction">&#8595; Slowing down</span>
+    </div>
+    <div class="row">
+      <span></span>
+      <div class="value-right">
+        <select aria-label="Ramp rate">
+          <option>per bar</option>
+          <option>per sec</option>
+        </select>
+        <label class="pair"><span>Step</span>
+          <input class="num sm" type="number" value="1" min="1" aria-label="Step" /></label>
+        <label class="pair"><span>Max</span>
+          <input class="num sm" type="number" value="300" aria-label="Max BPM" /></label>
+      </div>
+    </div>
+
+    <!-- Mute pattern -->
+    <div class="row">
+      <span class="outer-label">Mute</span>
+      <label class="check">
+        <input type="checkbox" checked aria-label="Mute" />
+        <span class="box" aria-hidden="true"></span>
+      </label>
+    </div>
+    <div class="row">
+      <span></span>
+      <div class="value-right">
+        <input class="num sm" type="number" value="4" aria-label="Bars on" />
+        <span class="dim">on</span>
+        <input class="num sm" type="number" value="2" aria-label="Bars off" />
+        <span class="dim">off</span>
+      </div>
+    </div>
+
+    <!-- Live stopwatch -->
+    <div class="row">
+      <span class="outer-label">Elapsed</span>
+      <div class="value-right stopwatch">
+        <span class="sw-item bars"><b>12</b> bars</span>
+        <span class="sw-item sep"><b>0:32</b></span>
+      </div>
+    </div>
+
+    <div class="rules-note">
+      Ramp, mute, and duration changes take effect when you tap Apply, which stops the metronome.
+    </div>
+
+    <!-- Disabled = no pending changes -->
+    <div class="actions">
+      <button class="action ghost" disabled>Revert changes</button>
+      <button class="action primary">Apply</button>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       Complex-subdivision picker. Shown here so you can restyle it; in the
+       app it only appears after tapping the ⋯ overflow button. To hide it
+       in the preview, comment out .picker-overlay and .picker below.
+       ================================================================ -->
+
+  <button type="button" class="picker-overlay" aria-label="Close"></button>
+
+  <div class="picker">
+    <div class="picker-header">
+      <span class="picker-title">Subdivisions</span>
+      <button class="picker-close" aria-label="Close">&#215;</button>
+    </div>
+
+    <div class="picker-group">
+      <span class="picker-group-label">Common</span>
+      <div class="picker-options">
+        <button class="picker-option">
+          <span class="glyph"><span class="ph mus">&#9833;</span></span>
+          <span class="picker-name">Quarter</span>
+        </button>
+        <button class="picker-option active">
+          <span class="glyph"><span class="ph mus">&#9834;</span></span>
+          <span class="picker-name">8th</span>
+        </button>
+        <button class="picker-option">
+          <span class="glyph"><span class="ph mus">&#9834;3</span></span>
+          <span class="picker-name">Triplet</span>
+        </button>
+        <button class="picker-option">
+          <span class="glyph"><span class="ph mus">&#9835;</span></span>
+          <span class="picker-name">16th</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="picker-group">
+      <span class="picker-group-label">Complex</span>
+      <div class="picker-options">
+        <button class="picker-option">
+          <span class="glyph"><span class="ph">D8</span></span>
+          <span class="picker-name">Dotted 8th</span>
+          <span class="picker-count">6/beat</span>
+        </button>
+        <button class="picker-option">
+          <span class="glyph"><span class="ph">D16</span></span>
+          <span class="picker-name">Dotted 16th</span>
+          <span class="picker-count">12/beat</span>
+        </button>
+        <button class="picker-option">
+          <span class="glyph"><span class="ph">5</span></span>
+          <span class="picker-name">Quintuplet</span>
+          <span class="picker-count">5/beat</span>
+        </button>
+        <button class="picker-option">
+          <span class="glyph"><span class="ph">7</span></span>
+          <span class="picker-name">Septuplet</span>
+          <span class="picker-count">7/beat</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

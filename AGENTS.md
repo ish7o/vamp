@@ -29,13 +29,13 @@ Domain logic is pure and lives in `src/domain/`. Infrastructure sits at the edge
   gesture handling, and wires callbacks to the clock and child components.
 - `src/domain/` — pure logic, no I/O:
   - `state.ts` — `AppState` shape and `DEFAULT_STATE`.
-  - `constants.ts` — `BeatState`, `NOTE_DIVISIONS` (legacy `?d=` links only), beat/click limits.
+  - `constants.ts` — `BeatState`, `NOTE_DIVISIONS` (only the unused `SubdivisionSelector` still reads it), beat/click limits.
   - `beatGrid.ts` — `Beat` (`{ state, clicks: boolean[] }`) and immutable grid ops
     (immutability contract: return new arrays/objects).
   - `timeSignatures.ts` — `Pulse`, derived time-signature label, accent groups
     (`2+2+3`), meter presets.
   - `library.ts` — `Song`, `Album`, `Library` (loose songs + albums), validation,
-    legacy migration, import helpers.
+    import helpers.
   - `bpm.ts` — clamp + Italian tempo marks.
   - `tempoRamp.ts`, `mutePattern.ts`, `duration.ts`, `sounds.ts`.
 - `src/audio/clock.ts` — `MetronomeClock`: Web Audio scheduling + callbacks.
@@ -107,18 +107,16 @@ user taps **Apply** in the Lab tab, which stops the clock. BPM, grid
 - URL `?b=<bpm>&g=<grid>&c=<clicks>&k=<muted>&p=<pulse>` encodes the live deck. `g`
   is a digit string mapping states to `0..3`; `c` is one click count for all beats or
   `1.2.3` per beat (absent = 1); `k` lists per-beat 1/0 click masks (absent = none
-  muted); `p` is the pulse (`8`, `4d`). The old `?d=<division label>` still decodes
-  (as a uniform click count) when `c` is absent.
+  muted); `p` is the pulse (`8`, `4d`).
 - Share links: `?shared=true&data=<payload>` carries one song or album
   (`share.ts`: compact tuples -> JSON -> deflate-raw when available -> base64url).
   Decoding is size-capped and every field is re-validated (`validateSong`/`validateAlbum`).
   `App.onMount` reads the params before the sync effect rewrites the URL, then
   `ShareDialog` offers: save (song -> album / new album / loose), load only, dismiss.
   Imported songs/albums always get fresh ids.
-- Library storage: `cliknoet_library` (`{ songs, albums }`). The pre-library
-  `cliknoet_setlists` key is migrated on first load. Legacy settings
-  (`grid` as `BeatState[]`, `clicksPerBeat`, `subClickMask`, `noteDivision`) are
-  migrated in `validateSettings`.
+- Library storage: `cliknoet_library` (`{ songs, albums }`). The app is in
+  development: there is no migration for older stored shapes; invalid data falls
+  back to defaults.
 - `resolveInitialSettings()` precedence: standalone PWA always uses saved
   settings; in a browser tab differing URL params override saved settings;
   otherwise saved settings; otherwise defaults.

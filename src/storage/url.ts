@@ -1,7 +1,7 @@
 import type { BeatGrid } from '../domain/beatGrid.ts'
 import { createBeat } from '../domain/beatGrid.ts'
 import type { BeatState } from '../domain/constants.ts'
-import { MAX_BLOCKS, MAX_CLICKS, NOTE_DIVISIONS } from '../domain/constants.ts'
+import { MAX_BLOCKS, MAX_CLICKS } from '../domain/constants.ts'
 import { BPM_DEFAULT, clampBpm } from '../domain/bpm.ts'
 import type { Pulse } from '../domain/timeSignatures.ts'
 import { DEFAULT_PULSE, validatePulse } from '../domain/timeSignatures.ts'
@@ -38,7 +38,7 @@ export function encodeToUrl(state: EncodedState): string {
 export function hasUrlParams(search: string): boolean {
   if (!search) return false
   const params = new URLSearchParams(search)
-  return ['b', 'bpm', 'd', 'g', 'c', 'k', 'p'].some(k => params.has(k))
+  return ['b', 'bpm', 'g', 'c', 'k', 'p'].some(k => params.has(k))
 }
 
 export function decodeFromUrl(search: string): EncodedState | null {
@@ -49,11 +49,9 @@ export function decodeFromUrl(search: string): EncodedState | null {
   const bpmNum = rawBpm !== null ? Number(rawBpm) : NaN
   const bpm = !isNaN(bpmNum) ? clampBpm(bpmNum) : BPM_DEFAULT
 
-  // `d` is the pre-per-beat division label; it only applies when `c` is absent.
-  const legacyDiv = NOTE_DIVISIONS.find(d => d.label === params.get('d'))
   const grid = decodeGridParts({
     g: params.get('g') ?? '',
-    c: params.get('c') ?? (legacyDiv && legacyDiv.perBeat > 1 ? String(legacyDiv.perBeat) : ''),
+    c: params.get('c') ?? '',
     k: params.get('k') ?? '',
   })
 

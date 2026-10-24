@@ -31,7 +31,6 @@
     addSong,
     adjacentSong,
     findSong,
-    migrateLegacySetlists,
     newId,
     removeAlbum,
     removeSong,
@@ -623,7 +622,7 @@
     if (!raw) return
     try {
       const data = JSON.parse(raw)
-      const imported = validateLibrary(data.library) ?? migrateLegacySetlists(data.setlists)
+      const imported = validateLibrary(data.library)
       if (imported) commitLibrary(imported)
       if (data.settings) {
         const valid = validateSettings(data.settings)

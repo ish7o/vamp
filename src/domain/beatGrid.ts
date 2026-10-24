@@ -106,16 +106,11 @@ export function macroPattern(n: number, macro: ClickMacro): boolean[] {
   }
 }
 
-/** Accept the current shape and the legacy `BeatState[]` shape; null when unusable. */
+/** Null when `raw` is not a usable grid. */
 export function validateGrid(raw: unknown): BeatGrid | null {
   if (!Array.isArray(raw) || raw.length < MIN_BLOCKS || raw.length > MAX_BLOCKS) return null
   const grid: BeatGrid = []
   for (const item of raw) {
-    if (typeof item === 'string') {
-      if (!BEAT_STATES.includes(item as BeatState)) return null
-      grid.push(createBeat(item as BeatState))
-      continue
-    }
     if (!item || typeof item !== 'object') return null
     const o = item as Record<string, unknown>
     if (typeof o.state !== 'string' || !BEAT_STATES.includes(o.state as BeatState)) return null

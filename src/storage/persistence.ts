@@ -1,7 +1,6 @@
 import type { AppState, DurationConfig } from '../domain/state.ts'
 import type { BeatGrid } from '../domain/beatGrid.ts'
 import { cloneGrid, createGrid, validateGrid } from '../domain/beatGrid.ts'
-import { MAX_CLICKS, NOTE_DIVISIONS } from '../domain/constants.ts'
 import type { SoundName } from '../domain/sounds.ts'
 import { SOUNDS } from '../domain/sounds.ts'
 import { clampBpm, BPM_DEFAULT } from '../domain/bpm.ts'
@@ -12,7 +11,7 @@ import { MUTE_DEFAULT } from '../domain/mutePattern.ts'
 import type { Pulse } from '../domain/timeSignatures.ts'
 import { DEFAULT_PULSE, validatePulse } from '../domain/timeSignatures.ts'
 import type { Library } from '../domain/library.ts'
-import { DEFAULT_LIBRARY, cloneAlbum, cloneSong, migrateLegacySetlists, validateLibrary } from '../domain/library.ts'
+import { DEFAULT_LIBRARY, cloneAlbum, cloneSong, validateLibrary } from '../domain/library.ts'
 import { decodeFromUrl } from './url.ts'
 
 export interface UserSettings {
@@ -33,8 +32,6 @@ export interface UserSettings {
 export const SETTINGS_STORAGE_KEY = 'cliknoet_settings'
 export const LAST_QUERY_STORAGE_KEY = 'cliknoet_last_query'
 export const LIBRARY_STORAGE_KEY = 'cliknoet_library'
-/** Pre-library storage: an array of albums-by-another-name. Read once for migration. */
-export const LEGACY_SETLISTS_STORAGE_KEY = 'cliknoet_setlists'
 
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   bpm: BPM_DEFAULT,
@@ -90,9 +87,8 @@ export function validateSettings(raw: unknown): UserSettings {
     ? clampBpm(obj.bpm)
     : DEFAULT_USER_SETTINGS.bpm
 
-  // Beat grid (current shape, or the legacy BeatState[] plus global click settings)
+  // Beat grid
   const grid = validateGrid(obj.grid) ?? cloneGrid(DEFAULT_USER_SETTINGS.grid)
-  if (!isBeatObjectArray(obj.grid)) applyLegacyClicks(grid, obj)
 
   const pulse = validatePulse(obj.pulse)
 
@@ -131,33 +127,14 @@ export function validateSettings(raw: unknown): UserSettings {
   return { bpm, grid, pulse, sound, volume, pan, wakeLock, activeAlbumId, activeSongId, ramp, mute, duration }
 }
 
-function isBeatObjectArray(raw: unknown): boolean {
-  return Array.isArray(raw) && raw.length > 0 && typeof raw[0] === 'object'
-}
-
-/** Settings saved before per-beat clicks had one global count/mask (or only a division index). */
-function applyLegacyClicks(grid: BeatGrid, obj: Record<string, unknown>): void {
-  const division = typeof obj.noteDivision === 'number' ? NOTE_DIVISIONS[obj.noteDivision] : undefined
-  const raw = typeof obj.clicksPerBeat === 'number' ? obj.clicksPerBeat : division?.perBeat ?? 1
-  const count = Number.isInteger(raw) ? Math.max(1, Math.min(MAX_CLICKS, raw)) : 1
-  const mask = Array.isArray(obj.subClickMask) && obj.subClickMask.every(x => typeof x === 'boolean')
-    ? (obj.subClickMask as boolean[])
-    : []
-  const clicks = Array.from({ length: count }, (_, i) => mask[i] ?? true)
-  for (const beat of grid) beat.clicks = [...clicks]
-}
-
 function validateRamp(raw: unknown): TempoRamp {
   if (!raw || typeof raw !== 'object') return { ...RAMP_DEFAULT }
   const r = raw as Record<string, unknown>
-  // step === increment on old saved configs (pre-button-ramp). Reuse a positive
-  // legacy increment so existing users keep their ramps instead of resetting.
-  const rawStep = typeof r.step === 'number' ? r.step : r.increment
   return {
     active: Boolean(r.active),
     startBpm: typeof r.startBpm === 'number' && Number.isFinite(r.startBpm) ? clampBpm(r.startBpm) : RAMP_DEFAULT.startBpm,
     endBpm: typeof r.endBpm === 'number' && Number.isFinite(r.endBpm) ? clampBpm(r.endBpm) : RAMP_DEFAULT.endBpm,
-    step: typeof rawStep === 'number' && Number.isFinite(rawStep) && rawStep > 0 ? rawStep : RAMP_DEFAULT.step,
+    step: typeof r.step === 'number' && Number.isFinite(r.step) && r.step > 0 ? r.step : RAMP_DEFAULT.step,
     perBar: typeof r.perBar === 'boolean' ? r.perBar : RAMP_DEFAULT.perBar,
     maxBpm: typeof r.maxBpm === 'number' && Number.isFinite(r.maxBpm) ? clampBpm(r.maxBpm) : RAMP_DEFAULT.maxBpm,
   }
@@ -274,18 +251,13 @@ function freshDefaultLibrary(): Library {
   }
 }
 
-/** Load the library from localStorage; migrates the old setlists key, else the defaults. */
+/** Load the library from localStorage, falling back to the defaults. */
 export function loadLibrary(): Library {
   try {
     const raw = localStorage.getItem(LIBRARY_STORAGE_KEY)
     if (raw) {
       const valid = validateLibrary(JSON.parse(raw))
       if (valid) return valid
-    }
-    const legacy = localStorage.getItem(LEGACY_SETLISTS_STORAGE_KEY)
-    if (legacy) {
-      const migrated = migrateLegacySetlists(JSON.parse(legacy))
-      if (migrated) return migrated
     }
   } catch (_) {}
   return freshDefaultLibrary()

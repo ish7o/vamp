@@ -1,9 +1,8 @@
 import type { BeatGrid } from './beatGrid.ts'
 import { cloneGrid, validateGrid } from './beatGrid.ts'
 import { clampBpm } from './bpm.ts'
-import { MAX_CLICKS } from './constants.ts'
 import type { Pulse } from './timeSignatures.ts'
-import { DEFAULT_PULSE, buildGrid, validatePulse } from './timeSignatures.ts'
+import { buildGrid, validatePulse } from './timeSignatures.ts'
 
 export interface Song {
   id: string
@@ -224,54 +223,6 @@ export function validateLibrary(raw: unknown): Library | null {
   const songs = validateSongList(o.songs, seenSongs)
   return { songs, albums }
 }
-
-/**
- * Pre-library storage was an array of "setlists" whose songs had a BeatState[] grid,
- * one global clicksPerBeat/subClickMask pair and a "n/d" signature string.
- */
-export function migrateLegacySetlists(raw: unknown): Library | null {
-  if (!Array.isArray(raw)) return null
-  const albums: Album[] = []
-  for (const item of raw) {
-    if (!item || typeof item !== 'object') continue
-    const o = item as Record<string, unknown>
-    const songs: Song[] = []
-    for (const s of Array.isArray(o.songs) ? o.songs : []) {
-      const song = migrateLegacySong(s)
-      if (song) songs.push(song)
-    }
-    albums.push({
-      id: typeof o.id === 'string' && o.id ? o.id : newId('album'),
-      name: cleanName(o.name, 'UNTITLED ALBUM'),
-      songs,
-    })
-  }
-  return albums.length > 0 ? { songs: [], albums } : null
-}
-
-function migrateLegacySong(raw: unknown): Song | null {
-  if (!raw || typeof raw !== 'object') return null
-  const o = raw as Record<string, unknown>
-  const grid = validateGrid(o.grid)
-  if (!grid || typeof o.bpm !== 'number' || !Number.isFinite(o.bpm)) return null
-  const count = typeof o.clicksPerBeat === 'number' && Number.isInteger(o.clicksPerBeat)
-    ? Math.max(1, Math.min(MAX_CLICKS, o.clicksPerBeat))
-    : 1
-  const mask = Array.isArray(o.subClickMask) && o.subClickMask.every(x => typeof x === 'boolean')
-    ? (o.subClickMask as boolean[])
-    : []
-  const clicks = Array.from({ length: count }, (_, i) => mask[i] ?? true)
-  const den = typeof o.sig === 'string' ? Number(o.sig.split('/')[1]) : NaN
-  const pulse = validatePulse({ note: Number.isFinite(den) ? den : DEFAULT_PULSE.note, dotted: false })
-  return {
-    id: typeof o.id === 'string' && o.id ? o.id : newId('song'),
-    title: cleanName(o.title, 'UNTITLED'),
-    bpm: clampBpm(o.bpm),
-    pulse,
-    grid: grid.map(b => ({ ...b, clicks: [...clicks] })),
-  }
-}
-
 
 export type SongDestination =
   | { kind: 'loose' }

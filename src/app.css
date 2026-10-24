@@ -193,63 +193,6 @@ body {
    SCREEN 1: METRONOME (THE DECK)
    ============================================================ */
 
-/* Rehearsal Setlist Cue Header */
-.setlist-cue {
-  display: flex;
-  align-items: stretch;
-  background: var(--b-surface);
-  border: 2px solid var(--b-border-hi);
-  flex-shrink: 0;
-}
-
-.cue-nav {
-  background: none;
-  border: none;
-  color: #ffffff;
-  font-family: var(--mono);
-  font-weight: 900;
-  font-size: 1.25rem;
-  padding: 0.5rem 0.9rem;
-  cursor: pointer;
-  border-right: 1px solid var(--b-border);
-}
-
-.cue-nav.next {
-  border-right: none;
-  border-left: 1px solid var(--b-border);
-}
-
-.cue-nav:hover {
-  background: var(--b-surface-alt);
-  color: var(--b-signal);
-}
-
-.cue-meta {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 0.35rem 0.7rem;
-  overflow: hidden;
-}
-
-.cue-album {
-  font-size: 0.68rem;
-  color: var(--b-text-subtle);
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.cue-title {
-  font-size: 0.95rem;
-  font-weight: 800;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--b-signal-hi);
-}
-
 /* 1-Tap Time Signature Preset Bar */
 .timesig-bar {
   display: flex;

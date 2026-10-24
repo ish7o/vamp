@@ -43,7 +43,7 @@ Domain logic is pure and lives in `src/domain/`. Infrastructure sits at the edge
 - `src/storage/persistence.ts` — localStorage load/validate/save + precedence.
 - `src/storage/url.ts` — encode/decode the live-config URL `?b=&g=&c=&k=&p=`.
 - `src/storage/share.ts` — `?shared=true&data=` song/album share links.
-- `src/lib/` — presentational Svelte components (`BeatGrid`, `MeterEditor`, `ClickEditor`, `ShareDialog`).
+- `src/lib/` — presentational Svelte components (`SongCue`, `BeatGrid`, `MeterEditor`, `ClickEditor`, `ShareDialog`).
 - `src/app.css` — theme tokens (CSS vars) and responsive size tokens.
 
 Non-core: `mocks/`, `animations.html`, `bpm-change-animations.html`, `test.html`

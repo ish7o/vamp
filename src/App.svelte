@@ -4,6 +4,7 @@
   import ClickEditor from './lib/ClickEditor.svelte'
   import MeterEditor from './lib/MeterEditor.svelte'
   import ShareDialog from './lib/ShareDialog.svelte'
+  import SongCue from './lib/SongCue.svelte'
   import { MetronomeClock } from './audio/clock.ts'
   import type { AppState, DurationConfig } from './domain/state.ts'
   import { DEFAULT_STATE } from './domain/state.ts'
@@ -469,7 +470,9 @@
     cueAlbumId === null ? 'LOOSE SONGS' : (library.albums.find((a) => a.id === cueAlbumId)?.name ?? '—')
   )
   let cueIndex = $derived(cueSongs.findIndex((s) => s.id === appState.activeSongId))
-  let cueTitle = $derived(activeRef?.song.title ?? 'NO SONG LOADED')
+  // Nothing to step to when the only song is the one already loaded.
+  let cuePrev = $derived(cueSongs.length > 1 || cueIndex < 0 ? adjacentSong(cueSongs, appState.activeSongId, -1) : null)
+  let cueNext = $derived(cueSongs.length > 1 || cueIndex < 0 ? adjacentSong(cueSongs, appState.activeSongId, 1) : null)
 
   let browsedAlbum = $derived(library.albums.find((a) => a.id === appState.activeAlbumId) ?? null)
   let browsedSongs = $derived(songsIn(library, appState.activeAlbumId))
@@ -769,17 +772,19 @@
          ======================================================== -->
     <section class="screen" class:active={currentTab === 'deck'} id="tab-deck">
 
-      <!-- Rehearsal Cue (Fast next/prev song) -->
-      <div class="setlist-cue">
-        <button type="button" class="cue-nav prev" onclick={() => cueSong(-1)} title="Previous song">&#9664;</button>
-        <div class="cue-meta">
-          <span class="cue-album">
-            {cueAlbumName}{cueIndex >= 0 ? ` [${cueIndex + 1}/${cueSongs.length}]` : ` [${cueSongs.length}]`}
-          </span>
-          <span class="cue-title">{cueTitle}</span>
-        </div>
-        <button type="button" class="cue-nav next" onclick={() => cueSong(1)} title="Next song">&#9654;</button>
-      </div>
+      <!-- Rehearsal cue: current song with previous/next one tap away -->
+      <SongCue
+        albumName={cueAlbumName}
+        position={cueIndex + 1}
+        total={cueSongs.length}
+        current={activeRef?.song ?? null}
+        prev={cuePrev}
+        next={cueNext}
+        wrapsPrev={cuePrev !== null && cueIndex === 0}
+        wrapsNext={cueNext !== null && cueIndex === cueSongs.length - 1}
+        onPrev={() => cueSong(-1)}
+        onNext={() => cueSong(1)}
+      />
 
       <!-- Time signature: presets, pulse, accent groups -->
       <MeterEditor

@@ -9,7 +9,7 @@ import { isBarAudible } from '../domain/mutePattern.ts'
 import type { DurationConfig } from '../domain/state.ts'
 
 export interface SchedulerCallbacks {
-  onBeat: (beatIndex: number, barIndex: number, state: BeatState) => void
+  onBeat: (beatIndex: number, subIndex: number, barIndex: number, state: BeatState) => void
   onBar: (barIndex: number) => void
   onBpmChange: (bpm: number) => void
   onStop: () => void
@@ -24,15 +24,16 @@ export class MetronomeClock {
 
   private _running = false
   private _bpm = 120
-  private _perBeat = 1
   private _grid: BeatGrid = []
   private _sound: SoundName = 'woodblock'
   private _volume = 0.5
+  private _pan: 'left' | 'center' | 'right' = 'center'
   private _ramp: TempoRamp | null = null
   private _mute: MutePattern | null = null
   private _duration: DurationConfig | null = null
   private _noiseBuf: AudioBuffer | null = null
 
+  private _reportedBpm = 120
   private _beatIndex = 0
   private _barIndex = 0
   private _elapsedSec = 0
@@ -49,11 +50,15 @@ export class MetronomeClock {
   get elapsedBars() { return this._barIndex }
   get elapsedSec() { return this._elapsedSec }
 
-  setBpm(n: number) { this._bpm = n }
-  setPerBeat(n: number) { this._perBeat = Math.max(1, n) }
+  /**
+   * Ramps keep a fractional tempo inside the clock; callers only know the rounded
+   * value, so an unchanged rounded value must not clobber the fraction.
+   */
+  setBpm(n: number) { if (Math.round(this._bpm) !== n) this._bpm = n }
   setGrid(g: BeatGrid) { this._grid = g }
   setSound(s: SoundName) { this._sound = s }
-  setVolume(v: number) { this._volume = v }
+  setVolume(v: number) { this._volume = Math.max(0, Math.min(1, v)) }
+  setPan(p: 'left' | 'center' | 'right') { this._pan = p }
   setRamp(r: TempoRamp | null) { this._ramp = r }
   setMute(m: MutePattern | null) { this._mute = m }
   setDuration(d: DurationConfig | null) { this._duration = d }
@@ -70,6 +75,8 @@ export class MetronomeClock {
   start() {
     if (this._running || !this.ctx) return
     this._running = true
+    this._bpm = Math.round(this._bpm)
+    this._reportedBpm = this._bpm
     this._beatIndex = 0
     this._barIndex = 0
     this._elapsedSec = 0
@@ -115,7 +122,7 @@ export class MetronomeClock {
   /** Schedule all beats within the look-ahead window */
   private scheduleNextBeats() {
     if (!this.ctx) return
-    while (this.nextSchedTime < this.ctx.currentTime + LOOK_AHEAD) {
+    while (this._running && this.nextSchedTime < this.ctx.currentTime + LOOK_AHEAD) {
       this.scheduleNextBeat()
     }
   }
@@ -125,24 +132,30 @@ export class MetronomeClock {
     if (this._grid.length === 0) return
 
     const beatTime = 60 / this._bpm
-    const subTime = beatTime / this._perBeat
     const beatIndex = this._beatIndex % this._grid.length
-    const blockState = this._grid[beatIndex]
+    const beat = this._grid[beatIndex]
+    const subCount = beat.clicks.length
+    const subTime = beatTime / subCount
     const isAudible = isBarAudible(this._barIndex, this._mute ?? { active: false, barsOn: 4, barsOff: 2 })
 
-    for (let s = 0; s < this._perBeat; s++) {
+    for (let s = 0; s < subCount; s++) {
       const time = this.nextSchedTime + s * subTime
 
-      // First click of the block plays the block's sound, the rest play default.
-      const clickState: BeatState = blockState === 'silent'
+      // First click of the beat plays the beat's sound, the rest play default.
+      const clickState: BeatState = (beat.state === 'silent' || !beat.clicks[s])
         ? 'silent'
-        : (s === 0 ? blockState : 'normal')
+        : (s === 0 ? beat.state : 'normal')
 
       if (clickState !== 'silent' && isAudible) {
         this.playClick(time, clickState)
       }
 
-      this.callbacks.onBeat(beatIndex, this._barIndex, blockState)
+      const delayMs = Math.max(0, (time - this.ctx.currentTime) * 1000)
+      setTimeout(() => {
+        if (this._running) {
+          this.callbacks.onBeat(beatIndex, s, this._barIndex, clickState)
+        }
+      }, delayMs)
     }
 
     this._elapsedSec += beatTime
@@ -154,10 +167,14 @@ export class MetronomeClock {
       this.callbacks.onBar(this._barIndex)
 
       if (this._ramp?.active) {
-        const next = nextRampBpm(this._bpm, this._ramp)
+        const next = nextRampBpm(this._bpm, this._ramp, this._grid.length * beatTime)
         if (next !== this._bpm) {
           this._bpm = next
-          this.callbacks.onBpmChange(this._bpm)
+          const shown = Math.round(next)
+          if (shown !== this._reportedBpm) {
+            this._reportedBpm = shown
+            this.callbacks.onBpmChange(shown)
+          }
         }
       }
 
@@ -195,6 +212,15 @@ export class MetronomeClock {
     const cfg = SOUNDS.find(s => s.name === this._sound) ?? SOUNDS[0]
     const gain = this._volume * (state === 'accent' ? 1.0 : state === 'normal' ? 0.7 : 0.4)
 
+    const panVal = this._pan === 'left' ? -1 : this._pan === 'right' ? 1 : 0
+    let outputNode: AudioNode = this.ctx.destination
+    if (panVal !== 0 && typeof (this.ctx as any).createStereoPanner === 'function') {
+      const panner = (this.ctx as any).createStereoPanner()
+      panner.pan.setValueAtTime(panVal, time)
+      panner.connect(this.ctx.destination)
+      outputNode = panner
+    }
+
     if (cfg.freq !== null) {
       const osc = this.ctx.createOscillator()
       const g = this.ctx.createGain()
@@ -202,7 +228,7 @@ export class MetronomeClock {
       osc.frequency.value = state === 'accent' ? cfg.freq * 1.2 : cfg.freq
       g.gain.setValueAtTime(gain, time)
       g.gain.exponentialRampToValueAtTime(0.001, time + cfg.decay)
-      osc.connect(g).connect(this.ctx.destination)
+      osc.connect(g).connect(outputNode)
       osc.start(time)
       osc.stop(time + cfg.decay)
     }
@@ -214,7 +240,7 @@ export class MetronomeClock {
       const dur = cfg.decay
       g.gain.setValueAtTime(gain * 0.3, time)
       g.gain.exponentialRampToValueAtTime(0.001, time + dur)
-      noise.connect(g).connect(this.ctx.destination)
+      noise.connect(g).connect(outputNode)
       noise.start(time)
       noise.stop(time + dur)
     }

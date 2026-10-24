@@ -1,10 +1,11 @@
 export interface TempoRamp {
   active: boolean
+  /** Playback starts here when a ramp is active. */
   startBpm: number
   endBpm: number
   /** BPM change magnitude per step — always positive; direction is derived from start/end. */
   step: number
-  /** Whether the step applies per bar or per second */
+  /** true: `step` BPM every bar. false: `step` BPM per second of playing time. */
   perBar: boolean
   maxBpm: number
 }
@@ -18,11 +19,16 @@ export const RAMP_DEFAULT: TempoRamp = {
   maxBpm: 300,
 }
 
-export function nextRampBpm(current: number, ramp: TempoRamp): number {
+/**
+ * Next tempo at a bar boundary. `barSeconds` is how long the bar that just ended
+ * lasted; per-second ramps scale the step by it. The result may be fractional.
+ */
+export function nextRampBpm(current: number, ramp: TempoRamp, barSeconds: number): number {
   if (!ramp.active) return current
   const { startBpm, endBpm, step, maxBpm } = ramp
   const direction = endBpm >= startBpm ? 1 : -1
-  const next = current + step * direction
+  const delta = ramp.perBar ? step : step * barSeconds
+  const next = current + delta * direction
   const clampedToTarget = direction > 0
     ? Math.min(next, endBpm)
     : Math.max(next, endBpm)

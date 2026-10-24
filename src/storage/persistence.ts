@@ -1,7 +1,7 @@
 import type { AppState, DurationConfig } from '../domain/state.ts'
 import type { BeatGrid } from '../domain/beatGrid.ts'
-import type { BeatState, NoteIndex } from '../domain/constants.ts'
-import { BEAT_STATES, MAX_BLOCKS, MIN_BLOCKS, NOTE_DIVISIONS } from '../domain/constants.ts'
+import { cloneGrid, createGrid, validateGrid } from '../domain/beatGrid.ts'
+import { MAX_CLICKS, NOTE_DIVISIONS } from '../domain/constants.ts'
 import type { SoundName } from '../domain/sounds.ts'
 import { SOUNDS } from '../domain/sounds.ts'
 import { clampBpm, BPM_DEFAULT } from '../domain/bpm.ts'
@@ -9,14 +9,22 @@ import type { TempoRamp } from '../domain/tempoRamp.ts'
 import { RAMP_DEFAULT } from '../domain/tempoRamp.ts'
 import type { MutePattern } from '../domain/mutePattern.ts'
 import { MUTE_DEFAULT } from '../domain/mutePattern.ts'
+import type { Pulse } from '../domain/timeSignatures.ts'
+import { DEFAULT_PULSE, validatePulse } from '../domain/timeSignatures.ts'
+import type { Library } from '../domain/library.ts'
+import { DEFAULT_LIBRARY, cloneAlbum, cloneSong, migrateLegacySetlists, validateLibrary } from '../domain/library.ts'
 import { decodeFromUrl } from './url.ts'
 
 export interface UserSettings {
   bpm: number
-  noteDivision: NoteIndex
   grid: BeatGrid
+  pulse: Pulse
   sound: SoundName
   volume: number
+  pan: 'left' | 'center' | 'right'
+  wakeLock: boolean
+  activeAlbumId: string | null
+  activeSongId: string | null
   ramp: TempoRamp
   mute: MutePattern
   duration: DurationConfig
@@ -24,13 +32,20 @@ export interface UserSettings {
 
 export const SETTINGS_STORAGE_KEY = 'cliknoet_settings'
 export const LAST_QUERY_STORAGE_KEY = 'cliknoet_last_query'
+export const LIBRARY_STORAGE_KEY = 'cliknoet_library'
+/** Pre-library storage: an array of albums-by-another-name. Read once for migration. */
+export const LEGACY_SETLISTS_STORAGE_KEY = 'cliknoet_setlists'
 
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   bpm: BPM_DEFAULT,
-  noteDivision: 0,
-  grid: ['accent', 'normal', 'normal', 'normal'],
+  grid: createGrid(4),
+  pulse: { ...DEFAULT_PULSE },
   sound: 'woodblock',
   volume: 0.5,
+  pan: 'center',
+  wakeLock: false,
+  activeAlbumId: DEFAULT_LIBRARY.albums[0]?.id ?? null,
+  activeSongId: null,
   ramp: { ...RAMP_DEFAULT },
   mute: { ...MUTE_DEFAULT },
   duration: { active: false, value: 4, unit: 'bars' },
@@ -48,10 +63,14 @@ export function isStandalone(): boolean {
 export function extractUserSettings(state: AppState): UserSettings {
   return {
     bpm: state.bpm,
-    noteDivision: state.noteDivision,
-    grid: [...state.grid],
+    grid: cloneGrid(state.grid),
+    pulse: { ...state.pulse },
     sound: state.sound,
     volume: state.volume,
+    pan: state.pan,
+    wakeLock: state.wakeLock,
+    activeAlbumId: state.activeAlbumId,
+    activeSongId: state.activeSongId,
     ramp: { ...state.ramp },
     mute: { ...state.mute },
     duration: { ...state.duration },
@@ -71,22 +90,11 @@ export function validateSettings(raw: unknown): UserSettings {
     ? clampBpm(obj.bpm)
     : DEFAULT_USER_SETTINGS.bpm
 
-  // Note Division
-  const noteDivision = typeof obj.noteDivision === 'number' &&
-    Number.isInteger(obj.noteDivision) &&
-    obj.noteDivision >= 0 &&
-    obj.noteDivision < NOTE_DIVISIONS.length
-      ? (obj.noteDivision as NoteIndex)
-      : DEFAULT_USER_SETTINGS.noteDivision
+  // Beat grid (current shape, or the legacy BeatState[] plus global click settings)
+  const grid = validateGrid(obj.grid) ?? cloneGrid(DEFAULT_USER_SETTINGS.grid)
+  if (!isBeatObjectArray(obj.grid)) applyLegacyClicks(grid, obj)
 
-  // Beat Grid
-  let grid: BeatGrid = [...DEFAULT_USER_SETTINGS.grid]
-  if (Array.isArray(obj.grid) && obj.grid.length >= MIN_BLOCKS && obj.grid.length <= MAX_BLOCKS) {
-    const valid = obj.grid.every(cell => typeof cell === 'string' && BEAT_STATES.includes(cell as BeatState))
-    if (valid) {
-      grid = [...obj.grid] as BeatGrid
-    }
-  }
+  const pulse = validatePulse(obj.pulse)
 
   // Sound
   const validSounds: string[] = SOUNDS.map(s => s.name)
@@ -108,7 +116,35 @@ export function validateSettings(raw: unknown): UserSettings {
   // Duration
   const duration = validateDuration(obj.duration)
 
-  return { bpm, noteDivision, grid, sound, volume, ramp, mute, duration }
+  // Pan
+  const pan: 'left' | 'center' | 'right' = obj.pan === 'left' || obj.pan === 'right' ? obj.pan : 'center'
+
+  // Wake Lock
+  const wakeLock = Boolean(obj.wakeLock)
+
+  // Active library selection (ids; checked against the library by the caller)
+  const activeAlbumId = typeof obj.activeAlbumId === 'string' || obj.activeAlbumId === null
+    ? obj.activeAlbumId
+    : DEFAULT_USER_SETTINGS.activeAlbumId
+  const activeSongId = typeof obj.activeSongId === 'string' ? obj.activeSongId : null
+
+  return { bpm, grid, pulse, sound, volume, pan, wakeLock, activeAlbumId, activeSongId, ramp, mute, duration }
+}
+
+function isBeatObjectArray(raw: unknown): boolean {
+  return Array.isArray(raw) && raw.length > 0 && typeof raw[0] === 'object'
+}
+
+/** Settings saved before per-beat clicks had one global count/mask (or only a division index). */
+function applyLegacyClicks(grid: BeatGrid, obj: Record<string, unknown>): void {
+  const division = typeof obj.noteDivision === 'number' ? NOTE_DIVISIONS[obj.noteDivision] : undefined
+  const raw = typeof obj.clicksPerBeat === 'number' ? obj.clicksPerBeat : division?.perBeat ?? 1
+  const count = Number.isInteger(raw) ? Math.max(1, Math.min(MAX_CLICKS, raw)) : 1
+  const mask = Array.isArray(obj.subClickMask) && obj.subClickMask.every(x => typeof x === 'boolean')
+    ? (obj.subClickMask as boolean[])
+    : []
+  const clicks = Array.from({ length: count }, (_, i) => mask[i] ?? true)
+  for (const beat of grid) beat.clicks = [...clicks]
 }
 
 function validateRamp(raw: unknown): TempoRamp {
@@ -202,9 +238,10 @@ export function resolveInitialSettings(search: string): UserSettings {
     if (urlData && search !== lastQuery) {
       const merged: UserSettings = { ...savedSettings }
       if (urlData.bpm) merged.bpm = urlData.bpm
-      const divIdx = NOTE_DIVISIONS.findIndex(d => d.label === urlData.div)
-      if (divIdx >= 0) merged.noteDivision = divIdx as NoteIndex
-      if (urlData.grid.length > 0) merged.grid = urlData.grid
+      if (urlData.grid.length > 0) {
+        merged.grid = urlData.grid
+        merged.pulse = urlData.pulse
+      }
       saveSettings(merged)
       return merged
     }
@@ -214,17 +251,49 @@ export function resolveInitialSettings(search: string): UserSettings {
 
   // Initial use (no saved settings in localStorage):
   if (urlData) {
-    const initial: UserSettings = { ...DEFAULT_USER_SETTINGS }
+    const initial: UserSettings = { ...DEFAULT_USER_SETTINGS, grid: cloneGrid(DEFAULT_USER_SETTINGS.grid) }
     initial.bpm = urlData.bpm
-    const divIdx = NOTE_DIVISIONS.findIndex(d => d.label === urlData.div)
-    if (divIdx >= 0) initial.noteDivision = divIdx as NoteIndex
-    if (urlData.grid.length > 0) initial.grid = urlData.grid
+    if (urlData.grid.length > 0) {
+      initial.grid = urlData.grid
+      initial.pulse = urlData.pulse
+    }
     saveSettings(initial)
     return initial
   }
 
   // Default fallback
-  const initial: UserSettings = { ...DEFAULT_USER_SETTINGS }
+  const initial: UserSettings = { ...DEFAULT_USER_SETTINGS, grid: cloneGrid(DEFAULT_USER_SETTINGS.grid) }
   saveSettings(initial)
   return initial
+}
+
+function freshDefaultLibrary(): Library {
+  return {
+    songs: DEFAULT_LIBRARY.songs.map(song => cloneSong(song)),
+    albums: DEFAULT_LIBRARY.albums.map(album => cloneAlbum(album)),
+  }
+}
+
+/** Load the library from localStorage; migrates the old setlists key, else the defaults. */
+export function loadLibrary(): Library {
+  try {
+    const raw = localStorage.getItem(LIBRARY_STORAGE_KEY)
+    if (raw) {
+      const valid = validateLibrary(JSON.parse(raw))
+      if (valid) return valid
+    }
+    const legacy = localStorage.getItem(LEGACY_SETLISTS_STORAGE_KEY)
+    if (legacy) {
+      const migrated = migrateLegacySetlists(JSON.parse(legacy))
+      if (migrated) return migrated
+    }
+  } catch (_) {}
+  return freshDefaultLibrary()
+}
+
+/** Save the library to localStorage */
+export function saveLibrary(library: Library): void {
+  try {
+    localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(library))
+  } catch (_) {}
 }

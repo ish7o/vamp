@@ -29,15 +29,21 @@ Domain logic is pure and lives in `src/domain/`. Infrastructure sits at the edge
   gesture handling, and wires callbacks to the clock and child components.
 - `src/domain/` — pure logic, no I/O:
   - `state.ts` — `AppState` shape and `DEFAULT_STATE`.
-  - `constants.ts` — `BeatState`, `NOTE_DIVISIONS`, block limits.
-  - `beatGrid.ts` — immutable grid ops (immutability contract: return new arrays).
+  - `constants.ts` — `BeatState`, `NOTE_DIVISIONS` (legacy `?d=` links only), beat/click limits.
+  - `beatGrid.ts` — `Beat` (`{ state, clicks: boolean[] }`) and immutable grid ops
+    (immutability contract: return new arrays/objects).
+  - `timeSignatures.ts` — `Pulse`, derived time-signature label, accent groups
+    (`2+2+3`), meter presets.
+  - `library.ts` — `Song`, `Album`, `Library` (loose songs + albums), validation,
+    legacy migration, import helpers.
   - `bpm.ts` — clamp + Italian tempo marks.
   - `tempoRamp.ts`, `mutePattern.ts`, `duration.ts`, `sounds.ts`.
 - `src/audio/clock.ts` — `MetronomeClock`: Web Audio scheduling + callbacks.
 - `src/audio/scheduler-worker.ts` — worker ticker that drives look-ahead.
 - `src/storage/persistence.ts` — localStorage load/validate/save + precedence.
-- `src/storage/url.ts` — encode/decode shareable `?b=&d=&g=` config.
-- `src/lib/` — presentational Svelte components.
+- `src/storage/url.ts` — encode/decode the live-config URL `?b=&g=&c=&k=&p=`.
+- `src/storage/share.ts` — `?shared=true&data=` song/album share links.
+- `src/lib/` — presentational Svelte components (`BeatGrid`, `MeterEditor`, `ClickEditor`, `ShareDialog`).
 - `src/app.css` — theme tokens (CSS vars) and responsive size tokens.
 
 Non-core: `mocks/`, `animations.html`, `bpm-change-animations.html`, `test.html`
@@ -55,10 +61,21 @@ falling inside the window. The worker is required because main-thread timers and
 starve the look-ahead queue and cause drift or silence. Do not replace the worker
 with main-thread timing.
 
-Per beat: `beatTime = 60 / bpm`; the block is subdivided `perBeat` times. Only the
-first subdivision of a block uses the block's `BeatState` sound; the rest are
-`normal`. `silent` blocks play nothing. Mute, ramp, and duration are evaluated at
-bar boundaries.
+Per beat: `beatTime = 60 / bpm`; each beat is divided into its own
+`beat.clicks.length` clicks (1-16), and `clicks[i] === false` mutes click `i`. Only the
+first click of a beat uses the beat's `BeatState` sound; the rest are `normal`.
+`silent` beats play nothing. Mute, ramp, and duration are evaluated at bar
+boundaries.
+
+The BPM counts one *pulse* (`AppState.pulse`: note 1/2, 1/4, 1/8 or 1/16, optionally
+dotted). The pulse only names the unit for display (`formatTimeSig`: 2 dotted quarters =
+6/8, 7 eighths = 7/8); it never changes playback. Accent groups (`2+2+3`) are just
+which beats are `accent`.
+
+Tempo ramp: pressing play with a ramp active resets BPM to `startBpm`. `perBar`
+steps `step` BPM per bar; otherwise `step` BPM per second, applied at bar boundaries
+as `step * barSeconds`. The clock keeps the fractional tempo and reports the rounded
+value (`setBpm` ignores a value equal to the current rounded tempo).
 
 ### Audio unlock (iOS-critical)
 
@@ -69,22 +86,39 @@ WebKit. Keep this inside the gesture handler.
 
 ### State flow
 
-`App.svelte` owns one reactive `appState`. UI edits mutate it; `syncClock()`
-pushes config into the clock. Clock callbacks (`onBeat`, `onBar`, `onBpmChange`,
-`onStop`) write back into state. `onBar` re-runs `syncClock()`, so live config
-changes currently apply at bar boundaries (this is why volume changes are
-delayed — see Known limitations).
+`App.svelte` owns one reactive `appState` plus the `library`. UI edits mutate it;
+`syncClock()` pushes config into the clock. Clock callbacks (`onBeat`, `onBar`,
+`onBpmChange`, `onStop`) write back into state. `onBar` also re-runs `syncClock()`.
+Volume goes straight to `clock.setVolume`.
+
+Library: `appState.activeSongId` is the song last loaded onto the deck;
+`activeAlbumId` is the browsed/containing album (`null` = loose songs). Songs and
+albums are referenced by id, never by title. Loading a song copies it onto the
+deck; later deck edits do not write back to the song.
 
 ### Apply workflow (ramp / mute / duration)
 
 These three are edited as pending drafts and only reach the live config when the
-user taps **Apply** in the settings drawer, which stops the clock. BPM,
-subdivision, grid, sound, and volume are live. Preserve this distinction.
+user taps **Apply** in the Lab tab, which stops the clock. BPM, grid
+(sounds, clicks, meter), sound, and volume are live. Preserve this distinction.
 
 ### Persistence and sharing
 
-- URL `?b=<bpm>&d=<division>&g=<grid>` encodes a shareable config; `g` is a digit
-  string mapping states to `0..3`.
+- URL `?b=<bpm>&g=<grid>&c=<clicks>&k=<muted>&p=<pulse>` encodes the live deck. `g`
+  is a digit string mapping states to `0..3`; `c` is one click count for all beats or
+  `1.2.3` per beat (absent = 1); `k` lists per-beat 1/0 click masks (absent = none
+  muted); `p` is the pulse (`8`, `4d`). The old `?d=<division label>` still decodes
+  (as a uniform click count) when `c` is absent.
+- Share links: `?shared=true&data=<payload>` carries one song or album
+  (`share.ts`: compact tuples -> JSON -> deflate-raw when available -> base64url).
+  Decoding is size-capped and every field is re-validated (`validateSong`/`validateAlbum`).
+  `App.onMount` reads the params before the sync effect rewrites the URL, then
+  `ShareDialog` offers: save (song -> album / new album / loose), load only, dismiss.
+  Imported songs/albums always get fresh ids.
+- Library storage: `cliknoet_library` (`{ songs, albums }`). The pre-library
+  `cliknoet_setlists` key is migrated on first load. Legacy settings
+  (`grid` as `BeatState[]`, `clicksPerBeat`, `subClickMask`, `noteDivision`) are
+  migrated in `validateSettings`.
 - `resolveInitialSettings()` precedence: standalone PWA always uses saved
   settings; in a browser tab differing URL params override saved settings;
   otherwise saved settings; otherwise defaults.
@@ -102,17 +136,17 @@ load.
 - `src/domain/*` must stay pure (no DOM, no audio, no storage).
 - `beatGrid.ts` operations return new arrays; never mutate in place — Svelte
   reactivity depends on reference changes.
-- Grid length must stay within `MIN_BLOCKS..MAX_BLOCKS`.
-- A tempo ramp with equal start/end BPM cannot move; the UI blocks enabling it.
+- Grid length must stay within `MIN_BLOCKS..MAX_BLOCKS` (1-32); clicks per beat within `MIN_CLICKS..MAX_CLICKS` (1-16).
+- A tempo ramp with equal start/end BPM cannot move; the Lab blocks applying it (`isRampBlocked`).
 - URL/grid decoding must tolerate unknown codes and fall back to safe defaults.
 
 ## Known limitations
 
 See `TODO.md` for the authoritative, current list. Highlights:
 
-- Tempo ramp "per sec" is not implemented — both modes currently step per bar;
-  `startBpm` is vestigial.
-- Volume changes apply on the next bar, not instantly.
+- Songs store tempo, pulse and the bar only; ramp/mute/duration are not part of a song.
+- A loaded song is a copy: there is no "update song from deck" action yet.
+- The pulse does not rescale BPM when changed (it is a label for the unit the BPM counts).
 
 ## Conventions
 

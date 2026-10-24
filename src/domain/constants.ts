@@ -41,4 +41,6 @@ export const COMPLEX_DIVISIONS: NoteDivision[] = NOTE_DIVISIONS.filter((d) => d.
 export type NoteIndex = number // index into NOTE_DIVISIONS
 
 export const MIN_BLOCKS = 1
-export const MAX_BLOCKS = 16
+export const MAX_BLOCKS = 32
+export const MIN_CLICKS = 1
+export const MAX_CLICKS = 16

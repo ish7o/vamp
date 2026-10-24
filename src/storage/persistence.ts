@@ -127,7 +127,7 @@ export function validateSettings(raw: unknown): UserSettings {
   return { bpm, grid, pulse, sound, volume, pan, wakeLock, activeAlbumId, activeSongId, ramp, mute, duration }
 }
 
-function validateRamp(raw: unknown): TempoRamp {
+export function validateRamp(raw: unknown): TempoRamp {
   if (!raw || typeof raw !== 'object') return { ...RAMP_DEFAULT }
   const r = raw as Record<string, unknown>
   return {
@@ -140,7 +140,7 @@ function validateRamp(raw: unknown): TempoRamp {
   }
 }
 
-function validateMute(raw: unknown): MutePattern {
+export function validateMute(raw: unknown): MutePattern {
   if (!raw || typeof raw !== 'object') return { ...MUTE_DEFAULT }
   const m = raw as Record<string, unknown>
   return {
@@ -150,7 +150,7 @@ function validateMute(raw: unknown): MutePattern {
   }
 }
 
-function validateDuration(raw: unknown): DurationConfig {
+export function validateDuration(raw: unknown): DurationConfig {
   if (!raw || typeof raw !== 'object') return { ...DEFAULT_USER_SETTINGS.duration }
   const d = raw as Record<string, unknown>
   const validUnits = ['bars', 'sec', 'min']

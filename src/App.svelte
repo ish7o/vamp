@@ -48,6 +48,9 @@
     saveLastQuery,
     saveLibrary,
     saveSettings,
+    validateDuration,
+    validateMute,
+    validateRamp,
     validateSettings,
   } from './storage/persistence.ts'
 
@@ -80,9 +83,11 @@
   function applyPendingSettings() {
     if (rampBlocked) return
     clock.stop()
-    appState.ramp = { ...pendingRamp }
-    appState.mute = { ...pendingMute }
-    appState.duration = { ...pendingDuration }
+    // Cleared or out-of-range number fields fall back to defaults instead of reaching the engine.
+    appState.ramp = validateRamp(pendingRamp)
+    appState.mute = validateMute(pendingMute)
+    appState.duration = validateDuration(pendingDuration)
+    revertPendingSettings()
     syncClock()
     clearTimeout(appliedFlashTimer)
     justApplied = true
@@ -710,9 +715,12 @@
       pulse: appState.pulse,
     })
 
+    // Snapshot synchronously: reads inside the timeout are not tracked by the effect.
+    const settings = extractUserSettings(appState)
+
     clearTimeout(syncTimer)
     syncTimer = setTimeout(() => {
-      saveSettings(extractUserSettings(appState))
+      saveSettings(settings)
       saveLastQuery(url)
       history.replaceState(null, '', url)
     }, 150)

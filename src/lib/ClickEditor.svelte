@@ -1,113 +1,77 @@
 <script lang="ts">
-  import type { BeatGrid, BeatScope, ClickMacro } from '../domain/beatGrid.ts'
   import { MAX_CLICKS, MIN_CLICKS } from '../domain/constants.ts'
+  import { useCtrl } from './ctrl.ts'
+  const ctrl = useCtrl()
 
-  let {
-    grid,
-    scope,
-    onCount,
-    onToggle,
-    onMacro,
-  }: {
-    grid: BeatGrid
-    /** Beat being edited; null = all beats. */
-    scope: BeatScope
-    onCount: (count: number) => void
-    onToggle: (clickIndex: number) => void
-    onMacro: (macro: ClickMacro) => void
-  } = $props()
+  const STATES = [
+    { id: 'accent', label: 'Accent' },
+    { id: 'normal', label: 'Normal' },
+    { id: 'ghost', label: 'Quiet' },
+    { id: 'silent', label: 'Off' },
+  ] as const
 
-  const PRESETS = [
-    { num: 1, label: '1/4' },
-    { num: 2, label: '8th' },
-    { num: 3, label: 'trip' },
-    { num: 4, label: '16th' },
-    { num: 5, label: 'quin' },
-    { num: 6, label: 'sext' },
-    { num: 7, label: 'sept' },
-    { num: 8, label: '32nd' },
-  ]
-
-  // With scope null the first beat is shown; edits still go to every beat.
-  let shown = $derived(grid[scope ?? 0] ?? grid[0])
-  let count = $derived(shown?.clicks.length ?? 1)
-  let mixed = $derived(scope === null && grid.some(b => b.clicks.length !== count))
+  const scope = $derived(ctrl.view.scope)
+  // The beat whose clicks are shown: the selected one, or beat 1 while editing all beats.
+  const shown = $derived(scope === null ? ctrl.state.grid[0] : ctrl.state.grid[scope])
+  const count = $derived(scope === null ? ctrl.view.uniformClicks : (shown?.clicks.length ?? 1))
+  const activeState = $derived(scope === null ? ctrl.view.uniformState : (shown?.state ?? null))
+  const mixedClicks = $derived(scope === null && ctrl.view.uniformClicks === null)
 </script>
 
-<div>
-  <div class="section-tag">
-    Clicks · {scope === null ? 'All beats' : `Beat ${scope + 1}`}
+<section class="editor" aria-label="Edit {scope === null ? 'all beats' : `beat ${scope + 1}`}">
+  <div class="who">
+    <div class="label">
+      <b>{scope === null ? 'All beats' : `Beat ${scope + 1}`}</b>
+      {#if scope !== null}
+        <button type="button" class="chip" onclick={() => ctrl.act.selectBeat(null)}>All beats</button>
+      {/if}
+    </div>
+    <div class="stepper" role="group" aria-label="Clicks in {scope === null ? 'every beat' : `beat ${scope + 1}`}">
+      <button type="button" aria-label="Fewer clicks" disabled={count !== null && count <= MIN_CLICKS} onclick={() => ctrl.act.stepClicks(-1)}>−</button>
+      <output>{count === null ? 'Mixed' : `${count} click${count === 1 ? '' : 's'}`}</output>
+      <button type="button" aria-label="More clicks" disabled={count !== null && count >= MAX_CLICKS} onclick={() => ctrl.act.stepClicks(1)}>+</button>
+    </div>
   </div>
-  <div class="clicks-bar" role="group" aria-label="Clicks per beat">
-    {#each PRESETS as opt}
-      <button
-        type="button"
-        class="click-btn"
-        class:active={!mixed && count === opt.num}
-        onclick={() => onCount(opt.num)}
-      >
-        <span class="click-num">{opt.num}</span>
-        <span class="click-sub">{opt.label}</span>
-      </button>
-    {/each}
-  </div>
-</div>
 
-<div class="sub-pattern-box">
-  <div class="sub-pattern-header">
-    <div class="count-stepper" role="group" aria-label="Exact click count">
-      <button type="button" class="macro-pill" disabled={count <= MIN_CLICKS} onclick={() => onCount(count - 1)}>−</button>
-      <span class="count-readout">{count} {count === 1 ? 'click' : 'clicks'}{mixed ? ' · beats differ' : ''}</span>
-      <button type="button" class="macro-pill" disabled={count >= MAX_CLICKS} onclick={() => onCount(count + 1)}>+</button>
-    </div>
-    <div class="sub-pattern-macros">
-      <button type="button" class="macro-pill" onclick={() => onMacro('all')}>ALL</button>
-      <button type="button" class="macro-pill" onclick={() => onMacro('dotted')}>DOTTED</button>
-      <button type="button" class="macro-pill" onclick={() => onMacro('shuffle')}>SHUFFLE</button>
-      <button type="button" class="macro-pill" onclick={() => onMacro('upbeat')}>UPBEAT</button>
-    </div>
-  </div>
-  <div class="sub-clicks-rack">
-    {#each shown?.clicks ?? [] as isOn, s}
-      <button
-        type="button"
-        class="sub-click-toggle"
-        class:on={isOn}
-        class:off={!isOn}
-        onclick={() => onToggle(s)}
-        aria-pressed={isOn}
-      >
-        <span class="sub-click-idx">{s + 1}</span>
-        <span class="sub-click-status">{isOn ? 'ON' : 'OFF'}</span>
-      </button>
+  <div class="seg" role="group" aria-label="Sound">
+    {#each STATES as s (s.id)}
+      <button type="button" class:on={activeState === s.id} aria-pressed={activeState === s.id} onclick={() => ctrl.act.setBeatState(s.id)}>{s.label}</button>
     {/each}
   </div>
-</div>
+
+  {#if mixedClicks}
+    <p class="hint">Beats have different click counts. Pick a count to set them all.</p>
+  {:else if shown}
+    <div class="clicks" role="group" aria-label="Which clicks sound">
+      {#each shown.clicks as on, j (j)}
+        <button
+          type="button"
+          class="click"
+          class:on
+          aria-pressed={on}
+          aria-label="Click {j + 1}, {on ? 'sounding' : 'silent'}"
+          onclick={() => ctrl.act.toggleClick(j)}
+        ><span class="dot"></span></button>
+      {/each}
+    </div>
+  {/if}
+</section>
 
 <style>
-  .count-stepper {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
+  .editor { display: flex; flex-direction: column; gap: 3px; border-top: 1px solid var(--line-hi); padding-top: 4px; }
+  .who { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+  .label { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .who b { font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--signal); white-space: nowrap; }
+  .who .chip {
+    min-height: var(--hit); padding: 0 10px;
+    border: 1px solid var(--line-hi); font-size: 0.65rem; font-weight: 800; text-transform: uppercase; white-space: nowrap;
   }
-
-  .count-stepper .macro-pill {
-    font-size: 0.85rem;
-    padding: 0.15rem 0.55rem;
-  }
-
-  .count-stepper .macro-pill:disabled {
-    opacity: 0.3;
-    cursor: default;
-  }
-
-  .count-readout {
-    font-size: 0.72rem;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--b-text-subtle);
-    min-width: 5.5rem;
-    text-align: center;
-  }
+  .who .stepper { width: calc(var(--hit) * 3.5); }
+  .stepper output { display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 900; font-variant-numeric: tabular-nums; text-align: center; border-inline: 1px solid var(--line); }
+  .seg > button { font-size: 0.72rem; }
+  .clicks { display: flex; flex-wrap: wrap; }
+  .click { flex: 0 0 var(--hit); min-height: var(--hit); display: flex; align-items: center; justify-content: center; }
+  .dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line-hi); }
+  .click.on .dot { background: var(--signal); border-color: var(--signal-hi); }
+  .hint { font-size: 0.7rem; color: var(--dim); min-height: var(--hit); display: flex; align-items: center; }
 </style>

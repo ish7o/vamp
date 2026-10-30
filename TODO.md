@@ -50,12 +50,8 @@ uses `package-lock.json`, so use npm.
 
 ## Open follow-ups (not asked for yet)
 
-- "Update song from deck" action, and rename/reorder/move songs between albums.
-- Songs only store tempo, pulse and the bar; optionally add sound, ramp, mute, duration.
-- Changing the pulse relabels only; offer "keep the same speed" (e.g. 1/4 -> 1/8 doubles BPM).
+- Swing amount and per-click volume (need a clock change; deferred pending approval).
 - The URL/localStorage sync is debounced 150ms, so an edit made right before closing
   the tab can be lost; flush on `pagehide`.
-- Unused legacy components in `src/lib/` (`SettingsDrawer`, `SubdivisionSelector`,
-  `SubdivisionGlyph`, `TempoSteps`, `PlayControls`, `Counter`) and `NOTE_DIVISIONS`
-  outside legacy `?d=` decoding could be deleted.
-- `jsonExportText` in `App.svelte` is re-derived (with a timestamp) on every state change.
+- `NOTE_DIVISIONS` in `constants.ts` is only used by legacy decoding; could be deleted.
+- Keyboard shortcuts cheat sheet, install button, "new version" banner (UI-SECTIONS.md).

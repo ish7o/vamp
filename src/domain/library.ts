@@ -1,8 +1,7 @@
 import type { BeatGrid } from './beatGrid.ts'
 import { cloneGrid, validateGrid } from './beatGrid.ts'
 import { clampBpm } from './bpm.ts'
-import type { Pulse } from './timeSignatures.ts'
-import { buildGrid, validatePulse } from './timeSignatures.ts'
+import { buildGrid } from './timeSignatures.ts'
 import type { Practice } from './practice.ts'
 import { clonePractice, practiceKey, validatePractice } from './practice.ts'
 
@@ -10,7 +9,6 @@ export interface Song {
   id: string
   title: string
   bpm: number
-  pulse: Pulse
   grid: BeatGrid
   /** Name of the meter preset last used (the "6/8" label); the label is never a control. */
   meterName?: string
@@ -48,16 +46,12 @@ function demoSong(
   title: string,
   bpm: number,
   groups: number[],
-  pulse: Pulse,
+  meterName: string | undefined,
   clicks: boolean[] = [true],
 ): Song {
   const grid = buildGrid(groups).map(b => ({ ...b, clicks: [...clicks] }))
-  return { id, title, bpm, pulse, grid }
+  return { id, title, bpm, grid, ...(meterName ? { meterName } : {}) }
 }
-
-const QUARTER: Pulse = { note: 4, dotted: false }
-const EIGHTH: Pulse = { note: 8, dotted: false }
-const DOTTED_QUARTER: Pulse = { note: 4, dotted: true }
 
 export const DEFAULT_LIBRARY: Library = {
   songs: [],
@@ -66,28 +60,28 @@ export const DEFAULT_LIBRARY: Library = {
       id: 'album-europe-2026',
       name: 'EUROPE TOUR 2026',
       songs: [
-        demoSong('song-war-pigs', 'WAR PIGS', 92, [4], QUARTER),
-        demoSong('song-tom-sawyer', 'TOM SAWYER', 176, [2, 2, 3], EIGHTH),
-        demoSong('song-rosanna', 'ROSANNA', 84, [4], DOTTED_QUARTER, [true, false, true]),
-        demoSong('song-whiplash', 'WHIPLASH', 215, [2, 2, 3], EIGHTH),
+        demoSong('song-war-pigs', 'WAR PIGS', 92, [4], '4/4'),
+        demoSong('song-tom-sawyer', 'TOM SAWYER', 176, [2, 2, 3], '7/8'),
+        demoSong('song-rosanna', 'ROSANNA', 84, [4], '12/8', [true, false, true]),
+        demoSong('song-whiplash', 'WHIPLASH', 215, [2, 2, 3], '7/8'),
       ],
     },
     {
       id: 'album-warmups',
       name: 'RUDIMENT WARMUPS',
       songs: [
-        demoSong('warmup-single-stroke', 'SINGLE STROKE ROLL', 130, [4], QUARTER, [true, true, true, true]),
-        demoSong('warmup-paradiddle', 'PARADIDDLE-DIDDLE', 110, [3, 3], EIGHTH),
-        demoSong('warmup-flam', 'FLAM ACCENTS', 95, [3], QUARTER, [true, true, true]),
+        demoSong('warmup-single-stroke', 'SINGLE STROKE ROLL', 130, [4], '4/4', [true, true, true, true]),
+        demoSong('warmup-paradiddle', 'PARADIDDLE-DIDDLE', 110, [3, 3], undefined),
+        demoSong('warmup-flam', 'FLAM ACCENTS', 95, [3], '3/4', [true, true, true]),
       ],
     },
     {
       id: 'album-jazz',
       name: 'JAZZ TRIO REHEARSAL',
       songs: [
-        demoSong('jazz-take-five', 'TAKE FIVE', 174, [3, 2], QUARTER),
-        demoSong('jazz-all-blues', 'ALL BLUES', 140, [2], DOTTED_QUARTER, [true, false, true]),
-        demoSong('jazz-autumn-leaves', 'AUTUMN LEAVES', 160, [4], QUARTER, [true, true]),
+        demoSong('jazz-take-five', 'TAKE FIVE', 174, [3, 2], '5/4'),
+        demoSong('jazz-all-blues', 'ALL BLUES', 140, [2], '6/8', [true, false, true]),
+        demoSong('jazz-autumn-leaves', 'AUTUMN LEAVES', 160, [4], '4/4', [true, true]),
       ],
     },
   ],
@@ -98,7 +92,6 @@ export function cloneSong(song: Song, newIdentity = false): Song {
     id: newIdentity ? newId('song') : song.id,
     title: song.title,
     bpm: song.bpm,
-    pulse: { ...song.pulse },
     grid: cloneGrid(song.grid),
     ...(song.meterName ? { meterName: song.meterName } : {}),
     ...(song.practice ? { practice: clonePractice(song.practice) } : {}),
@@ -180,7 +173,6 @@ export function validateSong(raw: unknown): Song | null {
     id: typeof o.id === 'string' && o.id ? o.id : newId('song'),
     title: cleanName(o.title, 'UNTITLED'),
     bpm: clampBpm(o.bpm),
-    pulse: validatePulse(o.pulse),
     grid,
     ...(typeof o.meterName === 'string' && o.meterName.trim() ? { meterName: o.meterName.trim().slice(0, 12) } : {}),
     ...(validatePractice(o.practice) ? { practice: validatePractice(o.practice) as Practice } : {}),

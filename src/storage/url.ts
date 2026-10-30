@@ -3,17 +3,14 @@ import { createBeat } from '../domain/beatGrid.ts'
 import type { BeatState } from '../domain/constants.ts'
 import { MAX_BLOCKS, MAX_CLICKS } from '../domain/constants.ts'
 import { BPM_DEFAULT, clampBpm } from '../domain/bpm.ts'
-import type { Pulse } from '../domain/timeSignatures.ts'
-import { DEFAULT_PULSE, validatePulse } from '../domain/timeSignatures.ts'
 
 export interface EncodedState {
   bpm: number
   /** Empty when the URL carried no usable grid. */
   grid: BeatGrid
-  pulse: Pulse
 }
 
-/** The URL pieces that describe a bar; shared by `?b=&g=&c=&k=&p=` and share links. */
+/** The URL pieces that describe a bar; shared by `?b=&g=&c=&k=` and share links. */
 export interface GridParts {
   /** One digit per beat: 0 silent, 1 accent, 2 normal, 3 ghost. */
   g: string
@@ -30,15 +27,13 @@ export function encodeToUrl(state: EncodedState): string {
   params.set('g', parts.g)
   if (parts.c) params.set('c', parts.c)
   if (parts.k) params.set('k', parts.k)
-  const p = encodePulse(state.pulse)
-  if (p !== encodePulse(DEFAULT_PULSE)) params.set('p', p)
   return `?${params.toString()}`
 }
 
 export function hasUrlParams(search: string): boolean {
   if (!search) return false
   const params = new URLSearchParams(search)
-  return ['b', 'bpm', 'g', 'c', 'k', 'p'].some(k => params.has(k))
+  return ['b', 'bpm', 'g', 'c', 'k'].some(k => params.has(k))
 }
 
 export function decodeFromUrl(search: string): EncodedState | null {
@@ -55,16 +50,7 @@ export function decodeFromUrl(search: string): EncodedState | null {
     k: params.get('k') ?? '',
   })
 
-  return { bpm, grid, pulse: decodePulse(params.get('p')) }
-}
-
-export function encodePulse(pulse: Pulse): string {
-  return `${pulse.note}${pulse.dotted ? 'd' : ''}`
-}
-
-export function decodePulse(raw: string | null): Pulse {
-  const m = raw ? /^(\d+)(d?)$/.exec(raw) : null
-  return m ? validatePulse({ note: Number(m[1]), dotted: m[2] === 'd' }) : { ...DEFAULT_PULSE }
+  return { bpm, grid }
 }
 
 const STATE_MAP: Record<string, BeatState> = {

@@ -1,7 +1,6 @@
 import type { Album, Song } from '../domain/library.ts'
 import { validateAlbum, validateSong } from '../domain/library.ts'
-import type { Pulse } from '../domain/timeSignatures.ts'
-import { decodeGridParts, decodePulse, encodeGridParts, encodePulse } from './url.ts'
+import { decodeGridParts, encodeGridParts } from './url.ts'
 
 /** `?shared=true&data=<payload>` carries one song or one album. */
 export const SHARE_FLAG = 'shared'
@@ -15,25 +14,28 @@ export type SharedPayload =
 const MAX_JSON_BYTES = 512 * 1024
 const MAX_DATA_LENGTH = 100_000
 
-// song  = [title, bpm, pulse, g, c, k]
+// song  = [title, bpm, g, c, k, meterName, practice?]
 // album = [name, song[]]
-type SongTuple = [string, number, string, string, string, string]
+type SongTuple = [string, number, string, string, string, string, unknown?]
 type AlbumTuple = [string, SongTuple[]]
 type Envelope = { v: 1; t: 's'; d: SongTuple } | { v: 1; t: 'a'; d: AlbumTuple }
 
 function songToTuple(song: Song): SongTuple {
   const parts = encodeGridParts(song.grid)
-  return [song.title, song.bpm, encodePulse(song.pulse), parts.g, parts.c, parts.k]
+  const tuple: SongTuple = [song.title, song.bpm, parts.g, parts.c, parts.k, song.meterName ?? '']
+  if (song.practice) tuple.push(song.practice)
+  return tuple
 }
 
 function tupleToSong(raw: unknown): Song | null {
   if (!Array.isArray(raw) || raw.length < 6) return null
-  const [title, bpm, pulse, g, c, k] = raw
+  const [title, bpm, g, c, k, meterName, practice] = raw
   if (typeof g !== 'string' || typeof c !== 'string' || typeof k !== 'string') return null
   return validateSong({
     title,
     bpm,
-    pulse: decodePulse(typeof pulse === 'string' ? pulse : null) satisfies Pulse,
+    meterName: typeof meterName === 'string' ? meterName : undefined,
+    practice,
     grid: decodeGridParts({ g, c, k }),
   })
 }

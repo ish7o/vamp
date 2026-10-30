@@ -1,19 +1,28 @@
 import type { BeatGrid } from './beatGrid.ts'
-import type { Pulse } from './timeSignatures.ts'
-import { DEFAULT_PULSE } from './timeSignatures.ts'
 import { createGrid } from './beatGrid.ts'
 import { DEFAULT_LIBRARY } from './library.ts'
 import type { TempoRamp } from './tempoRamp.ts'
+import { RAMP_DEFAULT } from './tempoRamp.ts'
 import type { MutePattern } from './mutePattern.ts'
+import { MUTE_DEFAULT } from './mutePattern.ts'
 import type { SoundName } from './sounds.ts'
 import type { DurationConfig } from './duration.ts'
+import { DURATION_DEFAULT } from './duration.ts'
 
 export type { DurationConfig } from './duration.ts'
 
+export type Theme = 'dark' | 'light' | 'auto'
+/** Bars of clicks played before bar 1. */
+export type CountIn = 0 | 1 | 2
+
 export interface AppState {
+  /** Beats (the big dots) per minute. Time signature and pattern never change it. */
   bpm: number
   grid: BeatGrid
-  pulse: Pulse
+  /** Preset last tapped; only used to label the bar ("6/8"). Never a control. */
+  meterName: string | null
+  /** The accent grouping the user chose (a preset's or typed `2+2+3`); null = read it off the accents. */
+  accentGroups: number[] | null
   sound: SoundName
   volume: number
   pan: 'left' | 'center' | 'right'
@@ -25,6 +34,15 @@ export interface AppState {
   ramp: TempoRamp
   mute: MutePattern
   duration: DurationConfig
+  /** When the duration limit ends, load the next song and keep going. */
+  autoAdvance: boolean
+  countIn: CountIn
+  theme: Theme
+  largeType: boolean
+  /** Mirror the horizontal order of paired controls. */
+  leftHanded: boolean
+  /** Flash the screen on every beat. */
+  flash: boolean
   /** Album being browsed/cued; null = the loose songs. */
   activeAlbumId: string | null
   /** Song last loaded onto the deck; null when the deck is not tied to a song. */
@@ -34,7 +52,8 @@ export interface AppState {
 export const DEFAULT_STATE: AppState = {
   bpm: 120,
   grid: createGrid(4),
-  pulse: { ...DEFAULT_PULSE },
+  meterName: '4/4',
+  accentGroups: [4],
   sound: 'woodblock',
   volume: 0.5,
   pan: 'center',
@@ -43,9 +62,15 @@ export const DEFAULT_STATE: AppState = {
   barIndex: 0,
   elapsedBars: 0,
   elapsedSec: 0,
-  ramp: { active: false, startBpm: 80, endBpm: 160, step: 1, perBar: true, maxBpm: 300 },
-  mute: { active: false, barsOn: 4, barsOff: 2 },
-  duration: { active: false, value: 4, unit: 'bars' },
+  ramp: { ...RAMP_DEFAULT },
+  mute: { ...MUTE_DEFAULT },
+  duration: { ...DURATION_DEFAULT },
+  autoAdvance: false,
+  countIn: 0,
+  theme: 'dark',
+  largeType: false,
+  leftHanded: false,
+  flash: false,
   activeAlbumId: DEFAULT_LIBRARY.albums[0]?.id ?? null,
   activeSongId: null,
 }

@@ -1,4 +1,5 @@
-import type { AppState, DurationConfig } from '../domain/state.ts'
+import type { AppState } from '../domain/state.ts'
+import type { DurationConfig } from '../domain/duration.ts'
 import type { BeatGrid } from '../domain/beatGrid.ts'
 import { cloneGrid, createGrid, validateGrid } from '../domain/beatGrid.ts'
 import type { SoundName } from '../domain/sounds.ts'
@@ -8,9 +9,8 @@ import type { TempoRamp } from '../domain/tempoRamp.ts'
 import { RAMP_DEFAULT, validateRamp } from '../domain/tempoRamp.ts'
 import type { MutePattern } from '../domain/mutePattern.ts'
 import { MUTE_DEFAULT, validateMute } from '../domain/mutePattern.ts'
-import { validateDuration } from '../domain/duration.ts'
-import type { Pulse } from '../domain/timeSignatures.ts'
-import { DEFAULT_PULSE, validatePulse } from '../domain/timeSignatures.ts'
+import { DURATION_DEFAULT, validateDuration } from '../domain/duration.ts'
+import type { Theme, CountIn } from '../domain/state.ts'
 import type { Library } from '../domain/library.ts'
 import { DEFAULT_LIBRARY, cloneAlbum, cloneSong, validateLibrary } from '../domain/library.ts'
 import { decodeFromUrl } from './url.ts'
@@ -18,7 +18,7 @@ import { decodeFromUrl } from './url.ts'
 export interface UserSettings {
   bpm: number
   grid: BeatGrid
-  pulse: Pulse
+  meterName: string | null
   sound: SoundName
   volume: number
   pan: 'left' | 'center' | 'right'
@@ -28,6 +28,12 @@ export interface UserSettings {
   ramp: TempoRamp
   mute: MutePattern
   duration: DurationConfig
+  autoAdvance: boolean
+  countIn: CountIn
+  theme: Theme
+  largeType: boolean
+  leftHanded: boolean
+  flash: boolean
 }
 
 export const SETTINGS_STORAGE_KEY = 'cliknoet_settings'
@@ -37,7 +43,7 @@ export const LIBRARY_STORAGE_KEY = 'cliknoet_library'
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   bpm: BPM_DEFAULT,
   grid: createGrid(4),
-  pulse: { ...DEFAULT_PULSE },
+  meterName: '4/4',
   sound: 'woodblock',
   volume: 0.5,
   pan: 'center',
@@ -46,7 +52,13 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   activeSongId: null,
   ramp: { ...RAMP_DEFAULT },
   mute: { ...MUTE_DEFAULT },
-  duration: { active: false, value: 4, unit: 'bars' },
+  duration: { ...DURATION_DEFAULT },
+  autoAdvance: false,
+  countIn: 0,
+  theme: 'dark',
+  largeType: false,
+  leftHanded: false,
+  flash: false,
 }
 
 /** Check if running as an installed PWA / standalone mode */
@@ -62,7 +74,7 @@ export function extractUserSettings(state: AppState): UserSettings {
   return {
     bpm: state.bpm,
     grid: cloneGrid(state.grid),
-    pulse: { ...state.pulse },
+    meterName: state.meterName,
     sound: state.sound,
     volume: state.volume,
     pan: state.pan,
@@ -72,6 +84,12 @@ export function extractUserSettings(state: AppState): UserSettings {
     ramp: { ...state.ramp },
     mute: { ...state.mute },
     duration: { ...state.duration },
+    autoAdvance: state.autoAdvance,
+    countIn: state.countIn,
+    theme: state.theme,
+    largeType: state.largeType,
+    leftHanded: state.leftHanded,
+    flash: state.flash,
   }
 }
 
@@ -91,7 +109,8 @@ export function validateSettings(raw: unknown): UserSettings {
   // Beat grid
   const grid = validateGrid(obj.grid) ?? cloneGrid(DEFAULT_USER_SETTINGS.grid)
 
-  const pulse = validatePulse(obj.pulse)
+  // Label only: the last preset tapped, shown while the bar still fits it
+  const meterName = typeof obj.meterName === 'string' && obj.meterName ? obj.meterName.slice(0, 12) : null
 
   // Sound
   const validSounds: string[] = SOUNDS.map(s => s.name)
@@ -125,7 +144,18 @@ export function validateSettings(raw: unknown): UserSettings {
     : DEFAULT_USER_SETTINGS.activeAlbumId
   const activeSongId = typeof obj.activeSongId === 'string' ? obj.activeSongId : null
 
-  return { bpm, grid, pulse, sound, volume, pan, wakeLock, activeAlbumId, activeSongId, ramp, mute, duration }
+  const countIn: CountIn = obj.countIn === 1 || obj.countIn === 2 ? obj.countIn : 0
+  const theme: Theme = obj.theme === 'light' || obj.theme === 'auto' ? obj.theme : 'dark'
+
+  return {
+    bpm, grid, meterName, sound, volume, pan, wakeLock, activeAlbumId, activeSongId, ramp, mute, duration,
+    autoAdvance: obj.autoAdvance === true,
+    countIn,
+    theme,
+    largeType: obj.largeType === true,
+    leftHanded: obj.leftHanded === true,
+    flash: obj.flash === true,
+  }
 }
 
 export { validateRamp, validateMute, validateDuration }
@@ -186,7 +216,7 @@ export function resolveInitialSettings(search: string): UserSettings {
       if (urlData.bpm) merged.bpm = urlData.bpm
       if (urlData.grid.length > 0) {
         merged.grid = urlData.grid
-        merged.pulse = urlData.pulse
+        merged.meterName = null
       }
       saveSettings(merged)
       return merged
@@ -201,7 +231,7 @@ export function resolveInitialSettings(search: string): UserSettings {
     initial.bpm = urlData.bpm
     if (urlData.grid.length > 0) {
       initial.grid = urlData.grid
-      initial.pulse = urlData.pulse
+      initial.meterName = null
     }
     saveSettings(initial)
     return initial

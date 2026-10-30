@@ -5,9 +5,10 @@ import type { SoundName } from '../domain/sounds.ts'
 import { SOUNDS } from '../domain/sounds.ts'
 import { clampBpm, BPM_DEFAULT } from '../domain/bpm.ts'
 import type { TempoRamp } from '../domain/tempoRamp.ts'
-import { RAMP_DEFAULT } from '../domain/tempoRamp.ts'
+import { RAMP_DEFAULT, validateRamp } from '../domain/tempoRamp.ts'
 import type { MutePattern } from '../domain/mutePattern.ts'
-import { MUTE_DEFAULT } from '../domain/mutePattern.ts'
+import { MUTE_DEFAULT, validateMute } from '../domain/mutePattern.ts'
+import { validateDuration } from '../domain/duration.ts'
 import type { Pulse } from '../domain/timeSignatures.ts'
 import { DEFAULT_PULSE, validatePulse } from '../domain/timeSignatures.ts'
 import type { Library } from '../domain/library.ts'
@@ -127,39 +128,7 @@ export function validateSettings(raw: unknown): UserSettings {
   return { bpm, grid, pulse, sound, volume, pan, wakeLock, activeAlbumId, activeSongId, ramp, mute, duration }
 }
 
-export function validateRamp(raw: unknown): TempoRamp {
-  if (!raw || typeof raw !== 'object') return { ...RAMP_DEFAULT }
-  const r = raw as Record<string, unknown>
-  return {
-    active: Boolean(r.active),
-    startBpm: typeof r.startBpm === 'number' && Number.isFinite(r.startBpm) ? clampBpm(r.startBpm) : RAMP_DEFAULT.startBpm,
-    endBpm: typeof r.endBpm === 'number' && Number.isFinite(r.endBpm) ? clampBpm(r.endBpm) : RAMP_DEFAULT.endBpm,
-    step: typeof r.step === 'number' && Number.isFinite(r.step) && r.step > 0 ? r.step : RAMP_DEFAULT.step,
-    perBar: typeof r.perBar === 'boolean' ? r.perBar : RAMP_DEFAULT.perBar,
-    maxBpm: typeof r.maxBpm === 'number' && Number.isFinite(r.maxBpm) ? clampBpm(r.maxBpm) : RAMP_DEFAULT.maxBpm,
-  }
-}
-
-export function validateMute(raw: unknown): MutePattern {
-  if (!raw || typeof raw !== 'object') return { ...MUTE_DEFAULT }
-  const m = raw as Record<string, unknown>
-  return {
-    active: Boolean(m.active),
-    barsOn: typeof m.barsOn === 'number' && Number.isInteger(m.barsOn) && m.barsOn >= 1 ? m.barsOn : MUTE_DEFAULT.barsOn,
-    barsOff: typeof m.barsOff === 'number' && Number.isInteger(m.barsOff) && m.barsOff >= 1 ? m.barsOff : MUTE_DEFAULT.barsOff,
-  }
-}
-
-export function validateDuration(raw: unknown): DurationConfig {
-  if (!raw || typeof raw !== 'object') return { ...DEFAULT_USER_SETTINGS.duration }
-  const d = raw as Record<string, unknown>
-  const validUnits = ['bars', 'sec', 'min']
-  return {
-    active: Boolean(d.active),
-    value: typeof d.value === 'number' && Number.isFinite(d.value) && d.value >= 1 ? d.value : DEFAULT_USER_SETTINGS.duration.value,
-    unit: typeof d.unit === 'string' && validUnits.includes(d.unit) ? (d.unit as 'bars' | 'sec' | 'min') : DEFAULT_USER_SETTINGS.duration.unit,
-  }
-}
+export { validateRamp, validateMute, validateDuration }
 
 /** Load settings from localStorage. Returns null if missing or failed. */
 export function loadSettings(): UserSettings | null {

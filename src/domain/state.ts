@@ -6,12 +6,9 @@ import { DEFAULT_LIBRARY } from './library.ts'
 import type { TempoRamp } from './tempoRamp.ts'
 import type { MutePattern } from './mutePattern.ts'
 import type { SoundName } from './sounds.ts'
+import type { DurationConfig } from './duration.ts'
 
-export interface DurationConfig {
-  active: boolean
-  value: number
-  unit: 'bars' | 'sec' | 'min'
-}
+export type { DurationConfig } from './duration.ts'
 
 export interface AppState {
   bpm: number

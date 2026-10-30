@@ -1,5 +1,5 @@
 import type { BeatGrid } from './beatGrid.ts'
-import { createBeat } from './beatGrid.ts'
+import { createBeat, uniformClickCount } from './beatGrid.ts'
 import { MAX_BLOCKS } from './constants.ts'
 
 /**
@@ -110,4 +110,36 @@ export function detectPreset(grid: BeatGrid, pulse: Pulse): MeterPreset | null {
 
 function sameNumbers(a: number[], b: number[]): boolean {
   return a.length === b.length && a.every((n, i) => n === b[i])
+}
+
+export function presetByName(name: string | null | undefined): MeterPreset | null {
+  return METER_PRESETS.find(p => p.name === name) ?? null
+}
+
+function presetBeats(preset: MeterPreset): number {
+  return preset.groups.reduce((a, b) => a + b, 0)
+}
+
+/** True when the bar still has the preset's number of beats and clicks per beat (accents may differ). */
+function fitsPreset(grid: BeatGrid, preset: MeterPreset): boolean {
+  return grid.length === presetBeats(preset) && uniformClickCount(grid) === preset.clicks
+}
+
+/** The preset whose beats, clicks and accents the bar matches exactly, if any. */
+export function matchPreset(grid: BeatGrid): MeterPreset | null {
+  const groups = groupsOf(grid)
+  return METER_PRESETS.find(p => fitsPreset(grid, p) && sameNumbers(p.groups, groups)) ?? null
+}
+
+/**
+ * The label shown for the bar (such as "6/8"). It is only a label: the last preset tapped
+ * while the bar still has that preset's beats and clicks, else an exact preset match,
+ * else the beat count. Tempo is always beats per minute, whatever the label says.
+ */
+export function meterLabel(grid: BeatGrid, name: string | null | undefined): string {
+  const last = presetByName(name)
+  if (last && fitsPreset(grid, last)) return last.name
+  const match = matchPreset(grid)
+  if (match) return match.name
+  return `${grid.length} beat${grid.length === 1 ? '' : 's'}`
 }

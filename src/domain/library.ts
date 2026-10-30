@@ -3,6 +3,8 @@ import { cloneGrid, validateGrid } from './beatGrid.ts'
 import { clampBpm } from './bpm.ts'
 import type { Pulse } from './timeSignatures.ts'
 import { buildGrid, validatePulse } from './timeSignatures.ts'
+import type { Practice } from './practice.ts'
+import { clonePractice, practiceKey, validatePractice } from './practice.ts'
 
 export interface Song {
   id: string
@@ -10,6 +12,10 @@ export interface Song {
   bpm: number
   pulse: Pulse
   grid: BeatGrid
+  /** Name of the meter preset last used (the "6/8" label); the label is never a control. */
+  meterName?: string
+  /** Practice setup saved with the song (ramp, gap click, duration, auto-advance). */
+  practice?: Practice
 }
 
 export interface Album {
@@ -94,6 +100,8 @@ export function cloneSong(song: Song, newIdentity = false): Song {
     bpm: song.bpm,
     pulse: { ...song.pulse },
     grid: cloneGrid(song.grid),
+    ...(song.meterName ? { meterName: song.meterName } : {}),
+    ...(song.practice ? { practice: clonePractice(song.practice) } : {}),
   }
 }
 
@@ -174,6 +182,8 @@ export function validateSong(raw: unknown): Song | null {
     bpm: clampBpm(o.bpm),
     pulse: validatePulse(o.pulse),
     grid,
+    ...(typeof o.meterName === 'string' && o.meterName.trim() ? { meterName: o.meterName.trim().slice(0, 12) } : {}),
+    ...(validatePractice(o.practice) ? { practice: validatePractice(o.practice) as Practice } : {}),
   }
 }
 
@@ -254,4 +264,61 @@ export function saveImportedAlbum(library: Library, album: Album): { library: Li
   const copy = cloneAlbum(album, true)
   copy.name = uniqueAlbumName(library, copy.name)
   return { library: addAlbum(library, copy), album: copy }
+}
+
+/** Replace the song's content in place (title, id and album stay). */
+export function updateSong(library: Library, songId: string, patch: Partial<Omit<Song, 'id'>>): Library {
+  const apply = (s: Song): Song => (s.id === songId ? { ...s, ...patch } : s)
+  return {
+    songs: library.songs.map(apply),
+    albums: library.albums.map(a => ({ ...a, songs: a.songs.map(apply) })),
+  }
+}
+
+export function renameSong(library: Library, songId: string, title: string): Library {
+  return updateSong(library, songId, { title: cleanName(title, 'UNTITLED') })
+}
+
+export function renameAlbum(library: Library, albumId: string, name: string): Library {
+  const clean = cleanName(name, 'UNTITLED ALBUM')
+  return { ...library, albums: library.albums.map(a => (a.id === albumId ? { ...a, name: clean } : a)) }
+}
+
+/** Move a song one place up (-1) or down (+1) inside its own list. */
+export function moveSongBy(library: Library, songId: string, delta: -1 | 1): Library {
+  const swap = (list: Song[]): Song[] => {
+    const i = list.findIndex(s => s.id === songId)
+    const j = i + delta
+    if (i < 0 || j < 0 || j >= list.length) return list
+    const next = [...list]
+    ;[next[i], next[j]] = [next[j], next[i]]
+    return next
+  }
+  return { songs: swap(library.songs), albums: library.albums.map(a => ({ ...a, songs: swap(a.songs) })) }
+}
+
+/** Move a song to another album (null = loose songs); it lands at the end of that list. */
+export function moveSongToAlbum(library: Library, songId: string, albumId: string | null): Library {
+  const found = findSong(library, songId)
+  if (!found || found.albumId === albumId) return library
+  if (albumId !== null && !library.albums.some(a => a.id === albumId)) return library
+  return addSong(removeSong(library, songId), albumId, found.song)
+}
+
+/** What the deck holds that a song can store. */
+export interface DeckSnapshot {
+  bpm: number
+  grid: BeatGrid
+  practice: Practice
+}
+
+/**
+ * True when the deck differs from the loaded song. Practice is only compared when the
+ * song stored practice settings, so older songs are not reported as changed.
+ */
+export function isDeckModified(deck: DeckSnapshot, song: Song): boolean {
+  if (deck.bpm !== song.bpm) return true
+  if (JSON.stringify(deck.grid) !== JSON.stringify(song.grid)) return true
+  if (song.practice && practiceKey(deck.practice) !== practiceKey(song.practice)) return true
+  return false
 }

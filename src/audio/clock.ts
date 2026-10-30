@@ -5,14 +5,17 @@ import { SOUNDS } from '../domain/sounds.ts'
 import type { TempoRamp } from '../domain/tempoRamp.ts'
 import { nextRampBpm } from '../domain/tempoRamp.ts'
 import type { MutePattern } from '../domain/mutePattern.ts'
-import { isBarAudible } from '../domain/mutePattern.ts'
+import { isBarAudible, isRandomMute, randomBarAudible } from '../domain/mutePattern.ts'
 import type { DurationConfig } from '../domain/state.ts'
 
 export interface SchedulerCallbacks {
+  /** `barIndex` is -1 while the count-in plays. */
   onBeat: (beatIndex: number, subIndex: number, barIndex: number, state: BeatState) => void
   onBar: (barIndex: number) => void
   onBpmChange: (bpm: number) => void
   onStop: () => void
+  /** The duration limit ran out (fires right after onStop; a manual stop does not fire it). */
+  onFinish: () => void
 }
 
 const LOOK_AHEAD = 0.2
@@ -33,6 +36,10 @@ export class MetronomeClock {
   private _duration: DurationConfig | null = null
   private _noiseBuf: AudioBuffer | null = null
 
+  private _countInBars = 0
+  private _countInLeft = 0
+  private _randomAudible = true
+
   private _reportedBpm = 120
   private _beatIndex = 0
   private _barIndex = 0
@@ -43,6 +50,7 @@ export class MetronomeClock {
     onBar: () => {},
     onBpmChange: () => {},
     onStop: () => {},
+    onFinish: () => {},
   }
 
   get running() { return this._running }
@@ -62,6 +70,8 @@ export class MetronomeClock {
   setRamp(r: TempoRamp | null) { this._ramp = r }
   setMute(m: MutePattern | null) { this._mute = m }
   setDuration(d: DurationConfig | null) { this._duration = d }
+  /** Bars of clicks played before bar 1; they count as no bar, no time, and ignore gap click and ramp. */
+  setCountIn(bars: number) { this._countInBars = Math.max(0, Math.min(2, Math.round(bars) || 0)) }
 
   /** Create + resume AudioContext once, synchronously, inside a user gesture. */
   ensure(ctx: AudioContext) {
@@ -80,6 +90,8 @@ export class MetronomeClock {
     this._beatIndex = 0
     this._barIndex = 0
     this._elapsedSec = 0
+    this._countInLeft = this._countInBars * this._grid.length
+    this._randomAudible = true
     this.nextSchedTime = this.ctx.currentTime
     // Schedule first batch synchronously (iOS: must happen inside user gesture)
     this.scheduleNextBeats()
@@ -136,7 +148,16 @@ export class MetronomeClock {
     const beat = this._grid[beatIndex]
     const subCount = beat.clicks.length
     const subTime = beatTime / subCount
-    const isAudible = isBarAudible(this._barIndex, this._mute ?? { active: false, barsOn: 4, barsOff: 2 })
+    const counting = this._countInLeft > 0
+    // Random gap click: one coin flip per bar, taken at its first beat.
+    if (!counting && beatIndex === 0 && isRandomMute(this._mute)) {
+      this._randomAudible = randomBarAudible(this._mute!, Math.random())
+    }
+    const isAudible = counting
+      ? true
+      : isRandomMute(this._mute)
+        ? this._randomAudible
+        : isBarAudible(this._barIndex, this._mute ?? { active: false, barsOn: 4, barsOff: 2 })
 
     for (let s = 0; s < subCount; s++) {
       const time = this.nextSchedTime + s * subTime
@@ -153,9 +174,18 @@ export class MetronomeClock {
       const delayMs = Math.max(0, (time - this.ctx.currentTime) * 1000)
       setTimeout(() => {
         if (this._running) {
-          this.callbacks.onBeat(beatIndex, s, this._barIndex, clickState)
+          this.callbacks.onBeat(beatIndex, s, counting ? -1 : this._barIndex, clickState)
         }
       }, delayMs)
+    }
+
+    if (counting) {
+      this.nextSchedTime += beatTime
+      this._beatIndex++
+      this._countInLeft--
+      // bar 1 always starts on beat 1, even if the bar was edited during the count-in
+      this._beatIndex = this._countInLeft === 0 ? 0 : this._beatIndex % this._grid.length
+      return
     }
 
     this._elapsedSec += beatTime
@@ -167,7 +197,7 @@ export class MetronomeClock {
       this.callbacks.onBar(this._barIndex)
 
       if (this._ramp?.active) {
-        const next = nextRampBpm(this._bpm, this._ramp, this._grid.length * beatTime)
+        const next = nextRampBpm(this._bpm, this._ramp, this._grid.length * beatTime, this._barIndex)
         if (next !== this._bpm) {
           this._bpm = next
           const shown = Math.round(next)
@@ -182,19 +212,25 @@ export class MetronomeClock {
 
       if (this._duration?.active) {
         if (this._duration.unit === 'bars' && this._barIndex >= this._duration.value) {
-          this.stop()
+          this.finish()
           return
         }
         if (this._duration.unit === 'sec' && this._elapsedSec >= this._duration.value) {
-          this.stop()
+          this.finish()
           return
         }
         if (this._duration.unit === 'min' && this._elapsedSec >= this._duration.value * 60) {
-          this.stop()
+          this.finish()
           return
         }
       }
     }
+  }
+
+  /** Duration limit reached: stop like a normal stop, then tell the app it ran out. */
+  private finish() {
+    this.stop()
+    this.callbacks.onFinish()
   }
 
   private makeNoiseBuffer(ctx: AudioContext): AudioBuffer {

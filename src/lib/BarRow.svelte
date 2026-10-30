@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { MAX_BLOCKS, MIN_BLOCKS } from '../domain/constants.ts'
+  import { MAX_BLOCKS } from '../domain/constants.ts'
   import { useCtrl } from './ctrl.ts'
   const ctrl = useCtrl()
 
@@ -10,6 +10,13 @@
 </script>
 
 <div class="bar" role="group" aria-label="The bar: {ctrl.view.label}">
+  <button
+    type="button"
+    class="edge"
+    aria-label="Add a beat at the start"
+    disabled={ctrl.state.grid.length >= MAX_BLOCKS}
+    onclick={ctrl.act.prependBeat}
+  >+</button>
   {#each ctrl.state.grid as beat, i (i)}
     {@const isNow = live && ctrl.ui.currentBeat === i}
     <button
@@ -33,14 +40,7 @@
   <button
     type="button"
     class="edge"
-    aria-label="Remove the last beat"
-    disabled={ctrl.state.grid.length <= MIN_BLOCKS}
-    onclick={ctrl.act.removeBeat}
-  >−</button>
-  <button
-    type="button"
-    class="edge"
-    aria-label="Add a beat"
+    aria-label="Add a beat at the end"
     disabled={ctrl.state.grid.length >= MAX_BLOCKS}
     onclick={ctrl.act.addBeat}
   >+</button>

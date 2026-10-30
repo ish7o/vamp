@@ -40,6 +40,8 @@ export interface Ui {
   countingIn: boolean
   flashTick: number
   flashAccent: boolean
+  /** Library tab: an album is open (otherwise the album list shows). */
+  libraryAlbum: boolean
   toast: ToastSpec | null
   banner: string | null
   dialog: DialogSpec | null
@@ -101,8 +103,9 @@ export interface Actions {
   tap: () => void
   // bar
   selectBeat: (index: number | null) => void
+  prependBeat: () => void
   addBeat: () => void
-  removeBeat: () => void
+  removeBeatAt: (index: number) => void
   applyPreset: (preset: MeterPreset) => void
   setBeatState: (state: BeatState) => void
   stepClicks: (delta: number) => void
@@ -118,9 +121,11 @@ export interface Actions {
   // songs and albums
   loadSong: (song: Song, albumId: string | null) => void
   cue: (delta: number) => void
-  selectAlbum: (albumId: string | null) => void
+  openAlbum: (albumId: string | null) => void
+  closeAlbum: () => void
+  loadAlbum: (albumId: string | null) => void
   newAlbum: () => void
-  renameAlbum: (album: Album) => void
+  renameAlbumTo: (album: Album, name: string) => void
   deleteAlbum: (album: Album) => void
   shareAlbum: (album: Album) => void
   saveSong: () => void

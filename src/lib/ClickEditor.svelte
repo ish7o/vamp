@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { MAX_CLICKS, MIN_CLICKS } from '../domain/constants.ts'
+  import { MAX_CLICKS, MIN_BLOCKS, MIN_CLICKS } from '../domain/constants.ts'
   import { useCtrl } from './ctrl.ts'
   const ctrl = useCtrl()
 
@@ -24,6 +24,13 @@
       <b>{scope === null ? 'All beats' : `Beat ${scope + 1}`}</b>
       {#if scope !== null}
         <button type="button" class="chip" onclick={() => ctrl.act.selectBeat(null)}>All beats</button>
+        <button
+          type="button"
+          class="chip remove"
+          aria-label="Remove beat {scope + 1}"
+          disabled={ctrl.state.grid.length <= MIN_BLOCKS}
+          onclick={() => ctrl.act.removeBeatAt(scope)}
+        >×</button>
       {/if}
     </div>
     <div class="stepper" role="group" aria-label="Clicks in {scope === null ? 'every beat' : `beat ${scope + 1}`}">
@@ -66,6 +73,8 @@
     min-height: var(--hit); padding: 0 10px;
     border: 1px solid var(--line-hi); font-size: 0.65rem; font-weight: 800; text-transform: uppercase; white-space: nowrap;
   }
+  .who .chip.remove { width: var(--hit); padding: 0; font-size: 1.1rem; }
+  .who .chip:disabled { opacity: 0.35; }
   .who .stepper { width: calc(var(--hit) * 3.5); }
   .stepper output { display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 900; font-variant-numeric: tabular-nums; text-align: center; border-inline: 1px solid var(--line); }
   .seg > button { font-size: 0.72rem; }

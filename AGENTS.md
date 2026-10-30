@@ -106,7 +106,13 @@ deck; later deck edits do not write back to the song.
 No dropdowns, popovers, drawers or sheets for editing; `<dialog>` only in `Dialog.svelte`
 (naming, delete confirmation, text/import). No swipe navigation (it conflicts with the
 BPM drag); bottom tabs only. The Deck never scrolls: `DeckScreen` measures content and
-drops rows in order (halve/double, presets, compact controls, scroll as last resort).
+drops rows in order (presets, compact controls, scroll as last resort).
+
+Library is a two-level browser: the album list (search, Load, `•••` for Share/Delete) and the
+album view (back arrow, select-all editable name, Load, songs). `ui.libraryAlbum` says which
+shows; the browsed album id is `appState.activeAlbumId`. "Load album" loads its first song and
+makes it the cue album. Song numbers are display-only, never part of titles. `•••` panels
+slide open (`motionMs` returns 0 under reduced motion).
 
 ### Apply workflow (ramp / mute / duration)
 
@@ -156,7 +162,7 @@ See `TODO.md` for the authoritative, current list. Highlights:
 
 - Swing and per-click volume are not implemented (they change the clock's per-click
   timing/gain paths; needs a separate decision).
-- Very short screens: the Deck drops halve/double, then the preset chips (they remain
+- Very short screens: the Deck drops the preset chips (they remain
   on the Bar tab); only an extreme 16x16 bar on a <640px screen scrolls the Deck.
 
 ## Conventions

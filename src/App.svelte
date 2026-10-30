@@ -17,13 +17,14 @@
   import type { BeatGrid as Grid } from './domain/beatGrid.ts'
   import {
     appendBlock,
+    prependBlock,
+    removeBlockAt,
     applyAccentStyle,
     applyClickMacro,
     cloneGrid,
     copyBeatClicks,
     createGrid,
     detectAccentStyle,
-    removeLastBlock,
     setBeatState,
     setClickCount,
     toggleClick,
@@ -78,6 +79,7 @@
   const ui: Ui = $state({
     tab: 'deck',
     selectedBeat: null,
+    libraryAlbum: false,
     currentBeat: -1,
     currentSub: -1,
     countingIn: false,
@@ -522,10 +524,15 @@
     tap: tapTempo,
 
     selectBeat,
+    prependBeat: () => {
+      updateGrid(prependBlock(appState.grid))
+      if (ui.selectedBeat !== null) ui.selectedBeat += 1
+    },
     addBeat: () => { updateGrid(appendBlock(appState.grid)) },
-    removeBeat: () => {
-      updateGrid(removeLastBlock(appState.grid))
-      if (ui.selectedBeat !== null && ui.selectedBeat >= appState.grid.length) ui.selectedBeat = null
+    removeBeatAt: (index) => {
+      updateGrid(removeBlockAt(appState.grid, index))
+      if (ui.selectedBeat === index) ui.selectedBeat = null
+      else if (ui.selectedBeat !== null && ui.selectedBeat > index) ui.selectedBeat -= 1
     },
     applyPreset,
     setBeatState: (state) => {
@@ -567,7 +574,14 @@
       const song = adjacentSong(cueSongs, appState.activeSongId, delta)
       if (song) loadSong(song, cueAlbumId)
     },
-    selectAlbum: (albumId) => { appState.activeAlbumId = albumId },
+    openAlbum: (albumId) => { appState.activeAlbumId = albumId; ui.libraryAlbum = true },
+    closeAlbum: () => { ui.libraryAlbum = false },
+    loadAlbum: (albumId) => {
+      const first = songsIn(library, albumId)[0]
+      if (!first) return
+      loadSong(first, albumId)
+      ui.tab = 'deck'
+    },
     newAlbum: () => openDialog({
       kind: 'name', title: 'New album', label: 'Album name', value: '', confirmLabel: 'Create',
       onSubmit: (name) => {
@@ -576,12 +590,13 @@
         const album: Album = { id: newId('album'), name: clean, songs: [] }
         commitLibrary(addAlbum(library, album))
         appState.activeAlbumId = album.id
+        ui.libraryAlbum = true
       },
     }),
-    renameAlbum: (album) => openDialog({
-      kind: 'name', title: 'Rename album', label: 'Album name', value: album.name, confirmLabel: 'Rename',
-      onSubmit: (name) => { if (name.trim()) commitLibrary(renameAlbum(library, album.id, name.trim().toUpperCase())) },
-    }),
+    renameAlbumTo: (album, name) => {
+      const next = name.trim().toUpperCase()
+      if (next && next !== album.name) commitLibrary(renameAlbum(library, album.id, next))
+    },
     deleteAlbum: (album) => openDialog({
       kind: 'confirm', title: 'Delete album', label: `Delete "${album.name}" and its ${album.songs.length} song${album.songs.length === 1 ? '' : 's'}?`,
       confirmLabel: 'Delete', danger: true,
@@ -589,6 +604,7 @@
         commitLibrary(removeAlbum(library, album.id))
         if (activeRef?.albumId === album.id) appState.activeSongId = null
         if (appState.activeAlbumId === album.id) appState.activeAlbumId = library.albums[0]?.id ?? null
+        ui.libraryAlbum = false
       },
     }),
     shareAlbum: (album) => { void share({ kind: 'album', album }, album.name) },

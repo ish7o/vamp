@@ -11,8 +11,8 @@
   const ctrl = useCtrl()
 
   // The Deck never scrolls. If everything does not fit, it gives way in this order:
-  //   1) halve / double   2) time signature presets (the Bar tab always has them)
-  //   3) tighter touch targets (44 px to 38 px)
+  //   1) time signature presets (the Bar tab always has them)
+  //   2) tighter touch targets (44 px to 38 px)
   // Only if even that is not enough (a 16 x 16 bar on a very short phone) does it scroll,
   // because a clipped Play button is worse than a scrolling Deck.
   const MIN_READOUT = 76
@@ -37,7 +37,7 @@
     working = true
     do {
       again = false
-      for (const level of [0, 1, 2, 3, 4]) {
+      for (const level of [0, 1, 2, 3]) {
         drop = level
         await tick()
         if (fits()) break
@@ -63,13 +63,13 @@
   })
 </script>
 
-<div class="screen deck" class:compact={drop >= 3} class:scrolls={drop >= 4} bind:this={deckEl}>
+<div class="screen deck" class:compact={drop >= 2} class:scrolls={drop >= 3} bind:this={deckEl}>
   <SongCueRow />
   <ModifiedBar />
-  <TempoPanel showHalfDouble={drop < 1} />
+  <TempoPanel />
   <BarRow />
   <ClickEditor />
-  {#if drop < 2}<PresetChips />{/if}
+  {#if drop < 1}<PresetChips />{/if}
   <TransportRow />
 </div>
 

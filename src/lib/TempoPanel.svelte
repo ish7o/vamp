@@ -1,12 +1,8 @@
 <script lang="ts">
   import { useCtrl } from './ctrl.ts'
-  import { holdRepeat } from './holdRepeat.ts'
-  import type { CountIn } from '../domain/state.ts'
 
+  let { tight = false }: { tight?: boolean } = $props()
   const ctrl = useCtrl()
-
-  const NEXT: Record<CountIn, CountIn> = { 0: 1, 1: 2, 2: 0 }
-  const LABEL: Record<CountIn, string> = { 0: 'Off', 1: '1 bar', 2: '2 bars' }
 
   // BPM readout: tap to type, drag to scrub (ported unchanged from the original terminal)
   let editing = $state(false)
@@ -154,6 +150,7 @@
 <section class="tempo" aria-label="Tempo">
   <div
     class="readout"
+    class:tight
     class:scrubbing
     role="button"
     tabindex="0"
@@ -194,44 +191,22 @@
       {#if statusText}<span class="status">{statusText}</span>{/if}
     </div>
   </div>
-
-  <div class="grid">
-    <button type="button" class="step" aria-label="Minus 5" use:holdRepeat={() => ctrl.act.nudge(-5)}>−5</button>
-    <button type="button" class="step" aria-label="Minus 1" use:holdRepeat={() => ctrl.act.nudge(-1)}>−1</button>
-    <button type="button" class="step" aria-label="Plus 1" use:holdRepeat={() => ctrl.act.nudge(1)}>+1</button>
-    <button type="button" class="step" aria-label="Plus 5" use:holdRepeat={() => ctrl.act.nudge(5)}>+5</button>
-    <button type="button" class="step small" aria-label="Halve the tempo" onclick={ctrl.act.half}>÷2</button>
-    <button type="button" class="step small" aria-label="Double the tempo" onclick={ctrl.act.double}>×2</button>
-    <button type="button" class="step small tap" aria-label="Tap tempo" onclick={ctrl.act.tap}>
-      <small>Tap</small>
-      <b>{ctrl.ui.tapBpm ?? '·'}</b>
-    </button>
-    <button
-      type="button"
-      class="step small countin"
-      class:on={ctrl.state.countIn > 0}
-      aria-label="Count-in: {LABEL[ctrl.state.countIn]}. Tap to change."
-      onclick={() => ctrl.act.setCountIn(NEXT[ctrl.state.countIn])}
-    >
-      <small>Count-in</small>
-      <b>{LABEL[ctrl.state.countIn]}</b>
-    </button>
-  </div>
 </section>
 
 <style>
-  .tempo { display: flex; flex-direction: column; justify-content: center; gap: 6px; flex: 1 1 auto; min-height: 0; }
+  .tempo { display: flex; flex-direction: column; }
   .readout {
-    flex: 1 1 auto; min-height: 76px; max-height: 120px;
+    min-height: 76px; height: calc(var(--hit) * 2.2);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
     border: 2px solid var(--text); background: var(--surface);
     cursor: ns-resize; touch-action: none; overflow: hidden;
   }
+  .readout.tight { height: 76px; }
   .readout.scrubbing { border-color: var(--signal); }
   .digitsrow { display: flex; align-items: center; justify-content: center; gap: 14px; }
   .arrows { font-size: 0.55rem; line-height: 1; color: var(--muted); text-align: center; }
   .digits, .digits-input {
-    font-size: clamp(2.4rem, 8vh, 3.6rem); font-weight: 900; line-height: 0.95;
+    font-size: clamp(2.4rem, 8vh, 4.2rem); font-weight: 900; line-height: 0.95;
     letter-spacing: -0.04em; font-variant-numeric: tabular-nums;
   }
   .digits-input {
@@ -241,21 +216,4 @@
   .sub { display: flex; align-items: baseline; justify-content: center; gap: 10px; min-height: 1em; padding: 0 8px; }
   .word { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
   .status { font-size: 0.7rem; font-weight: 800; color: var(--signal); font-variant-numeric: tabular-nums; }
-
-  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .step {
-    min-height: calc(var(--hit) * 1.05);
-    border: 1px solid var(--line-hi); background: var(--surface);
-    font-size: 1.15rem; font-weight: 900; font-variant-numeric: tabular-nums;
-    user-select: none;
-  }
-  .step:active { background: var(--text); color: var(--bg); }
-  .step.small { min-height: var(--hit); font-size: 1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
-  .step small { font-size: 0.55rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); line-height: 1; }
-  .step b { font-size: 0.85rem; font-weight: 900; line-height: 1; }
-  .tap { border-color: var(--signal); }
-  .tap small { color: var(--signal); }
-  .tap:active small { color: var(--signal-ink); }
-  .countin.on { background: var(--text); color: var(--bg); }
-  .countin.on small { color: var(--bg); }
 </style>

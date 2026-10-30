@@ -105,7 +105,8 @@ export interface Actions {
   selectBeat: (index: number | null) => void
   prependBeat: () => void
   addBeat: () => void
-  removeBeatAt: (index: number) => void
+  removeFirstBeat: () => void
+  removeLastBeat: () => void
   applyPreset: (preset: MeterPreset) => void
   setBeatState: (state: BeatState) => void
   stepClicks: (delta: number) => void

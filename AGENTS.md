@@ -106,7 +106,11 @@ deck; later deck edits do not write back to the song.
 No dropdowns, popovers, drawers or sheets for editing; `<dialog>` only in `Dialog.svelte`
 (naming, delete confirmation, text/import). No swipe navigation (it conflicts with the
 BPM drag); bottom tabs only. The Deck never scrolls: `DeckScreen` measures content and
-drops rows in order (presets, compact controls, scroll as last resort).
+drops rows in order (shorter readout, presets, compact controls, scroll as last resort).
+The Deck is three zones: pattern on top (bar row with +/- columns at both ends, click editor),
+the BPM readout exactly in the middle, controls below (step grid, presets, song cue, Play). Touch
+size (`--hit`) is set by `DeckScreen` from the screen size and steps down until the readout is
+centred (within 15px) and nothing scrolls; short screens and 16 x 16 bars cannot always be centred.
 
 Library is a two-level browser: the album list (search, Load, `•••` for Share/Delete) and the
 album view (back arrow, select-all editable name, Load, songs). `ui.libraryAlbum` says which

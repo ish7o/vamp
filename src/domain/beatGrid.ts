@@ -57,11 +57,6 @@ export function removeFirstBlock(grid: BeatGrid): BeatGrid {
   return grid.slice(1)
 }
 
-export function removeBlockAt(grid: BeatGrid, index: number): BeatGrid {
-  if (grid.length <= MIN_BLOCKS || index < 0 || index >= grid.length) return grid
-  return grid.filter((_, i) => i !== index)
-}
-
 export function removeLastBlock(grid: BeatGrid): BeatGrid {
   if (grid.length <= MIN_BLOCKS) return grid
   return grid.slice(0, -1)

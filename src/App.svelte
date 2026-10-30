@@ -18,7 +18,8 @@
   import {
     appendBlock,
     prependBlock,
-    removeBlockAt,
+    removeFirstBlock,
+    removeLastBlock,
     applyAccentStyle,
     applyClickMacro,
     cloneGrid,
@@ -529,10 +530,13 @@
       if (ui.selectedBeat !== null) ui.selectedBeat += 1
     },
     addBeat: () => { updateGrid(appendBlock(appState.grid)) },
-    removeBeatAt: (index) => {
-      updateGrid(removeBlockAt(appState.grid, index))
-      if (ui.selectedBeat === index) ui.selectedBeat = null
-      else if (ui.selectedBeat !== null && ui.selectedBeat > index) ui.selectedBeat -= 1
+    removeFirstBeat: () => {
+      updateGrid(removeFirstBlock(appState.grid))
+      if (ui.selectedBeat !== null) ui.selectedBeat = ui.selectedBeat === 0 ? null : ui.selectedBeat - 1
+    },
+    removeLastBeat: () => {
+      updateGrid(removeLastBlock(appState.grid))
+      if (ui.selectedBeat !== null && ui.selectedBeat >= appState.grid.length) ui.selectedBeat = null
     },
     applyPreset,
     setBeatState: (state) => {

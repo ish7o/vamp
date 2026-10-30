@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { MAX_CLICKS, MIN_BLOCKS, MIN_CLICKS } from '../domain/constants.ts'
+  import { MAX_CLICKS, MIN_CLICKS } from '../domain/constants.ts'
   import { useCtrl } from './ctrl.ts'
   const ctrl = useCtrl()
 
@@ -20,18 +20,9 @@
 
 <section class="editor" aria-label="Edit {scope === null ? 'all beats' : `beat ${scope + 1}`}">
   <div class="who">
-    <div class="label">
-      <b>{scope === null ? 'All beats' : `Beat ${scope + 1}`}</b>
-      {#if scope !== null}
-        <button type="button" class="chip" onclick={() => ctrl.act.selectBeat(null)}>All beats</button>
-        <button
-          type="button"
-          class="chip remove"
-          aria-label="Remove beat {scope + 1}"
-          disabled={ctrl.state.grid.length <= MIN_BLOCKS}
-          onclick={() => ctrl.act.removeBeatAt(scope)}
-        >×</button>
-      {/if}
+    <div class="seg" role="group" aria-label="What to edit">
+      <button type="button" class:on={scope === null} aria-pressed={scope === null} onclick={() => ctrl.act.selectBeat(null)}>All beats</button>
+      <button type="button" class:on={scope !== null} aria-pressed={scope !== null} disabled={scope === null}>{scope === null ? 'One beat' : `Beat ${scope + 1}`}</button>
     </div>
     <div class="stepper" role="group" aria-label="Clicks in {scope === null ? 'every beat' : `beat ${scope + 1}`}">
       <button type="button" aria-label="Fewer clicks" disabled={count !== null && count <= MIN_CLICKS} onclick={() => ctrl.act.stepClicks(-1)}>−</button>
@@ -58,29 +49,24 @@
           aria-pressed={on}
           aria-label="Click {j + 1}, {on ? 'sounding' : 'silent'}"
           onclick={() => ctrl.act.toggleClick(j)}
-        ><span class="dot"></span></button>
+        >{j + 1}</button>
       {/each}
     </div>
   {/if}
 </section>
 
 <style>
-  .editor { display: flex; flex-direction: column; gap: 3px; border-top: 1px solid var(--line-hi); padding-top: 4px; }
-  .who { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; }
-  .label { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .who b { font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--signal); white-space: nowrap; }
-  .who .chip {
-    min-height: var(--hit); padding: 0 10px;
-    border: 1px solid var(--line-hi); font-size: 0.65rem; font-weight: 800; text-transform: uppercase; white-space: nowrap;
-  }
-  .who .chip.remove { width: var(--hit); padding: 0; font-size: 1.1rem; }
-  .who .chip:disabled { opacity: 0.35; }
-  .who .stepper { width: calc(var(--hit) * 3.5); }
+  .editor { display: flex; flex-direction: column; gap: 4px; }
+  .who { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: stretch; }
   .stepper output { display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 900; font-variant-numeric: tabular-nums; text-align: center; border-inline: 1px solid var(--line); }
   .seg > button { font-size: 0.72rem; }
-  .clicks { display: flex; flex-wrap: wrap; }
-  .click { flex: 0 0 var(--hit); min-height: var(--hit); display: flex; align-items: center; justify-content: center; }
-  .dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line-hi); }
-  .click.on .dot { background: var(--signal); border-color: var(--signal-hi); }
+  .seg > button:disabled { opacity: 1; color: var(--muted); }
+  .clicks { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--hit), 1fr)); gap: 4px; }
+  .click {
+    min-height: var(--hit); border: 2px solid var(--line); color: var(--muted);
+    background: repeating-linear-gradient(135deg, var(--bg) 0 5px, var(--surface) 5px 10px);
+    font-size: 0.8rem; font-weight: 900; font-variant-numeric: tabular-nums;
+  }
+  .click.on { background: var(--signal); border-color: var(--signal-hi); color: var(--signal-ink); }
   .hint { font-size: 0.7rem; color: var(--dim); min-height: var(--hit); display: flex; align-items: center; }
 </style>

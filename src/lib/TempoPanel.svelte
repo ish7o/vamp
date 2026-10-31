@@ -1,7 +1,7 @@
 <script lang="ts">
+  import TempoSide from './TempoSide.svelte'
   import { useCtrl } from './ctrl.ts'
 
-  let { tight = false }: { tight?: boolean } = $props()
   const ctrl = useCtrl()
 
   // BPM readout: tap to type, drag to scrub (ported unchanged from the original terminal)
@@ -148,9 +148,9 @@
 </script>
 
 <section class="tempo" aria-label="Tempo">
+  <TempoSide side="down" />
   <div
     class="readout"
-    class:tight
     class:scrubbing
     role="button"
     tabindex="0"
@@ -191,22 +191,22 @@
       {#if statusText}<span class="status">{statusText}</span>{/if}
     </div>
   </div>
+  <TempoSide side="up" />
 </section>
 
 <style>
-  .tempo { display: flex; flex-direction: column; }
+  .tempo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; }
   .readout {
-    min-height: 76px; height: calc(var(--hit) * 2.2);
+    min-height: 76px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
     border: 2px solid var(--text); background: var(--surface);
     cursor: ns-resize; touch-action: none; overflow: hidden;
   }
-  .readout.tight { height: 76px; }
   .readout.scrubbing { border-color: var(--signal); }
-  .digitsrow { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .digitsrow { display: flex; align-items: center; justify-content: center; gap: 8px; }
   .arrows { font-size: 0.55rem; line-height: 1; color: var(--muted); text-align: center; }
   .digits, .digits-input {
-    font-size: clamp(2.4rem, 8vh, 4.2rem); font-weight: 900; line-height: 0.95;
+    font-size: clamp(2.2rem, min(8vh, 15vw), 4.2rem); font-weight: 900; line-height: 0.95;
     letter-spacing: -0.04em; font-variant-numeric: tabular-nums;
   }
   .digits-input {

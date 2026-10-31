@@ -5,7 +5,6 @@
   import ModifiedBar from './ModifiedBar.svelte'
   import PresetChips from './PresetChips.svelte'
   import SongCueRow from './SongCueRow.svelte'
-  import StepGrid from './StepGrid.svelte'
   import TempoPanel from './TempoPanel.svelte'
   import TransportRow from './TransportRow.svelte'
   import { useCtrl } from './ctrl.ts'
@@ -15,8 +14,7 @@
   // above it and the controls (steps, presets, song, Play) below. The touch size grows with the
   // screen; when one zone is taller than half the free space, the size steps down until the number
   // is centred. If it still does not fit, it gives way in this order:
-  //   1) a shorter tempo readout   2) time signature presets (the Bar tab always has them)
-  //   3) tighter touch targets (38 px)
+  //   1) time signature presets (the Bar tab always has them)   2) tighter touch targets (38 px)
   // Only if even that is not enough (a 16 x 16 bar on a very short phone) does it scroll,
   // because a clipped Play button is worse than a scrolling Deck.
   const MIN_HIT = 44
@@ -49,9 +47,9 @@
       const widest = Math.round(Math.min(innerHeight * 0.07, (deckEl?.clientWidth ?? 375) * 0.13, 64))
       type Pick = { level: number; hit: number; off: number }
       let best = null as Pick | null
-      search: for (const level of [0, 1, 2, 3, 4]) {
+      search: for (const level of [0, 1, 2, 3]) {
         const sizes: number[] = []
-        if (level >= 3) sizes.push(COMPACT_HIT)
+        if (level >= 2) sizes.push(COMPACT_HIT)
         else for (let h = Math.max(widest, MIN_HIT); h >= MIN_HIT; h -= 2) sizes.push(h)
         for (const size of sizes) {
           drop = level
@@ -65,14 +63,14 @@
         // a nearly centred fit is good enough; otherwise try giving up a row to centre the number
         if (best && best.off <= CENTRE_SLACK * 1.5) break
         // a fit with presets shown beats a centred layout without them only if it is nearly centred
-        if (best && best.level === level && level >= 2) break
+        if (best && best.level === level && level >= 1) break
       }
       if (best && (drop !== best.level || hit !== best.hit)) {
         drop = best.level
         hit = best.hit
         await tick()
       } else if (!best) {
-        drop = 4
+        drop = 3
         hit = COMPACT_HIT
         await tick()
       }
@@ -97,15 +95,14 @@
   })
 </script>
 
-<div class="screen deck" class:scrolls={drop >= 4} style="--hit: calc({hit}px * var(--u))" bind:this={deckEl}>
+<div class="screen deck" class:scrolls={drop >= 3} style="--hit: calc({hit}px * var(--u))" bind:this={deckEl}>
   <div class="zone top">
     <BarRow />
     <ClickEditor />
   </div>
-  <TempoPanel tight={drop >= 1} />
+  <TempoPanel />
   <div class="zone bottom">
-    <StepGrid />
-    {#if drop < 2}<PresetChips />{/if}
+    {#if drop < 1}<PresetChips />{/if}
     <ModifiedBar />
     <SongCueRow />
     <TransportRow />
@@ -122,6 +119,5 @@
   .zone.top { justify-content: flex-start; }
   .zone.bottom { justify-content: flex-end; }
   .zone.top > :global(.bar) { flex: 1 1 auto; }
-  .zone.bottom > :global(.grid) { flex: 2 1 auto; grid-template-rows: 1fr 1fr; }
   .zone.bottom > :global(.transport) { flex: 1 1 auto; }
 </style>

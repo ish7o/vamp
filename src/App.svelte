@@ -17,8 +17,6 @@
   import type { BeatGrid as Grid } from './domain/beatGrid.ts'
   import {
     appendBlock,
-    prependBlock,
-    removeFirstBlock,
     removeLastBlock,
     applyAccentStyle,
     applyClickMacro,
@@ -525,15 +523,7 @@
     tap: tapTempo,
 
     selectBeat,
-    prependBeat: () => {
-      updateGrid(prependBlock(appState.grid))
-      if (ui.selectedBeat !== null) ui.selectedBeat += 1
-    },
     addBeat: () => { updateGrid(appendBlock(appState.grid)) },
-    removeFirstBeat: () => {
-      updateGrid(removeFirstBlock(appState.grid))
-      if (ui.selectedBeat !== null) ui.selectedBeat = ui.selectedBeat === 0 ? null : ui.selectedBeat - 1
-    },
     removeLastBeat: () => {
       updateGrid(removeLastBlock(appState.grid))
       if (ui.selectedBeat !== null && ui.selectedBeat >= appState.grid.length) ui.selectedBeat = null

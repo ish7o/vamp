@@ -30,7 +30,7 @@ Domain logic is pure and lives in `src/domain/`. Infrastructure sits at the edge
   (`src/lib/ctrl.ts`: `state`, `ui`, `draft`, `view`, `act`) via Svelte context.
 - `src/domain/` — pure logic, no I/O:
   - `state.ts` — `AppState` shape and `DEFAULT_STATE`.
-  - `constants.ts` — `BeatState`, `NOTE_DIVISIONS` (legacy), beat/click limits (`MAX_BLOCKS` = 16).
+  - `constants.ts` — `BeatState`, `NOTE_DIVISIONS` (legacy), beat/click limits (`MAX_BLOCKS` = 16, `MAX_CLICKS` = 13).
   - `beatGrid.ts` — `Beat` (`{ state, clicks: boolean[] }`) and immutable grid ops
     (immutability contract: return new arrays/objects).
   - `timeSignatures.ts` — meter presets (beats, clicks per beat, accent groups),
@@ -66,7 +66,7 @@ starve the look-ahead queue and cause drift or silence. Do not replace the worke
 with main-thread timing.
 
 Per beat: `beatTime = 60 / bpm`; each beat is divided into its own
-`beat.clicks.length` clicks (1-16), and `clicks[i] === false` mutes click `i`. Only the
+`beat.clicks.length` clicks (1-13), and `clicks[i] === false` mutes click `i`. Only the
 first click of a beat uses the beat's `BeatState` sound; the rest are `normal`.
 `silent` beats play nothing. Mute, ramp, and duration are evaluated at bar
 boundaries.
@@ -107,7 +107,7 @@ No dropdowns, popovers, drawers or sheets for editing; `<dialog>` only in `Dialo
 (naming, delete confirmation, text/import). No swipe navigation (it conflicts with the
 BPM drag); bottom tabs only. The Deck never scrolls: `DeckScreen` measures content and
 drops rows in order (presets, compact controls, scroll as last resort).
-The Deck is three zones: pattern on top (bar row with +/- columns at both ends, click editor),
+The Deck is three zones: pattern on top (bar row with a +/- column at the end that adds or removes the last beat; at most two rows of up to 8 beats; click dots grouped in balanced rows; click editor whose tiles are grouped the same way with the -/+ buttons at the far right),
 the BPM readout exactly in the middle, a column of tempo buttons on each side of it (-5 -1 half Tap | +5 +1 double Count-in), presets, song cue and Play below. Touch
 size (`--hit`) is set by `DeckScreen` from the screen size and steps down until the readout is
 centred (within 15px) and nothing scrolls; short screens and 16 x 16 bars cannot always be centred.
@@ -156,7 +156,7 @@ load.
 - `src/domain/*` must stay pure (no DOM, no audio, no storage).
 - `beatGrid.ts` operations return new arrays; never mutate in place — Svelte
   reactivity depends on reference changes.
-- Grid length must stay within `MIN_BLOCKS..MAX_BLOCKS` (1-16); clicks per beat within `MIN_CLICKS..MAX_CLICKS` (1-16).
+- Grid length must stay within `MIN_BLOCKS..MAX_BLOCKS` (1-16); clicks per beat within `MIN_CLICKS..MAX_CLICKS` (1-13).
 - A tempo ramp with equal start/end BPM cannot move; the Practice tab blocks applying it (`isRampBlocked`).
 - URL/grid decoding must tolerate unknown codes and fall back to safe defaults.
 

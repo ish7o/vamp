@@ -103,9 +103,7 @@ export interface Actions {
   tap: () => void
   // bar
   selectBeat: (index: number | null) => void
-  prependBeat: () => void
   addBeat: () => void
-  removeFirstBeat: () => void
   removeLastBeat: () => void
   applyPreset: (preset: MeterPreset) => void
   setBeatState: (state: BeatState) => void

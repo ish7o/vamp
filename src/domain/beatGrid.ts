@@ -40,21 +40,11 @@ export function cycleCell(grid: BeatGrid, index: number): BeatGrid {
   return grid.map((b, i) => (i === index ? { ...b, state: NEXT_STATE[b.state] } : b))
 }
 
-export function prependBlock(grid: BeatGrid): BeatGrid {
-  if (grid.length >= MAX_BLOCKS) return grid
-  return [createBeat('normal', grid[0]?.clicks.length ?? 1), ...grid]
-}
-
 /** New beats inherit the click pattern of the last one so a bar stays uniform by default. */
 export function appendBlock(grid: BeatGrid): BeatGrid {
   if (grid.length >= MAX_BLOCKS) return grid
   const last = grid[grid.length - 1]
   return [...grid, { state: 'normal', clicks: last ? [...last.clicks] : [true] }]
-}
-
-export function removeFirstBlock(grid: BeatGrid): BeatGrid {
-  if (grid.length <= MIN_BLOCKS) return grid
-  return grid.slice(1)
 }
 
 export function removeLastBlock(grid: BeatGrid): BeatGrid {

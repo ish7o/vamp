@@ -16,6 +16,22 @@
   const count = $derived(scope === null ? ctrl.view.uniformClicks : (shown?.clicks.length ?? 1))
   const activeState = $derived(scope === null ? ctrl.view.uniformState : (shown?.state ?? null))
   const mixedClicks = $derived(scope === null && ctrl.view.uniformClicks === null)
+
+  // Click tiles are grouped into balanced rows (4 -> 2 + 2, 7 -> 4 + 3) instead of wrapping raggedly. The
+  // - / + buttons sit at the far right: side by side when the tiles fit on one row, otherwise stacked
+  // (+ over -) beside the tile rows.
+  const TILE_MIN = 34
+  const GAP = 4
+  let padW = $state(0)
+  let btnW = $state(44)
+  const layout = $derived.by(() => {
+    const n = shown?.clicks.length ?? 1
+    const perRowInline = Math.floor((padW - (2 * btnW + GAP) - GAP + GAP) / (TILE_MIN + GAP))
+    if (mixedClicks || n <= perRowInline) return { stacked: false, cols: Math.max(n, 1) }
+    const perRow = Math.max(1, Math.floor((padW - btnW - GAP + GAP) / (TILE_MIN + GAP)))
+    const rows = Math.max(2, Math.ceil(n / perRow))
+    return { stacked: true, cols: Math.ceil(n / rows) }
+  })
 </script>
 
 <section class="editor" aria-label="Edit {scope === null ? 'all beats' : `beat ${scope + 1}`}">
@@ -24,46 +40,51 @@
       <button type="button" class:on={scope === null} aria-pressed={scope === null} onclick={() => ctrl.act.selectBeat(null)}>All beats</button>
       <button type="button" class:on={scope !== null} aria-pressed={scope !== null} disabled={scope === null}>{scope === null ? 'One beat' : `Beat ${scope + 1}`}</button>
     </div>
-    <div class="stepper" role="group" aria-label="Clicks in {scope === null ? 'every beat' : `beat ${scope + 1}`}">
-      <button type="button" aria-label="Fewer clicks" disabled={count !== null && count <= MIN_CLICKS} onclick={() => ctrl.act.stepClicks(-1)}>−</button>
-      <output>{count === null ? 'Mixed' : `${count} click${count === 1 ? '' : 's'}`}</output>
+    <div class="seg" role="group" aria-label="Sound">
+      {#each STATES as s (s.id)}
+        <button type="button" class:on={activeState === s.id} aria-pressed={activeState === s.id} onclick={() => ctrl.act.setBeatState(s.id)}>{s.label}</button>
+      {/each}
+    </div>
+  </div>
+
+  <div class="pad" bind:clientWidth={padW}>
+    {#if mixedClicks}
+      <p class="hint">Beats have different click counts. Pick a count to set them all.</p>
+    {:else if shown}
+      <div class="clicks" role="group" aria-label="Which clicks sound" style="--cols: {layout.cols}">
+        {#each shown.clicks as on, j (j)}
+          <button
+            type="button"
+            class="click"
+            class:on
+            aria-pressed={on}
+            aria-label="Click {j + 1}, {on ? 'sounding' : 'silent'}"
+            onclick={() => ctrl.act.toggleClick(j)}
+          >{j + 1}</button>
+        {/each}
+      </div>
+    {/if}
+    <div class="ctl" class:stacked={layout.stacked} role="group" aria-label="Clicks in {scope === null ? 'every beat' : `beat ${scope + 1}`}">
+      <button type="button" bind:clientWidth={btnW} aria-label="Fewer clicks" disabled={count !== null && count <= MIN_CLICKS} onclick={() => ctrl.act.stepClicks(-1)}>−</button>
       <button type="button" aria-label="More clicks" disabled={count !== null && count >= MAX_CLICKS} onclick={() => ctrl.act.stepClicks(1)}>+</button>
     </div>
   </div>
-
-  <div class="seg" role="group" aria-label="Sound">
-    {#each STATES as s (s.id)}
-      <button type="button" class:on={activeState === s.id} aria-pressed={activeState === s.id} onclick={() => ctrl.act.setBeatState(s.id)}>{s.label}</button>
-    {/each}
-  </div>
-
-  {#if mixedClicks}
-    <p class="hint">Beats have different click counts. Pick a count to set them all.</p>
-  {:else if shown}
-    <div class="clicks" role="group" aria-label="Which clicks sound">
-      {#each shown.clicks as on, j (j)}
-        <button
-          type="button"
-          class="click"
-          class:on
-          aria-pressed={on}
-          aria-label="Click {j + 1}, {on ? 'sounding' : 'silent'}"
-          onclick={() => ctrl.act.toggleClick(j)}
-        >{j + 1}</button>
-      {/each}
-    </div>
-  {/if}
 </section>
 
 <style>
   .editor { display: flex; flex-direction: column; gap: 4px; }
-  .who { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: stretch; }
-  .stepper output { display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 900; font-variant-numeric: tabular-nums; text-align: center; border-inline: 1px solid var(--line); }
-  .seg > button { font-size: 0.72rem; }
+  .who { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 4fr); gap: 12px; }
+  .seg > button { font-size: 0.68rem; padding-inline: 2px; }
   .seg > button:disabled { opacity: 1; color: var(--muted); }
-  .clicks { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--hit), 1fr)); gap: 4px; }
+  .pad { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; align-items: stretch; }
+  .clicks { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, calc(var(--hit) * 1.1))); grid-auto-rows: var(--hit); gap: 4px; justify-content: start; align-content: start; }
+  .ctl { display: flex; gap: 4px; }
+  .ctl button { width: var(--hit); min-height: var(--hit); border: 1px solid var(--line-hi); background: var(--surface); font-size: 1.4rem; font-weight: 900; }
+  .ctl button:active:not(:disabled) { background: var(--text); color: var(--bg); }
+  .ctl.stacked { flex-direction: column-reverse; }
+  .ctl.stacked button { flex: 1; }
   .click {
-    min-height: var(--hit); border: 2px solid var(--line); color: var(--muted);
+    border: 2px solid var(--line); color: var(--muted);
     background: repeating-linear-gradient(135deg, var(--bg) 0 5px, var(--surface) 5px 10px);
     font-size: 0.8rem; font-weight: 900; font-variant-numeric: tabular-nums;
   }

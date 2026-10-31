@@ -37,11 +37,15 @@
     return Math.abs(r.top + r.height / 2 - (d.top + d.height / 2))
   }
 
+  // bound sizes (bind:clientWidth) update after layout, so let a frame pass before measuring
+  const settle = async () => { await tick(); await new Promise<void>((r) => requestAnimationFrame(() => r())) }
+
   let working = false
   let again = false
   async function relayout() {
     if (working) { again = true; return }
     working = true
+    let retries = 0
     do {
       again = false
       const widest = Math.round(Math.min(innerHeight * 0.07, (deckEl?.clientWidth ?? 375) * 0.13, 64))
@@ -74,6 +78,9 @@
         hit = COMPACT_HIT
         await tick()
       }
+      // the click editor and bar regroup from bound widths, which update a frame later: check once more
+      await settle()
+      if (!fits() && drop < 3 && retries++ < 2) again = true
     } while (again)
     working = false
   }

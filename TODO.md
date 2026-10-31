@@ -28,7 +28,7 @@ Decisions made (user: "decide yourself" for 1; "doubt me" for 2 and 3):
 2. Any time signature, any clicks per beat, still easy
    - [x] Beat model: each beat owns its click pattern (`{ state, clicks: boolean[] }`)
    - [x] Pulse model: tempo note (2/4/8/16, optionally dotted) -> derived label (6/8 = 2 dotted quarters)
-   - [x] Up to 32 beats, up to 16 clicks per beat
+   - [x] Up to 32 beats, up to 13 clicks per beat
    - [x] Meter editor: presets + pulse chips + grouping text (beat count via grid +/- or groups) (`2+2+3`)
    - [x] Click editor: scope ALL beats / one beat, count stepper, per-click toggles, macros
    - [x] Persistence + URL migrate from the old `grid/clicksPerBeat/subClickMask/noteDivision`

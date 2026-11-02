@@ -1,9 +1,9 @@
 import type { TempoRamp } from './tempoRamp.ts'
-import { RAMP_DEFAULT, validateRamp } from './tempoRamp.ts'
+import { validateRamp } from './tempoRamp.ts'
 import type { MutePattern } from './mutePattern.ts'
-import { MUTE_DEFAULT, validateMute } from './mutePattern.ts'
+import { validateMute } from './mutePattern.ts'
 import type { DurationConfig } from './duration.ts'
-import { DURATION_DEFAULT, validateDuration } from './duration.ts'
+import { validateDuration } from './duration.ts'
 
 /** Everything the Practice tab edits. Saved with a song. */
 export interface Practice {
@@ -12,13 +12,6 @@ export interface Practice {
   duration: DurationConfig
   /** When the duration limit ends, move on to the next song. */
   autoAdvance: boolean
-}
-
-export const PRACTICE_DEFAULT: Practice = {
-  ramp: { ...RAMP_DEFAULT },
-  mute: { ...MUTE_DEFAULT },
-  duration: { ...DURATION_DEFAULT },
-  autoAdvance: false,
 }
 
 export function clonePractice(p: Practice): Practice {

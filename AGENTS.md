@@ -30,7 +30,7 @@ Domain logic is pure and lives in `src/domain/`. Infrastructure sits at the edge
   (`src/lib/ctrl.ts`: `state`, `ui`, `draft`, `view`, `act`) via Svelte context.
 - `src/domain/` — pure logic, no I/O:
   - `state.ts` — `AppState` shape and `DEFAULT_STATE`.
-  - `constants.ts` — `BeatState`, `NOTE_DIVISIONS` (legacy), beat/click limits (`MAX_BLOCKS` = 16, `MAX_CLICKS` = 13).
+  - `constants.ts` — `BeatState`, beat/click limits (`MAX_BLOCKS` = 16, `MAX_CLICKS` = 13).
   - `beatGrid.ts` — `Beat` (`{ state, clicks: boolean[] }`) and immutable grid ops
     (immutability contract: return new arrays/objects).
   - `timeSignatures.ts` — presets (`{ name, grid }`: a named exact bar, 0-8, user-edited;
@@ -52,8 +52,7 @@ Domain logic is pure and lives in `src/domain/`. Infrastructure sits at the edge
 - `src/app.css` — theme tokens (CSS vars) and responsive size tokens.
 
 Non-core: `mocks/`, `animations.html`, `bpm-change-animations.html`, `test.html`
-are design prototypes, not part of the app. `Counter.svelte` is unused template
-scaffolding.
+are design prototypes, not part of the app.
 
 ## Core mechanics (stable contracts)
 

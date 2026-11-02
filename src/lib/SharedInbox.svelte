@@ -22,7 +22,7 @@
     {#if payload.kind === 'song'}
       <div class="what">
         <b>{payload.song.title}</b>
-        <span>{payload.song.bpm} BPM · {meterLabel(payload.song.grid, payload.song.meterName)}</span>
+        <span>{payload.song.bpm} BPM · {meterLabel(payload.song.grid, payload.song.meterName, ctrl.state.presets)}</span>
       </div>
       <div class="lbl">Save to</div>
       <div class="chips">

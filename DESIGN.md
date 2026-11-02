@@ -146,7 +146,7 @@ Near-black stage with cool grey text steps and one hot amber signal; green and r
 
 ## Layout
 
-Single column, max 480px, centred, with 1px side borders on wider screens; bottom tab bar only (no swipe navigation, because swipes drive BPM). Screens pad 10px 12px, 14px vertical gap. Grids are used for beats (up to two rows of eight, 4px gaps) and tempo buttons (a column on each side of the readout, readout exactly centred). `DeckScreen` measures content and steps `--hit` down, then drops rows in order, so nothing scrolls. Spacing rhythm: 4 / 6 / 10 / 14px.
+Single column, max 480px, centred, with 1px side borders on wider screens; bottom tab bar only (no swipe navigation, because swipes drive BPM). Screens pad 10px 12px, 14px vertical gap. Grids are used for beats (up to two rows of eight, 4px gaps) and tempo buttons (a column on each side of the readout, readout exactly centred). `DeckScreen` measures content and steps `--hit` down, then shrinks the presets to thin rows, then tightens touch targets, so nothing scrolls; presets are never removed. Spacing rhythm: 4 / 6 / 10 / 14px.
 
 ## Elevation & Depth
 
@@ -183,6 +183,11 @@ Radius is 0 everywhere. Borders are 1px hairlines; dashed borders mean "ghost/qu
 - With no beat selected it shows beat 1 and edits every beat: - / + change every beat's click count (each keeps its own muted clicks), and a click tile sets that click in every beat.
 - Until the user has held a beat once (remembered across sessions), "Hold a beat to edit its clicks" sits above the tiles. Its line keeps its space while it can still appear, so it hides without shifting anything.
 
+### Preset chips and the preset editor
+- The Deck's preset chips are the user's own presets (0 to 8), always four to a row; with none there is no preset row. On short screens the rows thin to 0.62 × `--hit`.
+- A preset name is up to 8 characters and shrinks to fit its chip (never clipped): monospace, so the font size follows the name's length and the chip's width.
+- Settings lists the presets (name over a dim summary such as "7 beats · 2+2+3 · 1 click", ↑ ↓, Edit). Edit or New opens the editor inline under the row, never as a sheet: name field with a chip preview, the same bar row and click editor as the Deck, Copy the Deck's bar, Delete, then Accept (amber) or Cancel. Nothing is saved before Accept; a duplicate or empty name disables Accept and says why.
+
 ### Tempo readout (signature)
 - Bordered well with a huge tabular BPM number, small up/down arrow glyphs, scrub state turning the border amber. Dragging scrubs; tap types.
 
@@ -190,7 +195,7 @@ Radius is 0 everywhere. Borders are 1px hairlines; dashed borders mean "ghost/qu
 - Panel: Panel fill, 1px hairline, 12px padding, 10px gap, small dim uppercase heading. Field rows are a 1 : 1.2 label/control grid. Inputs sit on Stage Black with a strong border and 3px Amber Hi focus outline.
 
 ### Navigation
-- Bottom tab bar, text-labelled, amber for the current tab; no popovers, drawers or sheets. `<dialog>` is used only for naming, delete confirmation and import.
+- Bottom tab bar with four text-labelled tabs (Deck, Practice, Library, Settings), amber for the current tab; no popovers, drawers or sheets. `<dialog>` is used only for naming, delete confirmation and import.
 
 ## Do's and Don'ts
 

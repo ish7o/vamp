@@ -68,6 +68,14 @@ button:disabled { opacity: .35; cursor: default; }
 input, textarea { user-select: text; -webkit-user-select: text; }
 [hidden] { display: none !important; }
 
+/* Preset names (up to 8 characters) shrink to fit their chip instead of being cut off; set --len on
+   .name-fit to the name's length. Monospace glyphs are about 0.62em wide. */
+.name-chip { container-type: inline-size; overflow: hidden; }
+.name-fit {
+  display: block; white-space: nowrap; line-height: 1;
+  font-size: min(0.85rem, calc(100cqi / (var(--len) * 0.62 + 0.4)));
+}
+
 /* ---------- layout shell ---------- */
 .app {
   width: 100%;

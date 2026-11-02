@@ -1,7 +1,7 @@
 import { getContext, setContext } from 'svelte'
 import type { AppState, CountIn, Theme } from '../domain/state.ts'
-import type { AccentStyle, ClickMacro } from '../domain/beatGrid.ts'
 import type { MeterPreset } from '../domain/timeSignatures.ts'
+import type { BeatGrid } from '../domain/beatGrid.ts'
 import type { DurationConfig } from '../domain/duration.ts'
 import type { MutePattern } from '../domain/mutePattern.ts'
 import type { TempoRamp } from '../domain/tempoRamp.ts'
@@ -9,7 +9,7 @@ import type { Album, Library, Song, SongDestination } from '../domain/library.ts
 import type { SoundName } from '../domain/sounds.ts'
 import type { SharedPayload } from '../storage/share.ts'
 
-export type Tab = 'deck' | 'bar' | 'practice' | 'library' | 'settings'
+export type Tab = 'deck' | 'practice' | 'library' | 'settings'
 
 /** Dialogs are only for naming, delete confirmation and pasting/showing text. */
 export interface DialogSpec {
@@ -77,14 +77,7 @@ export interface View {
   cueNext: Song | null
   browsedAlbumId: string | null
   browsedSongs: Song[]
-  /** Selected beats, ascending, clamped to the bar; empty = no selection (selection mode is off). */
-  selection: number[]
-  /** The beat whose clicks the editor shows: the earliest selected one, or beat 1 without a selection. */
-  focus: number
   label: string
-  groups: number[]
-  groupsText: string
-  accentStyle: AccentStyle | 'custom'
   modified: boolean
   italian: string
   status: StatusLine
@@ -102,21 +95,15 @@ export interface Actions {
   half: () => void
   double: () => void
   tap: () => void
-  // bar
-  /** Selection mode (some beat selected): toggle the beat's selection. Otherwise: next sound for that beat. */
-  tapBeat: (index: number) => void
-  /** Add or remove a beat from the selection; selecting the first one enters selection mode. */
-  toggleSelect: (index: number) => void
-  addBeat: () => void
-  removeLastBeat: () => void
+  // bar (the beat editing itself lives on `Ctrl.deck`)
   applyPreset: (preset: MeterPreset) => void
-  stepClicks: (delta: number) => void
-  toggleClick: (index: number) => void
-  applyMacro: (macro: ClickMacro) => void
-  setAccentStyle: (style: AccentStyle) => void
-  setGroups: (groups: number[]) => void
-  copyClicksToAll: () => void
   setCountIn: (n: CountIn) => void
+  // presets (Settings)
+  /** Save a preset at `index`, or add it at the end when `index` is null. */
+  savePreset: (index: number | null, preset: MeterPreset) => void
+  deletePreset: (index: number) => void
+  movePreset: (index: number, delta: -1 | 1) => void
+  resetPresets: () => void
   // practice
   applyDraft: () => void
   revertDraft: () => void
@@ -159,12 +146,36 @@ export interface Actions {
   dismissBanner: () => void
 }
 
+/**
+ * A bar being edited with the bar row and click editor: the Deck's live bar, or a preset draft in Settings.
+ * Tap a beat: next sound, or in selection mode (some beat selected) toggle its selection. Hold: toggle
+ * selection. Click edits apply to the selected beats, or every beat without a selection.
+ */
+export interface BarModel {
+  grid: BeatGrid
+  /** Selected beats, ascending, clamped to the bar; empty = no selection (selection mode is off). */
+  selection: number[]
+  /** The beat whose clicks the editor shows: the earliest selected one, or beat 1 without a selection. */
+  focus: number
+  label: string
+  /** The beat and click sounding now, or null when this bar is not playing. */
+  playing: { beat: number; sub: number } | null
+  tapBeat: (index: number) => void
+  toggleSelect: (index: number) => void
+  addBeat: () => void
+  removeLastBeat: () => void
+  stepClicks: (delta: number) => void
+  toggleClick: (index: number) => void
+}
+
 export interface Ctrl {
   state: AppState
   ui: Ui
   draft: Draft
   view: View
   act: Actions
+  /** The Deck's live bar. */
+  deck: BarModel
 }
 
 const KEY = Symbol('cliknoet-ctrl')

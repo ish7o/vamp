@@ -1,6 +1,5 @@
 import type { BeatGrid } from './beatGrid.ts'
-import { createBeat, uniformClickCount } from './beatGrid.ts'
-import { MAX_BLOCKS } from './constants.ts'
+import { cloneGrid, createBeat, validateGrid } from './beatGrid.ts'
 
 /** Accent-delimited beat groups, e.g. 7/8 with accents on 1, 3, 5 -> [2, 2, 3]. */
 export function groupsOf(grid: BeatGrid): number[] {
@@ -10,20 +9,6 @@ export function groupsOf(grid: BeatGrid): number[] {
     else groups[groups.length - 1]++
   })
   return groups
-}
-
-export function formatGroups(groups: number[]): string {
-  return groups.join('+')
-}
-
-/** "2+2+3" (also "2 2 3" or "2,2,3") -> [2, 2, 3]; null when invalid or too long. */
-export function parseGroups(text: string): number[] | null {
-  const parts = text.trim().split(/[\s+,]+/).filter(Boolean)
-  if (parts.length === 0) return null
-  const groups = parts.map(p => (/^\d{1,2}$/.test(p) ? Number(p) : NaN))
-  if (groups.some(g => !Number.isInteger(g) || g < 1)) return null
-  const total = groups.reduce((a, b) => a + b, 0)
-  return total <= MAX_BLOCKS ? groups : null
 }
 
 /**
@@ -44,53 +29,54 @@ export function buildGrid(groups: number[], clicksFrom: BeatGrid = []): BeatGrid
   return grid
 }
 
+/** A saved bar the Deck can load in one tap. The user names and edits these in Settings. */
 export interface MeterPreset {
-  /** The label shown for the bar, such as "6/8". Only a label. */
+  /** The chip text and bar label, such as "6/8" or "Shuffle". Only a label. */
   name: string
-  /** Accent groups, counted in beats. */
-  groups: number[]
-  /** Clicks in every beat (compound meters count a dotted beat as 3 clicks). */
-  clicks: number
+  /** The exact bar: beats, accents and clicks. */
+  grid: BeatGrid
 }
 
-/** One tap sets beats, clicks per beat and accents. BPM always counts the beats. */
-export const METER_PRESETS: MeterPreset[] = [
-  { name: '4/4', groups: [4], clicks: 1 },
-  { name: '3/4', groups: [3], clicks: 1 },
-  { name: '2/4', groups: [2], clicks: 1 },
-  { name: '5/4', groups: [3, 2], clicks: 1 },
-  { name: '6/8', groups: [2], clicks: 3 },
-  { name: '7/8', groups: [2, 2, 3], clicks: 1 },
-  { name: '9/8', groups: [3], clicks: 3 },
-  { name: '12/8', groups: [4], clicks: 3 },
+export const MAX_PRESETS = 8
+export const PRESET_NAME_MAX = 8
+
+/** Beats (as accent groups) and clicks per beat; compound meters count a dotted beat as 3 clicks. */
+const DEFAULT_TABLE: [string, number[], number][] = [
+  ['4/4', [4], 1],
+  ['3/4', [3], 1],
+  ['2/4', [2], 1],
+  ['5/4', [3, 2], 1],
+  ['6/8', [2], 3],
+  ['7/8', [2, 2, 3], 1],
+  ['9/8', [3], 3],
+  ['12/8', [4], 3],
 ]
 
-export function presetGrid(preset: MeterPreset): BeatGrid {
-  const grid = buildGrid(preset.groups)
-  return grid.map(b => ({ ...b, clicks: new Array(preset.clicks).fill(true) }))
+export const DEFAULT_PRESETS: MeterPreset[] = DEFAULT_TABLE.map(([name, groups, clicks]) => ({
+  name,
+  grid: buildGrid(groups).map(b => ({ ...b, clicks: new Array<boolean>(clicks).fill(true) })),
+}))
+
+export function clonePresets(presets: MeterPreset[]): MeterPreset[] {
+  return presets.map(p => ({ name: p.name, grid: cloneGrid(p.grid) }))
 }
 
-function sameNumbers(a: number[], b: number[]): boolean {
-  return a.length === b.length && a.every((n, i) => n === b[i])
+function sameGrid(a: BeatGrid, b: BeatGrid): boolean {
+  return a.length === b.length && a.every((beat, i) => beat.state === b[i].state && beat.clicks.join() === b[i].clicks.join())
 }
 
-export function presetByName(name: string | null | undefined): MeterPreset | null {
-  return METER_PRESETS.find(p => p.name === name) ?? null
+export function presetByName(name: string | null | undefined, presets: MeterPreset[]): MeterPreset | null {
+  return presets.find(p => p.name === name) ?? null
 }
 
-function presetBeats(preset: MeterPreset): number {
-  return preset.groups.reduce((a, b) => a + b, 0)
-}
-
-/** True when the bar still has the preset's number of beats and clicks per beat (accents may differ). */
+/** True when the bar still has the preset's beats and each beat's click count (accents and muted clicks may differ). */
 function fitsPreset(grid: BeatGrid, preset: MeterPreset): boolean {
-  return grid.length === presetBeats(preset) && uniformClickCount(grid) === preset.clicks
+  return grid.length === preset.grid.length && grid.every((b, i) => b.clicks.length === preset.grid[i].clicks.length)
 }
 
-/** The preset whose beats, clicks and accents the bar matches exactly, if any. */
-export function matchPreset(grid: BeatGrid): MeterPreset | null {
-  const groups = groupsOf(grid)
-  return METER_PRESETS.find(p => fitsPreset(grid, p) && sameNumbers(p.groups, groups)) ?? null
+/** The preset the bar matches exactly (sounds and clicks), if any. */
+export function matchPreset(grid: BeatGrid, presets: MeterPreset[]): MeterPreset | null {
+  return presets.find(p => sameGrid(grid, p.grid)) ?? null
 }
 
 /**
@@ -98,10 +84,67 @@ export function matchPreset(grid: BeatGrid): MeterPreset | null {
  * while the bar still has that preset's beats and clicks, else an exact preset match,
  * else the beat count. Tempo is always beats per minute, whatever the label says.
  */
-export function meterLabel(grid: BeatGrid, name: string | null | undefined): string {
-  const last = presetByName(name)
+export function meterLabel(grid: BeatGrid, name: string | null | undefined, presets: MeterPreset[]): string {
+  const last = presetByName(name, presets)
   if (last && fitsPreset(grid, last)) return last.name
-  const match = matchPreset(grid)
+  const match = matchPreset(grid, presets)
   if (match) return match.name
   return `${grid.length} beat${grid.length === 1 ? '' : 's'}`
+}
+
+/** A short description of a bar, e.g. "7 beats · 2+2+3 · 1 click" (accent groups only when there are several). */
+export function barSummary(grid: BeatGrid): string {
+  const beats = `${grid.length} beat${grid.length === 1 ? '' : 's'}`
+  const groups = groupsOf(grid)
+  const counts = new Set(grid.map(b => b.clicks.length))
+  const n = grid[0]?.clicks.length ?? 1
+  const clicks = counts.size > 1 ? 'mixed clicks' : `${n} click${n === 1 ? '' : 's'}`
+  return [beats, groups.length > 1 ? groups.join('+') : null, clicks].filter(Boolean).join(' · ')
+}
+
+/** Trimmed and cut to the length a chip can show. */
+export function cleanPresetName(raw: string): string {
+  return raw.trim().slice(0, PRESET_NAME_MAX)
+}
+
+/** Why a name cannot be used (empty, or taken by another preset), or null when it is fine. */
+export function presetNameProblem(name: string, presets: MeterPreset[], editing: number | null): string | null {
+  const clean = cleanPresetName(name)
+  if (!clean) return 'Give the preset a name.'
+  if (presets.some((p, i) => i !== editing && p.name === clean)) return `A preset is already called ${clean}.`
+  return null
+}
+
+/** Replace the preset at `index`, or add one at the end when `index` is null (ignored once full). */
+export function upsertPreset(presets: MeterPreset[], index: number | null, preset: MeterPreset): MeterPreset[] {
+  const next = { name: cleanPresetName(preset.name), grid: cloneGrid(preset.grid) }
+  if (index === null) return presets.length >= MAX_PRESETS ? presets : [...presets, next]
+  return presets.map((p, i) => (i === index ? next : p))
+}
+
+export function removePreset(presets: MeterPreset[], index: number): MeterPreset[] {
+  return presets.filter((_, i) => i !== index)
+}
+
+export function movePreset(presets: MeterPreset[], index: number, delta: -1 | 1): MeterPreset[] {
+  const to = index + delta
+  if (index < 0 || index >= presets.length || to < 0 || to >= presets.length) return presets
+  const next = [...presets]
+  ;[next[index], next[to]] = [next[to], next[index]]
+  return next
+}
+
+/** At most 8 presets with unique, non-empty names and valid bars; anything unusable gives the defaults. */
+export function validatePresets(raw: unknown): MeterPreset[] {
+  if (!Array.isArray(raw)) return clonePresets(DEFAULT_PRESETS)
+  const out: MeterPreset[] = []
+  for (const item of raw.slice(0, MAX_PRESETS)) {
+    if (!item || typeof item !== 'object') return clonePresets(DEFAULT_PRESETS)
+    const o = item as Record<string, unknown>
+    const name = typeof o.name === 'string' ? cleanPresetName(o.name) : ''
+    const grid = validateGrid(o.grid)
+    if (!name || !grid || out.some(p => p.name === name)) return clonePresets(DEFAULT_PRESETS)
+    out.push({ name, grid })
+  }
+  return out
 }

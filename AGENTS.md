@@ -33,7 +33,8 @@ Domain logic is pure and lives in `src/domain/`. Infrastructure sits at the edge
   - `constants.ts` — `BeatState`, `NOTE_DIVISIONS` (legacy), beat/click limits (`MAX_BLOCKS` = 16, `MAX_CLICKS` = 13).
   - `beatGrid.ts` — `Beat` (`{ state, clicks: boolean[] }`) and immutable grid ops
     (immutability contract: return new arrays/objects).
-  - `timeSignatures.ts` — meter presets (beats, clicks per beat, accent groups),
+  - `timeSignatures.ts` — presets (`{ name, grid }`: a named exact bar, 0-8, user-edited;
+    `DEFAULT_PRESETS` are the eight built-in meters) and their list ops/validation,
     `meterLabel` (preset name while the pattern still matches, else "n beats").
   - `practice.ts` — ramp + mute + duration + auto-advance bundle saved with songs.
   - `library.ts` — `Song`, `Album`, `Library` (loose songs + albums), validation,
@@ -45,7 +46,7 @@ Domain logic is pure and lives in `src/domain/`. Infrastructure sits at the edge
 - `src/storage/persistence.ts` — localStorage load/validate/save + precedence.
 - `src/storage/url.ts` — encode/decode the live-config URL `?b=&g=&c=&k=`.
 - `src/storage/share.ts` — `?shared=true&data=` song/album share links.
-- `src/lib/` — screens (`DeckScreen`, `BarScreen`, `PracticeScreen`, `LibraryScreen`,
+- `src/lib/` — screens, one per bottom tab (`DeckScreen`, `PracticeScreen`, `LibraryScreen`,
   `SettingsScreen`) and parts (`TempoPanel`, `BarRow`, `ClickEditor`, `PresetChips`,
   `TransportRow`, `SharedInbox`, `Dialog`, `Toast`, `Banner`, `TabBar`, `PinnedTransport`).
 - `src/app.css` — theme tokens (CSS vars) and responsive size tokens.
@@ -106,7 +107,15 @@ deck; later deck edits do not write back to the song.
 No dropdowns, popovers, drawers or sheets for editing; `<dialog>` only in `Dialog.svelte`
 (naming, delete confirmation, text/import). No swipe navigation (it conflicts with the
 BPM drag); bottom tabs only. The Deck never scrolls: `DeckScreen` measures content and
-drops rows in order (presets, compact controls, scroll as last resort).
+gives way in order (presets shrink to thin rows of four, compact controls, scroll as last resort);
+presets are never removed. Preset chips are always four to a row, and names (up to 8 chars) shrink to
+fit their chip (`.name-chip` / `.name-fit` in `app.css`).
+Beats: tap cycles a beat's sound; hold (350 ms) toggles its selection and starts selection mode, in
+which taps toggle selection; with nothing selected the click editor edits every beat.
+`BarRow` and `ClickEditor` edit a `BarModel` (`ctrl.ts`): `ctrl.deck` (the live bar, default) or a
+preset draft from `createDraftBar` (`draftBar.svelte.ts`); both use the same pure grid/selection ops.
+Settings edits presets inline: Edit/New opens `PresetEditor` (name, the same bar row and click editor,
+Copy the Deck's bar, Delete) and nothing is saved until Accept.
 The Deck is three zones: pattern on top (bar row with a +/- column at the end that adds or removes the last beat; at most two rows of up to 8 beats; click dots grouped in balanced rows; click editor whose tiles are grouped the same way with the -/+ buttons at the far right),
 the BPM readout exactly in the middle, a column of tempo buttons on each side of it (-5 -1 half Tap | +5 +1 double Count-in), presets, song cue and Play below. Touch
 size (`--hit`) is set by `DeckScreen` from the screen size and steps down until the readout is
@@ -139,6 +148,8 @@ user taps **Apply** in the Practice tab, which stops the clock. BPM, grid
 - Library storage: `cliknoet_library` (`{ songs, albums }`). The app is in
   development: there is no migration for older stored shapes; invalid data falls
   back to defaults.
+- Presets live in the settings (`cliknoet_settings.presets`), so they ride the debounced save and
+  JSON backups; they are not in the URL. Invalid presets fall back to `DEFAULT_PRESETS`.
 - `resolveInitialSettings()` precedence: standalone PWA always uses saved
   settings; in a browser tab differing URL params override saved settings;
   otherwise saved settings; otherwise defaults.
@@ -166,8 +177,10 @@ See `TODO.md` for the authoritative, current list. Highlights:
 
 - Swing and per-click volume are not implemented (they change the clock's per-click
   timing/gain paths; needs a separate decision).
-- Very short screens: the Deck drops the preset chips (they remain
-  on the Bar tab); only an extreme 16x16 bar on a <640px screen scrolls the Deck.
+- Very short screens: the Deck shows the presets as thin rows; only an extreme
+  16x16 bar on a <640px screen scrolls the Deck.
+- No typed accent groups (`2+2+3`) or click-pattern macros since the Bar tab was removed;
+  meters come from presets (editable in Settings) plus tapping beats.
 
 ## Conventions
 

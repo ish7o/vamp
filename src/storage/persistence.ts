@@ -13,12 +13,15 @@ import { DURATION_DEFAULT, validateDuration } from '../domain/duration.ts'
 import type { Theme, CountIn } from '../domain/state.ts'
 import type { Library } from '../domain/library.ts'
 import { DEFAULT_LIBRARY, cloneAlbum, cloneSong, validateLibrary } from '../domain/library.ts'
+import type { MeterPreset } from '../domain/timeSignatures.ts'
+import { DEFAULT_PRESETS, clonePresets, validatePresets } from '../domain/timeSignatures.ts'
 import { decodeFromUrl } from './url.ts'
 
 export interface UserSettings {
   bpm: number
   grid: BeatGrid
   meterName: string | null
+  presets: MeterPreset[]
   sound: SoundName
   volume: number
   pan: 'left' | 'center' | 'right'
@@ -45,6 +48,7 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   bpm: BPM_DEFAULT,
   grid: createGrid(4),
   meterName: '4/4',
+  presets: DEFAULT_PRESETS,
   sound: 'woodblock',
   volume: 0.5,
   pan: 'center',
@@ -76,6 +80,7 @@ export function extractUserSettings(state: AppState): UserSettings {
     bpm: state.bpm,
     grid: cloneGrid(state.grid),
     meterName: state.meterName,
+    presets: clonePresets(state.presets),
     sound: state.sound,
     volume: state.volume,
     pan: state.pan,
@@ -113,6 +118,9 @@ export function validateSettings(raw: unknown): UserSettings {
   // Label only: the last preset tapped, shown while the bar still fits it
   const meterName = typeof obj.meterName === 'string' && obj.meterName ? obj.meterName.slice(0, 12) : null
 
+  // The Deck's preset chips (user-edited); anything unusable gives the defaults
+  const presets = validatePresets(obj.presets)
+
   // Sound
   const validSounds: string[] = SOUNDS.map(s => s.name)
   const sound: SoundName = typeof obj.sound === 'string' && validSounds.includes(obj.sound)
@@ -149,7 +157,7 @@ export function validateSettings(raw: unknown): UserSettings {
   const theme: Theme = obj.theme === 'light' || obj.theme === 'auto' ? obj.theme : 'dark'
 
   return {
-    bpm, grid, meterName, sound, volume, pan, wakeLock, activeAlbumId, activeSongId, ramp, mute, duration,
+    bpm, grid, meterName, presets, sound, volume, pan, wakeLock, activeAlbumId, activeSongId, ramp, mute, duration,
     autoAdvance: obj.autoAdvance === true,
     countIn,
     theme,

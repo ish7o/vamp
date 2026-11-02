@@ -14,7 +14,7 @@
   // above it and the controls (steps, presets, song, Play) below. The touch size grows with the
   // screen; when one zone is taller than half the free space, the size steps down until the number
   // is centred. If it still does not fit, it gives way in this order:
-  //   1) time signature presets (the Bar tab always has them)   2) tighter touch targets (38 px)
+  //   1) time signature presets shrink to one short row (they are never removed)   2) tighter touch targets (38 px)
   // Only if even that is not enough (a 16 x 16 bar on a very short phone) does it scroll,
   // because a clipped Play button is worse than a scrolling Deck.
   const MIN_HIT = 44
@@ -64,9 +64,9 @@
           if (!best || off < best.off - 0.5) best = { level, hit: size, off }
           if (off <= CENTRE_SLACK) break search
         }
-        // a nearly centred fit is good enough; otherwise try giving up a row to centre the number
+        // a nearly centred fit is good enough; otherwise try compacting the presets to centre the number
         if (best && best.off <= CENTRE_SLACK * 1.5) break
-        // a fit with presets shown beats a centred layout without them only if it is nearly centred
+        // once compacted, a fit at this level beats going smaller still
         if (best && best.level === level && level >= 1) break
       }
       if (best && (drop !== best.level || hit !== best.hit)) {
@@ -95,7 +95,8 @@
   $effect(() => {
     void ctrl.state.grid.length
     void ctrl.state.grid.map((b) => b.clicks.length).join()
-    void ctrl.view.focus
+    void ctrl.deck.focus
+    void ctrl.state.presets.length
     void ctrl.view.modified
     void ctrl.state.largeType
     void relayout()
@@ -109,7 +110,7 @@
   </div>
   <TempoPanel />
   <div class="zone bottom">
-    {#if drop < 1}<PresetChips />{/if}
+    <PresetChips compact={drop >= 1} />
     <ModifiedBar />
     <SongCueRow />
     <TransportRow />

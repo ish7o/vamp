@@ -81,7 +81,7 @@
         <button type="button" class="loadsong" onclick={() => load(song.id)}>
           <span class="ix">{String(i + 1).padStart(2, '0')}</span>
           <span class="t">{song.title}</span>
-          <span class="s">{song.bpm} · {meterLabel(song.grid, song.meterName)}</span>
+          <span class="s">{song.bpm} · {meterLabel(song.grid, song.meterName, ctrl.state.presets)}</span>
         </button>
         <button type="button" class="more" aria-expanded={open === song.id} aria-label="Actions for {song.title}" onclick={() => (open = open === song.id ? null : song.id)}>•••</button>
       </div>

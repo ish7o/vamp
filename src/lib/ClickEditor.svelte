@@ -1,12 +1,15 @@
 <script lang="ts">
   import { MAX_CLICKS, MIN_CLICKS } from '../domain/constants.ts'
-  import { useCtrl } from './ctrl.ts'
+  import { useCtrl, type BarModel } from './ctrl.ts'
   const ctrl = useCtrl()
+
+  /** The bar to edit (the Deck's unless a preset draft is passed) and whether to teach the hold. */
+  let { bar = ctrl.deck, hint = true }: { bar?: BarModel; hint?: boolean } = $props()
 
   // The earliest selected beat's clicks are shown; edits copy its whole pattern to every selected beat.
   // Without a selection beat 1 is shown and edits apply to every beat.
-  const selection = $derived(ctrl.view.selection)
-  const shown = $derived(ctrl.state.grid[ctrl.view.focus])
+  const selection = $derived(bar.selection)
+  const shown = $derived(bar.grid[bar.focus])
   const count = $derived(shown?.clicks.length ?? 1)
   const who = $derived(
     selection.length === 0 ? 'every beat' : selection.length === 1 ? `beat ${selection[0] + 1}` : `beats ${selection.map((i) => i + 1).join(', ')}`,
@@ -14,7 +17,8 @@
 
   // The hint line keeps its space while it can still appear in this visit, so showing or hiding it never
   // moves anything; it takes no space once the user learned the hold before the editor opened.
-  const hintRoom = !ctrl.ui.holdLearned
+  // svelte-ignore state_referenced_locally
+  const hintRoom = hint && !ctrl.ui.holdLearned
 
   // Click tiles are grouped into balanced rows (4 -> 2 + 2, 7 -> 4 + 3) instead of wrapping raggedly. The
   // - / + buttons sit at the far right: side by side when the tiles fit on one row, otherwise stacked
@@ -25,6 +29,8 @@
   let btnW = $state(44)
   const layout = $derived.by(() => {
     const n = count
+    // Before the first measurement assume one row, so a parent sliding this open sizes it close to final.
+    if (padW === 0) return { stacked: false, cols: Math.max(n, 1) }
     const perRowInline = Math.floor((padW - (2 * btnW + GAP) - GAP + GAP) / (TILE_MIN + GAP))
     if (n <= perRowInline) return { stacked: false, cols: Math.max(n, 1) }
     const perRow = Math.max(1, Math.floor((padW - btnW - GAP + GAP) / (TILE_MIN + GAP)))
@@ -47,14 +53,14 @@
             class:on
             aria-pressed={on}
             aria-label="Click {j + 1}, {on ? 'sounding' : 'silent'}"
-            onclick={() => ctrl.act.toggleClick(j)}
+            onclick={() => bar.toggleClick(j)}
           >{j + 1}</button>
         {/each}
       </div>
     {/if}
     <div class="ctl" class:stacked={layout.stacked} role="group" aria-label="Clicks in {who}">
-      <button type="button" bind:clientWidth={btnW} aria-label="Fewer clicks" disabled={count <= MIN_CLICKS} onclick={() => ctrl.act.stepClicks(-1)}>−</button>
-      <button type="button" aria-label="More clicks" disabled={count >= MAX_CLICKS} onclick={() => ctrl.act.stepClicks(1)}>+</button>
+      <button type="button" bind:clientWidth={btnW} aria-label="Fewer clicks" disabled={count <= MIN_CLICKS} onclick={() => bar.stepClicks(-1)}>−</button>
+      <button type="button" aria-label="More clicks" disabled={count >= MAX_CLICKS} onclick={() => bar.stepClicks(1)}>+</button>
     </div>
   </div>
 </section>

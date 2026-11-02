@@ -1,8 +1,43 @@
 <script lang="ts">
+  import { slide } from 'svelte/transition'
   import { SOUNDS } from '../domain/sounds.ts'
   import type { Theme } from '../domain/state.ts'
+  import { MAX_PRESETS, PRESET_NAME_MAX, barSummary, cleanPresetName, type MeterPreset } from '../domain/timeSignatures.ts'
+  import PresetEditor from './PresetEditor.svelte'
+  import { motionMs } from './motion.ts'
   import { useCtrl } from './ctrl.ts'
   const ctrl = useCtrl()
+
+  // Which preset is open in the editor: its index, 'new', or none. One at a time.
+  let editing = $state<number | 'new' | null>(null)
+  const full = $derived(ctrl.state.presets.length >= MAX_PRESETS)
+
+  // A new preset starts from the Deck's bar, named after its label when that name is free.
+  function newStart(): MeterPreset {
+    const label = cleanPresetName(ctrl.view.label)
+    const taken = ctrl.state.presets.some((p) => p.name === label)
+    return { name: taken || label.length > PRESET_NAME_MAX ? '' : label, grid: ctrl.state.grid }
+  }
+
+  // Once the editor has slid open, scroll its preset row and the editor to the middle of the screen; when
+  // they are taller than the screen, put the row's top just below the screen's top instead.
+  const REVEAL_MARGIN = 12
+  // Measured a frame after the slide ends: the click tiles may still reflow to the editor's width.
+  function reveal(e: Event) {
+    const editor = e.currentTarget as HTMLElement
+    requestAnimationFrame(() => requestAnimationFrame(() => centre(editor)))
+  }
+  function centre(editor: HTMLElement) {
+    const screen = editor.closest<HTMLElement>('.screen')
+    if (!screen || !editor.isConnected) return
+    const prev = editor.previousElementSibling
+    const from = prev?.classList.contains('prow') ? prev : editor
+    const view = screen.getBoundingClientRect()
+    const top = from.getBoundingClientRect().top
+    const height = editor.getBoundingClientRect().bottom - top
+    const offset = height + 2 * REVEAL_MARGIN <= view.height ? (view.height - height) / 2 : REVEAL_MARGIN
+    screen.scrollTo({ top: screen.scrollTop + top - view.top - offset, behavior: motionMs(1) ? 'smooth' : 'auto' })
+  }
 
   const PANS = [
     { id: 'left', label: 'Left only' },
@@ -17,6 +52,42 @@
 </script>
 
 <div class="screen">
+  <section class="panel">
+    <h2>Time signature presets</h2>
+    <p class="hint">The chips on the Deck. Each one loads its exact bar: beats, accents and clicks.</p>
+    {#if ctrl.state.presets.length === 0}
+      <p class="hint">No presets: the Deck shows no preset row.</p>
+    {/if}
+    <div class="presets" role="list" aria-label="Presets">
+      {#each ctrl.state.presets as preset, i (preset.name)}
+        <div class="prow" role="listitem">
+          <span class="info">
+            <span class="pname">{preset.name}</span>
+            <span class="sum">{barSummary(preset.grid)}</span>
+          </span>
+          <button type="button" class="cell" aria-label="Move {preset.name} up" disabled={i === 0 || editing !== null} onclick={() => ctrl.act.movePreset(i, -1)}>↑</button>
+          <button type="button" class="cell" aria-label="Move {preset.name} down" disabled={i === ctrl.state.presets.length - 1 || editing !== null} onclick={() => ctrl.act.movePreset(i, 1)}>↓</button>
+          <button type="button" class="cell edit" aria-expanded={editing === i} onclick={() => (editing = editing === i ? null : i)}>Edit</button>
+        </div>
+        {#if editing === i}
+          <div transition:slide={{ duration: motionMs(160) }} onintroend={reveal}>
+            <PresetEditor index={i} start={preset} onClose={() => (editing = null)} />
+          </div>
+        {/if}
+      {/each}
+    </div>
+    {#if editing === 'new'}
+      <div transition:slide={{ duration: motionMs(160) }} onintroend={reveal}>
+        <PresetEditor index={null} start={newStart()} onClose={() => (editing = null)} />
+      </div>
+    {/if}
+    <div class="two">
+      <button type="button" class="btn" disabled={full || editing !== null} onclick={() => (editing = 'new')}>+ New preset</button>
+      <button type="button" class="btn" disabled={editing !== null} onclick={ctrl.act.resetPresets}>Restore defaults</button>
+    </div>
+    {#if full}<p class="hint">Up to {MAX_PRESETS} presets. Delete one to add another.</p>{/if}
+  </section>
+
   <section class="panel">
     <h2>Click sound</h2>
     <div class="chips grid4">
@@ -80,4 +151,18 @@
   .lbl { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .chips.grid4 .btn { text-transform: capitalize; }
+  .presets { display: flex; flex-direction: column; gap: 4px; }
+  .prow {
+    display: grid; grid-template-columns: minmax(0, 1fr) var(--hit) var(--hit) auto;
+    gap: 4px; align-items: stretch;
+  }
+  .prow .info {
+    display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0;
+    padding: 4px 10px; border: 1px solid var(--line); background: var(--surface2);
+  }
+  .prow .pname { font-weight: 900; font-size: 0.95rem; line-height: 1; }
+  .prow .sum { font-size: 0.68rem; color: var(--dim); line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prow .cell { min-height: var(--hit); border: 1px solid var(--line-hi); background: var(--surface); font-weight: 900; }
+  .prow .cell.edit { padding: 0 12px; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  .prow .cell[aria-expanded="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
 </style>

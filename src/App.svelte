@@ -2,7 +2,6 @@
   import { onMount } from 'svelte'
   import Banner from './lib/Banner.svelte'
   import DeckScreen from './lib/DeckScreen.svelte'
-  import BarScreen from './lib/BarScreen.svelte'
   import PracticeScreen from './lib/PracticeScreen.svelte'
   import LibraryScreen from './lib/LibraryScreen.svelte'
   import SettingsScreen from './lib/SettingsScreen.svelte'
@@ -10,7 +9,7 @@
   import PinnedTransport from './lib/PinnedTransport.svelte'
   import TabBar from './lib/TabBar.svelte'
   import Toast from './lib/Toast.svelte'
-  import { provideCtrl, type Actions, type Ctrl, type Draft, type DialogSpec, type Ui } from './lib/ctrl.ts'
+  import { provideCtrl, type Actions, type BarModel, type Ctrl, type Draft, type DialogSpec, type Ui } from './lib/ctrl.ts'
   import { MetronomeClock } from './audio/clock.ts'
   import type { AppState } from './domain/state.ts'
   import { DEFAULT_STATE } from './domain/state.ts'
@@ -18,24 +17,32 @@
   import {
     appendBlock,
     removeLastBlock,
-    applyAccentStyle,
-    applyClickMacro,
+    clampSelection,
     cloneGrid,
-    copyBeatClicks,
     createGrid,
     cycleCell,
-    detectAccentStyle,
     scopeClicksDiffer,
-    setClickCount,
+    stepClickCount,
     toggleClick,
+    toggleInSelection,
   } from './domain/beatGrid.ts'
-  import { MAX_CLICKS, MIN_CLICKS } from './domain/constants.ts'
   import { clampBpm, italianMark } from './domain/bpm.ts'
   import { isRampBlocked } from './domain/tempoRamp.ts'
   import type { Practice } from './domain/practice.ts'
   import { clonePractice, validatePractice } from './domain/practice.ts'
   import type { MeterPreset } from './domain/timeSignatures.ts'
-  import { buildGrid, formatGroups, groupsOf, matchPreset, meterLabel, presetGrid } from './domain/timeSignatures.ts'
+  import {
+    DEFAULT_PRESETS,
+    cleanPresetName,
+    clonePresets,
+    matchPreset,
+    meterLabel,
+    movePreset,
+    presetByName,
+    presetNameProblem,
+    removePreset,
+    upsertPreset,
+  } from './domain/timeSignatures.ts'
   import type { Album, Library, Song } from './domain/library.ts'
   import {
     addAlbum,
@@ -108,7 +115,7 @@
 
   /* ---------------- derived ---------------- */
   // Empty = no selection: click edits apply to every beat. Beats the bar no longer has drop out.
-  const selection = $derived(ui.selectedBeats.filter((i) => i < appState.grid.length))
+  const selection = $derived(clampSelection(ui.selectedBeats, appState.grid.length))
   const activeRef = $derived(appState.activeSongId ? findSong(library, appState.activeSongId) : null)
   // The cue walks the loaded song's container; before any song is loaded, the browsed album.
   const cueAlbumId = $derived(activeRef ? activeRef.albumId : appState.activeAlbumId)
@@ -120,11 +127,6 @@
   // Nothing to step to when the only song is the one already loaded.
   const cuePrev = $derived(cueSongs.length > 1 || cueIndex < 0 ? adjacentSong(cueSongs, appState.activeSongId, -1) : null)
   const cueNext = $derived(cueSongs.length > 1 || cueIndex < 0 ? adjacentSong(cueSongs, appState.activeSongId, 1) : null)
-  const groups = $derived(
-    appState.accentGroups && appState.accentGroups.reduce((a, b) => a + b, 0) === appState.grid.length
-      ? appState.accentGroups
-      : groupsOf(appState.grid),
-  )
   const modified = $derived(
     activeRef
       ? isDeckModified({ bpm: appState.bpm, grid: appState.grid, practice: currentPractice() }, activeRef.song)
@@ -164,12 +166,7 @@
     get cueNext() { return cueNext },
     get browsedAlbumId() { return appState.activeAlbumId },
     get browsedSongs() { return songsIn(library, appState.activeAlbumId) },
-    get selection() { return selection },
-    get focus() { return selection[0] ?? 0 },
-    get label() { return meterLabel(appState.grid, appState.meterName) },
-    get groups() { return groups },
-    get groupsText() { return formatGroups(groups) },
-    get accentStyle() { return detectAccentStyle(appState.grid, groups) },
+    get label() { return meterLabel(appState.grid, appState.meterName, appState.presets) },
     get modified() { return modified },
     get italian() { return italianMark(appState.bpm) },
     get status() { return status },
@@ -370,11 +367,6 @@
     if (offerUndo) showToast(message, () => { updateGrid(before); appState.meterName = beforeName })
   }
 
-  function isCleanPreset(grid: Grid): boolean {
-    const m = matchPreset(grid)
-    return !!m && JSON.stringify(grid) === JSON.stringify(presetGrid(m))
-  }
-
   function resetSelection() {
     ui.selectedBeats = []
   }
@@ -386,23 +378,35 @@
       ui.holdLearned = true
       saveHoldLearned()
     }
-    const sel = selection
-    ui.selectedBeats = sel.includes(index) ? sel.filter((i) => i !== index) : [...sel, index].sort((a, b) => a - b)
+    ui.selectedBeats = toggleInSelection(selection, index)
   }
 
   function applyPreset(preset: MeterPreset) {
-    const custom = !isCleanPreset(appState.grid)
-    editBar(presetGrid(preset), `Set to ${preset.name}`, custom)
+    // Undo only when the bar being replaced is not itself one of the presets
+    const custom = !matchPreset(appState.grid, appState.presets)
+    editBar(cloneGrid(preset.grid), `Set to ${preset.name}`, custom)
     appState.meterName = preset.name
-    appState.accentGroups = [...preset.groups]
     resetSelection()
   }
 
-  function setGroups(next: number[]) {
-    editBar(buildGrid(next, appState.grid), `Accent groups ${formatGroups(next)}`, !isCleanPreset(appState.grid))
-    appState.accentGroups = [...next]
-    appState.meterName = null
-    resetSelection()
+  /* ---------------- presets (Settings) ---------------- */
+  function setPresets(next: MeterPreset[], message?: string) {
+    const before = clonePresets(appState.presets)
+    const beforeName = appState.meterName
+    appState.presets = next
+    if (appState.meterName && !presetByName(appState.meterName, next)) appState.meterName = null
+    if (message) showToast(message, () => { appState.presets = before; appState.meterName = beforeName })
+  }
+
+  function savePreset(index: number | null, preset: MeterPreset) {
+    if (presetNameProblem(preset.name, appState.presets, index)) return
+    const old = index === null ? null : appState.presets[index]
+    const next = upsertPreset(appState.presets, index, preset)
+    // A renamed preset keeps labelling the bar it was labelling
+    const name = cleanPresetName(preset.name)
+    if (old && appState.meterName === old.name) appState.meterName = name
+    setPresets(next)
+    showToast(old ? `Preset ${name} saved` : `Preset ${name} added`)
   }
 
   function beatsWord(sel: number[]): string {
@@ -444,7 +448,6 @@
     setBpm(song.bpm)
     appState.grid = cloneGrid(song.grid)
     appState.meterName = song.meterName ?? null
-    appState.accentGroups = null
     if (song.practice) applyPractice(song.practice)
     resetSelection()
     syncClock()
@@ -502,12 +505,12 @@
         appState.bpm = valid.bpm
         appState.grid = valid.grid
         appState.meterName = valid.meterName
+        appState.presets = clonePresets(valid.presets)
         appState.sound = valid.sound
         appState.volume = valid.volume
         appState.pan = valid.pan
         appState.activeAlbumId = valid.activeAlbumId
         appState.activeSongId = valid.activeSongId
-        appState.accentGroups = null
         normalizeSelection()
         resetSelection()
         syncClock()
@@ -537,37 +540,25 @@
     double: () => setBpm(appState.bpm * 2),
     tap: tapTempo,
 
-    tapBeat: (index) => {
-      if (selection.length > 0) toggleSelect(index)
-      else updateGrid(cycleCell(appState.grid, index))
-    },
-    toggleSelect,
-    addBeat: () => { updateGrid(appendBlock(appState.grid)) },
-    removeLastBeat: () => {
-      updateGrid(removeLastBlock(appState.grid))
-      ui.selectedBeats = ui.selectedBeats.filter((i) => i < appState.grid.length)
-    },
     applyPreset,
-    // With a selection, click edits take the earliest selected beat's pattern and copy it, whole, to
-    // every selected beat; without one they edit every beat.
-    stepClicks: (delta) => {
-      const base = appState.grid[selection[0] ?? 0]?.clicks.length ?? 1
-      const next = Math.max(MIN_CLICKS, Math.min(MAX_CLICKS, base + delta))
-      editBar(setClickCount(appState.grid, selection, next), `Clicks of ${beatsWord(selection)} changed`, scopeClicksDiffer(appState.grid, selection))
-      ui.currentSub = 0
-    },
-    toggleClick: (index) => {
-      editBar(toggleClick(appState.grid, selection, index), `Clicks of ${beatsWord(selection)} changed`, scopeClicksDiffer(appState.grid, selection))
-    },
-    applyMacro: (macro) => { editBar(applyClickMacro(appState.grid, selection, macro), 'Click pattern changed', selection.length !== 1) },
-    setAccentStyle: (style) => { editBar(applyAccentStyle(appState.grid, style, groups), 'Accents changed', true) },
-    setGroups,
-    copyClicksToAll: () => {
-      const from = selection[0]
-      if (from === undefined) return
-      editBar(copyBeatClicks(appState.grid, from), `Beat ${from + 1}'s clicks copied to every beat`, true)
-    },
     setCountIn: (n) => { appState.countIn = n; clock.setCountIn(n) },
+
+    savePreset,
+    deletePreset: (index) => {
+      const p = appState.presets[index]
+      if (p) setPresets(removePreset(appState.presets, index), `Preset ${p.name} deleted`)
+    },
+    movePreset: (index, delta) => { setPresets(movePreset(appState.presets, index, delta)) },
+    resetPresets: () => {
+      openDialog({
+        kind: 'confirm',
+        title: 'Restore default presets?',
+        label: 'Your presets are replaced by 4/4, 3/4, 2/4, 5/4, 6/8, 7/8, 9/8 and 12/8.',
+        confirmLabel: 'Restore',
+        danger: true,
+        onSubmit: () => setPresets(clonePresets(DEFAULT_PRESETS), 'Default presets restored'),
+      })
+    },
 
     applyDraft: () => {
       if (isRampBlocked(draft.ramp)) return
@@ -680,7 +671,6 @@
       setBpm(song.bpm)
       appState.grid = cloneGrid(song.grid)
       appState.meterName = song.meterName ?? null
-      appState.accentGroups = null
       if (song.practice) applyPractice(song.practice)
       resetSelection()
       syncClock()
@@ -715,7 +705,35 @@
     dismissBanner: () => { ui.banner = null },
   }
 
-  const ctrl: Ctrl = { state: appState, ui, draft, view, act }
+  // The Deck's live bar: edits go through the clock, offer Undo when they overwrite beats, and count as
+  // changes to the loaded song. With a selection, click edits copy the earliest selected beat's whole
+  // pattern to every selected beat; without one they edit every beat.
+  const deck: BarModel = {
+    get grid() { return appState.grid },
+    get selection() { return selection },
+    get focus() { return selection[0] ?? 0 },
+    get label() { return view.label },
+    get playing() { return appState.running ? { beat: ui.currentBeat, sub: ui.currentSub } : null },
+    tapBeat: (index) => {
+      if (selection.length > 0) toggleSelect(index)
+      else updateGrid(cycleCell(appState.grid, index))
+    },
+    toggleSelect,
+    addBeat: () => { updateGrid(appendBlock(appState.grid)) },
+    removeLastBeat: () => {
+      updateGrid(removeLastBlock(appState.grid))
+      ui.selectedBeats = clampSelection(ui.selectedBeats, appState.grid.length)
+    },
+    stepClicks: (delta) => {
+      editBar(stepClickCount(appState.grid, selection, delta), `Clicks of ${beatsWord(selection)} changed`, scopeClicksDiffer(appState.grid, selection))
+      ui.currentSub = 0
+    },
+    toggleClick: (index) => {
+      editBar(toggleClick(appState.grid, selection, index), `Clicks of ${beatsWord(selection)} changed`, scopeClicksDiffer(appState.grid, selection))
+    },
+  }
+
+  const ctrl: Ctrl = { state: appState, ui, draft, view, act, deck }
   provideCtrl(ctrl)
 
   /* ---------------- lifecycle ---------------- */
@@ -742,7 +760,7 @@
     appState.bpm = initial.bpm
     appState.grid = initial.grid.length > 0 ? initial.grid : createGrid(4)
     appState.meterName = initial.meterName
-    appState.accentGroups = null
+    appState.presets = clonePresets(initial.presets)
     appState.sound = initial.sound
     appState.volume = initial.volume
     appState.pan = initial.pan
@@ -826,8 +844,6 @@
   <main class="screens">
     {#if ui.tab === 'deck'}
       <DeckScreen />
-    {:else if ui.tab === 'bar'}
-      <BarScreen />
     {:else if ui.tab === 'practice'}
       <PracticeScreen />
     {:else if ui.tab === 'library'}

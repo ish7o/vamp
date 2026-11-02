@@ -8,6 +8,8 @@ import { MUTE_DEFAULT } from './mutePattern.ts'
 import type { SoundName } from './sounds.ts'
 import type { DurationConfig } from './duration.ts'
 import { DURATION_DEFAULT } from './duration.ts'
+import type { MeterPreset } from './timeSignatures.ts'
+import { DEFAULT_PRESETS, clonePresets } from './timeSignatures.ts'
 
 export type { DurationConfig } from './duration.ts'
 
@@ -21,8 +23,8 @@ export interface AppState {
   grid: BeatGrid
   /** Preset last tapped; only used to label the bar ("6/8"). Never a control. */
   meterName: string | null
-  /** The accent grouping the user chose (a preset's or typed `2+2+3`); null = read it off the accents. */
-  accentGroups: number[] | null
+  /** The Deck's preset chips, 0 to 8, edited in Settings. */
+  presets: MeterPreset[]
   sound: SoundName
   volume: number
   pan: 'left' | 'center' | 'right'
@@ -53,7 +55,7 @@ export const DEFAULT_STATE: AppState = {
   bpm: 120,
   grid: createGrid(4),
   meterName: '4/4',
-  accentGroups: [4],
+  presets: clonePresets(DEFAULT_PRESETS),
   sound: 'woodblock',
   volume: 0.5,
   pan: 'center',

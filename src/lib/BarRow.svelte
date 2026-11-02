@@ -1,20 +1,22 @@
 <script lang="ts">
   import { MAX_BLOCKS, MIN_BLOCKS } from '../domain/constants.ts'
-  import { useCtrl } from './ctrl.ts'
+  import { useCtrl, type BarModel } from './ctrl.ts'
   const ctrl = useCtrl()
+
+  /** The bar to edit: the Deck's live bar unless a preset draft is passed in. */
+  let { bar = ctrl.deck }: { bar?: BarModel } = $props()
 
   const WORD: Record<string, string> = { accent: 'Acc', normal: 'Norm', ghost: 'Quiet', silent: 'Off' }
   const FULL: Record<string, string> = { accent: 'Accent', normal: 'Normal', ghost: 'Quiet', silent: 'Off' }
 
-  const live = $derived(ctrl.state.running)
-  const full = $derived(ctrl.state.grid.length >= MAX_BLOCKS)
-  const single = $derived(ctrl.state.grid.length <= MIN_BLOCKS)
+  const full = $derived(bar.grid.length >= MAX_BLOCKS)
+  const single = $derived(bar.grid.length <= MIN_BLOCKS)
 
   // At most two rows of beats, eight to a row; nine or more split evenly (9 -> 5 + 4).
   const PER_ROW = 8
   const DOT = 8
   const DOT_GAP = 2
-  const beats = $derived(ctrl.state.grid.length)
+  const beats = $derived(bar.grid.length)
   const cols = $derived(beats <= PER_ROW ? beats : Math.ceil(beats / 2))
   const beatRows = $derived(beats <= PER_ROW ? 1 : 2)
   let cellsW = $state(0)
@@ -49,7 +51,7 @@
       if (!press) return
       press.held = true
       holding = -1
-      ctrl.act.toggleSelect(i)
+      bar.toggleSelect(i)
     }, HOLD_MS)
     press = { i, id: e.pointerId, x: e.clientX, y: e.clientY, timer, held: false }
     holding = i
@@ -63,14 +65,14 @@
     if (!press || e.pointerId !== press.id) return
     const p = press
     cancelPress()
-    if (!p.held && p.i === i) ctrl.act.tapBeat(i)
+    if (!p.held && p.i === i) bar.tapBeat(i)
   }
 
   // Keyboard and assistive tech: activating the button is a tap; Shift+Enter or Shift+Space is a hold.
   function key(e: KeyboardEvent, i: number) {
     if (e.shiftKey && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault()
-      ctrl.act.toggleSelect(i)
+      bar.toggleSelect(i)
     }
   }
 
@@ -99,12 +101,12 @@
   }
 </script>
 
-<div class="bar" role="group" aria-label="The bar: {ctrl.view.label}">
+<div class="bar" role="group" aria-label="The bar: {bar.label}">
   <div class="cells" class:two={beatRows === 2} style="--cols: {cols}" bind:clientWidth={cellsW} bind:clientHeight={cellsH}>
-    {#each ctrl.state.grid as beat, i (i)}
-      {@const isNow = live && ctrl.ui.currentBeat === i}
+    {#each bar.grid as beat, i (i)}
+      {@const isNow = bar.playing?.beat === i}
       {@const g = group(beat.clicks.length)}
-      {@const isSel = ctrl.view.selection.includes(i)}
+      {@const isSel = bar.selection.includes(i)}
       <button
         type="button"
         class="cell s-{beat.state}"
@@ -119,7 +121,7 @@
         onpointerleave={cancelPress}
         oncontextmenu={(e) => e.preventDefault()}
         onkeydown={(e) => key(e, i)}
-        onclick={(e) => { if (e.detail === 0) ctrl.act.tapBeat(i) }}
+        onclick={(e) => { if (e.detail === 0) bar.tapBeat(i) }}
       >
         {#if holding === i}<span class="hold" aria-hidden="true"></span>{/if}
         <span class="n">{i + 1}</span>
@@ -127,7 +129,7 @@
           {#each split(beat.clicks.length, g.r) as row, k (k)}
             <span class="drow">
               {#each row as j (j)}
-                <i class:off={!beat.clicks[j]} class:tick={isNow && ctrl.ui.currentSub === j && beat.clicks[j]}></i>
+                <i class:off={!beat.clicks[j]} class:tick={isNow && bar.playing?.sub === j && beat.clicks[j]}></i>
               {/each}
             </span>
           {/each}
@@ -137,8 +139,8 @@
     {/each}
   </div>
   <div class="side">
-    <button type="button" aria-label="Add a beat at the end" disabled={full} onclick={ctrl.act.addBeat}>+</button>
-    <button type="button" aria-label="Remove the last beat" disabled={single} onclick={ctrl.act.removeLastBeat}>−</button>
+    <button type="button" aria-label="Add a beat at the end" disabled={full} onclick={() => bar.addBeat()}>+</button>
+    <button type="button" aria-label="Remove the last beat" disabled={single} onclick={() => bar.removeLastBeat()}>−</button>
   </div>
 </div>
 

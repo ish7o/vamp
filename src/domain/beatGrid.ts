@@ -12,11 +12,6 @@ export interface Beat {
 
 export type BeatGrid = Beat[]
 
-/** What tapping a beat in the grid does: cycle its sound, or select it for click editing. */
-export type GridMode = 'state' | 'clicks'
-
-export type ClickMacro = 'all' | 'dotted' | 'shuffle' | 'upbeat'
-
 /**
  * The selected beats an edit applies to, ascending; the first one is the beat whose clicks are shown.
  * Empty = no selection = every beat.
@@ -55,6 +50,16 @@ export function removeLastBlock(grid: BeatGrid): BeatGrid {
   return grid.slice(0, -1)
 }
 
+/** Selected beats the bar still has (a shorter bar drops the rest). */
+export function clampSelection(selection: BeatScope, length: number): number[] {
+  return selection.filter(i => i < length)
+}
+
+/** Add or remove a beat from the selection, kept ascending; an empty selection ends selection mode. */
+export function toggleInSelection(selection: BeatScope, index: number): number[] {
+  return selection.includes(index) ? selection.filter(i => i !== index) : [...selection, index].sort((a, b) => a - b)
+}
+
 function mapScope(grid: BeatGrid, scope: BeatScope, fn: (b: Beat) => Beat): BeatGrid {
   return grid.map((b, i) => (scope.length === 0 || scope.includes(i) ? fn(b) : b))
 }
@@ -75,6 +80,12 @@ export function setClickCount(grid: BeatGrid, scope: BeatScope, count: number): 
   const ref = grid[scope[0]]
   if (!ref) return grid
   return withClicks(grid, scope, resize(ref.clicks))
+}
+
+/** One click more or fewer than the shown beat (the first selected, or beat 1), applied as `setClickCount` does. */
+export function stepClickCount(grid: BeatGrid, scope: BeatScope, delta: number): BeatGrid {
+  const base = grid[scope[0] ?? 0]?.clicks.length ?? 1
+  return setClickCount(grid, scope, base + delta)
 }
 
 /**
@@ -98,25 +109,6 @@ export function scopeClicksDiffer(grid: BeatGrid, scope: BeatScope): boolean {
   return idx.some(i => grid[i] && grid[i].clicks.join() !== first)
 }
 
-export function applyClickMacro(grid: BeatGrid, scope: BeatScope, macro: ClickMacro): BeatGrid {
-  return mapScope(grid, scope, b => ({ ...b, clicks: macroPattern(b.clicks.length, macro) }))
-}
-
-export function macroPattern(n: number, macro: ClickMacro): boolean[] {
-  const all = new Array<boolean>(n).fill(true)
-  switch (macro) {
-    case 'all':
-      return all
-    case 'dotted':
-      return n >= 4 ? all.map((_, i) => i % 4 === 0 || i % 4 === 3) : all.map((_, i) => i === 0)
-    case 'shuffle':
-      if (n === 3 || n === 6) return all.map((_, i) => i % 3 !== 1)
-      return n >= 4 ? all.map((_, i) => i % 4 === 0 || i % 4 === 2) : all.map((_, i) => i === 0)
-    case 'upbeat':
-      return all.map((_, i) => i !== 0)
-  }
-}
-
 /** Null when `raw` is not a usable grid. */
 export function validateGrid(raw: unknown): BeatGrid | null {
   if (!Array.isArray(raw) || raw.length < MIN_BLOCKS) return null
@@ -131,52 +123,6 @@ export function validateGrid(raw: unknown): BeatGrid | null {
     grid.push({ state: o.state as BeatState, clicks })
   }
   return grid
-}
-
-/** Gives every beat the click pattern of beat `from`. */
-export function copyBeatClicks(grid: BeatGrid, from: number): BeatGrid {
-  const src = grid[from]
-  if (!src) return grid
-  return grid.map(b => ({ ...b, clicks: [...src.clicks] }))
-}
-
-/** The click count every beat shares, or null when beats differ ("Mixed"). */
-export function uniformClickCount(grid: BeatGrid): number | null {
-  if (grid.length === 0) return null
-  const n = grid[0].clicks.length
-  return grid.every(b => b.clicks.length === n) ? n : null
-}
-
-export type AccentStyle = 'groups' | 'first' | 'every' | 'none'
-
-/** Start index of every accent group, e.g. [2, 2, 3] -> [0, 2, 4]. */
-function groupStarts(groups: number[]): Set<number> {
-  const starts = new Set<number>()
-  let at = 0
-  for (const size of groups) { starts.add(at); at += size }
-  return starts
-}
-
-function accentFor(style: AccentStyle, i: number, starts: Set<number>): BeatState {
-  if (style === 'every') return 'accent'
-  if (style === 'none') return 'normal'
-  if (style === 'first') return i === 0 ? 'accent' : 'normal'
-  return starts.has(i) ? 'accent' : 'normal'
-}
-
-/** Rewrites every beat's sound to an accent style; clicks are untouched. */
-export function applyAccentStyle(grid: BeatGrid, style: AccentStyle, groups: number[]): BeatGrid {
-  const starts = groupStarts(groups)
-  return grid.map((b, i) => ({ ...b, state: accentFor(style, i, starts) }))
-}
-
-/** Which accent style the bar currently follows, or 'custom' when none fits. */
-export function detectAccentStyle(grid: BeatGrid, groups: number[]): AccentStyle | 'custom' {
-  const starts = groupStarts(groups)
-  const matches = (style: AccentStyle) => grid.every((b, i) => b.state === accentFor(style, i, starts))
-  // "beat 1 only" and "group starts" coincide for a single group; report the simpler one
-  for (const style of ['none', 'every', 'first', 'groups'] as AccentStyle[]) if (matches(style)) return style
-  return 'custom'
 }
 
 function clamp(n: number, lo: number, hi: number): number {

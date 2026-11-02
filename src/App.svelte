@@ -23,12 +23,11 @@
     cloneGrid,
     copyBeatClicks,
     createGrid,
+    cycleCell,
     detectAccentStyle,
-    setBeatState,
+    scopeClicksDiffer,
     setClickCount,
     toggleClick,
-    uniformBeatState,
-    uniformClickCount,
   } from './domain/beatGrid.ts'
   import { MAX_CLICKS, MIN_CLICKS } from './domain/constants.ts'
   import { clampBpm, italianMark } from './domain/bpm.ts'
@@ -61,9 +60,11 @@
   import { decodeShareParams, encodeShareLink, type SharedPayload } from './storage/share.ts'
   import {
     extractUserSettings,
+    loadHoldLearned,
     loadLibrary,
     resolveInitialSettings,
     saveLastQuery,
+    saveHoldLearned,
     saveLibrary,
     saveSettings,
     validateSettings,
@@ -77,7 +78,8 @@
 
   const ui: Ui = $state({
     tab: 'deck',
-    selectedBeat: null,
+    selectedBeats: [],
+    holdLearned: loadHoldLearned(),
     libraryAlbum: false,
     currentBeat: -1,
     currentSub: -1,
@@ -105,7 +107,8 @@
   let wakeLockSentinel: WakeLockSentinel | null = null
 
   /* ---------------- derived ---------------- */
-  const scope = $derived(ui.selectedBeat !== null && ui.selectedBeat < appState.grid.length ? ui.selectedBeat : null)
+  // Empty = no selection: click edits apply to every beat. Beats the bar no longer has drop out.
+  const selection = $derived(ui.selectedBeats.filter((i) => i < appState.grid.length))
   const activeRef = $derived(appState.activeSongId ? findSong(library, appState.activeSongId) : null)
   // The cue walks the loaded song's container; before any song is loaded, the browsed album.
   const cueAlbumId = $derived(activeRef ? activeRef.albumId : appState.activeAlbumId)
@@ -161,10 +164,9 @@
     get cueNext() { return cueNext },
     get browsedAlbumId() { return appState.activeAlbumId },
     get browsedSongs() { return songsIn(library, appState.activeAlbumId) },
-    get scope() { return scope },
+    get selection() { return selection },
+    get focus() { return selection[0] ?? 0 },
     get label() { return meterLabel(appState.grid, appState.meterName) },
-    get uniformClicks() { return uniformClickCount(appState.grid) },
-    get uniformState() { return uniformBeatState(appState.grid) },
     get groups() { return groups },
     get groupsText() { return formatGroups(groups) },
     get accentStyle() { return detectAccentStyle(appState.grid, groups) },
@@ -373,8 +375,19 @@
     return !!m && JSON.stringify(grid) === JSON.stringify(presetGrid(m))
   }
 
-  function selectBeat(index: number | null) {
-    ui.selectedBeat = index === null || ui.selectedBeat === index ? null : index
+  function resetSelection() {
+    ui.selectedBeats = []
+  }
+
+  // Selection mode is simply "some beat is selected": deselecting the last one leaves it.
+  function toggleSelect(index: number) {
+    if (index < 0 || index >= appState.grid.length) return
+    if (!ui.holdLearned) {
+      ui.holdLearned = true
+      saveHoldLearned()
+    }
+    const sel = selection
+    ui.selectedBeats = sel.includes(index) ? sel.filter((i) => i !== index) : [...sel, index].sort((a, b) => a - b)
   }
 
   function applyPreset(preset: MeterPreset) {
@@ -382,18 +395,19 @@
     editBar(presetGrid(preset), `Set to ${preset.name}`, custom)
     appState.meterName = preset.name
     appState.accentGroups = [...preset.groups]
-    ui.selectedBeat = null
+    resetSelection()
   }
 
   function setGroups(next: number[]) {
     editBar(buildGrid(next, appState.grid), `Accent groups ${formatGroups(next)}`, !isCleanPreset(appState.grid))
     appState.accentGroups = [...next]
     appState.meterName = null
-    ui.selectedBeat = null
+    resetSelection()
   }
 
-  function stateWord(state: string): string {
-    return state === 'accent' ? 'Accent' : state === 'ghost' ? 'Quiet' : state === 'silent' ? 'Off' : 'Normal'
+  function beatsWord(sel: number[]): string {
+    if (sel.length === 0) return 'every beat'
+    return sel.length === 1 ? `beat ${sel[0] + 1}` : `beats ${sel.map((i) => i + 1).join(', ')}`
   }
 
   /* ---------------- library ---------------- */
@@ -432,7 +446,7 @@
     appState.meterName = song.meterName ?? null
     appState.accentGroups = null
     if (song.practice) applyPractice(song.practice)
-    ui.selectedBeat = null
+    resetSelection()
     syncClock()
   }
 
@@ -495,6 +509,7 @@
         appState.activeSongId = valid.activeSongId
         appState.accentGroups = null
         normalizeSelection()
+        resetSelection()
         syncClock()
       }
       showToast('Backup imported')
@@ -522,31 +537,35 @@
     double: () => setBpm(appState.bpm * 2),
     tap: tapTempo,
 
-    selectBeat,
+    tapBeat: (index) => {
+      if (selection.length > 0) toggleSelect(index)
+      else updateGrid(cycleCell(appState.grid, index))
+    },
+    toggleSelect,
     addBeat: () => { updateGrid(appendBlock(appState.grid)) },
     removeLastBeat: () => {
       updateGrid(removeLastBlock(appState.grid))
-      if (ui.selectedBeat !== null && ui.selectedBeat >= appState.grid.length) ui.selectedBeat = null
+      ui.selectedBeats = ui.selectedBeats.filter((i) => i < appState.grid.length)
     },
     applyPreset,
-    setBeatState: (state) => {
-      const mixed = scope === null && uniformBeatState(appState.grid) === null
-      editBar(setBeatState(appState.grid, scope, state), `Every beat set to ${stateWord(state)}`, mixed)
-    },
+    // With a selection, click edits take the earliest selected beat's pattern and copy it, whole, to
+    // every selected beat; without one they edit every beat.
     stepClicks: (delta) => {
-      const base = (scope === null ? appState.grid[0] : appState.grid[scope])?.clicks.length ?? 1
+      const base = appState.grid[selection[0] ?? 0]?.clicks.length ?? 1
       const next = Math.max(MIN_CLICKS, Math.min(MAX_CLICKS, base + delta))
-      const mixed = scope === null && uniformClickCount(appState.grid) === null
-      editBar(setClickCount(appState.grid, scope, next), `Every beat now has ${next} click${next === 1 ? '' : 's'}`, mixed)
+      editBar(setClickCount(appState.grid, selection, next), `Clicks of ${beatsWord(selection)} changed`, scopeClicksDiffer(appState.grid, selection))
       ui.currentSub = 0
     },
-    toggleClick: (index) => { updateGrid(toggleClick(appState.grid, scope, index)) },
-    applyMacro: (macro) => { editBar(applyClickMacro(appState.grid, scope, macro), 'Click pattern changed', scope === null) },
+    toggleClick: (index) => {
+      editBar(toggleClick(appState.grid, selection, index), `Clicks of ${beatsWord(selection)} changed`, scopeClicksDiffer(appState.grid, selection))
+    },
+    applyMacro: (macro) => { editBar(applyClickMacro(appState.grid, selection, macro), 'Click pattern changed', selection.length !== 1) },
     setAccentStyle: (style) => { editBar(applyAccentStyle(appState.grid, style, groups), 'Accents changed', true) },
     setGroups,
     copyClicksToAll: () => {
-      if (scope === null) return
-      editBar(copyBeatClicks(appState.grid, scope), `Beat ${scope + 1}'s clicks copied to every beat`, true)
+      const from = selection[0]
+      if (from === undefined) return
+      editBar(copyBeatClicks(appState.grid, from), `Beat ${from + 1}'s clicks copied to every beat`, true)
     },
     setCountIn: (n) => { appState.countIn = n; clock.setCountIn(n) },
 
@@ -663,7 +682,7 @@
       appState.meterName = song.meterName ?? null
       appState.accentGroups = null
       if (song.practice) applyPractice(song.practice)
-      ui.selectedBeat = null
+      resetSelection()
       syncClock()
       ui.shared = null
       ui.tab = 'deck'

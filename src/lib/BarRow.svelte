@@ -28,6 +28,52 @@
     return { w: Math.max(w, 1), h: Math.max(h, 1) }
   })
 
+  // Hold a beat: toggle its selection the moment the hold completes (the lift then does nothing); the
+  // first selected beat starts selection mode. Tap: in selection mode toggle the selection, otherwise the
+  // next sound for that beat. Moving or a cancelled press does neither.
+  const HOLD_MS = 350
+  const SLOP = 10
+  let press: { i: number; id: number; x: number; y: number; timer: ReturnType<typeof setTimeout>; held: boolean } | null = null
+  let holding = $state(-1)
+
+  function cancelPress() {
+    if (press) clearTimeout(press.timer)
+    press = null
+    holding = -1
+  }
+
+  function down(e: PointerEvent, i: number) {
+    if (e.button !== 0) return
+    cancelPress()
+    const timer = setTimeout(() => {
+      if (!press) return
+      press.held = true
+      holding = -1
+      ctrl.act.toggleSelect(i)
+    }, HOLD_MS)
+    press = { i, id: e.pointerId, x: e.clientX, y: e.clientY, timer, held: false }
+    holding = i
+  }
+
+  function move(e: PointerEvent) {
+    if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.x, e.clientY - press.y) > SLOP) cancelPress()
+  }
+
+  function up(e: PointerEvent, i: number) {
+    if (!press || e.pointerId !== press.id) return
+    const p = press
+    cancelPress()
+    if (!p.held && p.i === i) ctrl.act.tapBeat(i)
+  }
+
+  // Keyboard and assistive tech: activating the button is a tap; Shift+Enter or Shift+Space is a hold.
+  function key(e: KeyboardEvent, i: number) {
+    if (e.shiftKey && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault()
+      ctrl.act.toggleSelect(i)
+    }
+  }
+
   // Indices 0..n-1 split into r rows whose lengths differ by at most one (7 in 3 rows -> 3 + 2 + 2).
   function split(n: number, r: number): number[][] {
     const base = Math.floor(n / r)
@@ -58,15 +104,24 @@
     {#each ctrl.state.grid as beat, i (i)}
       {@const isNow = live && ctrl.ui.currentBeat === i}
       {@const g = group(beat.clicks.length)}
+      {@const isSel = ctrl.view.selection.includes(i)}
       <button
         type="button"
         class="cell s-{beat.state}"
-        class:sel={ctrl.view.scope === i}
+        class:sel={isSel}
         class:now={isNow}
-        aria-pressed={ctrl.view.scope === i}
+        aria-pressed={isSel}
         aria-label="Beat {i + 1}, {FULL[beat.state]}, {beat.clicks.length} click{beat.clicks.length === 1 ? '' : 's'}"
-        onclick={() => ctrl.act.selectBeat(i)}
+        onpointerdown={(e) => down(e, i)}
+        onpointermove={move}
+        onpointerup={(e) => up(e, i)}
+        onpointercancel={cancelPress}
+        onpointerleave={cancelPress}
+        oncontextmenu={(e) => e.preventDefault()}
+        onkeydown={(e) => key(e, i)}
+        onclick={(e) => { if (e.detail === 0) ctrl.act.tapBeat(i) }}
       >
+        {#if holding === i}<span class="hold" aria-hidden="true"></span>{/if}
         <span class="n">{i + 1}</span>
         <span class="dots" style="--c: {g.c}; --r: {g.r}">
           {#each split(beat.clicks.length, g.r) as row, k (k)}
@@ -98,7 +153,15 @@
     padding: 5px 1px; min-width: 0;
     border: 2px solid var(--line-hi); background: var(--surface2); color: var(--text);
     font-weight: 900;
+    position: relative;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   }
+  .hold {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+    background: currentColor; transform-origin: left; transform: scaleX(0);
+    animation: hold 350ms linear forwards;
+  }
+  @keyframes hold { to { transform: scaleX(1); } }
   .n { font-size: 0.9rem; line-height: 1; }
   .w { font-size: 0.55rem; letter-spacing: 0.04em; text-transform: uppercase; line-height: 1; }
   .dots {
@@ -117,6 +180,13 @@
   .cell.s-accent { background: var(--signal); border-color: var(--signal-hi); color: var(--signal-ink); }
   .cell.s-ghost { background: var(--bg); border-style: dashed; color: var(--dim); }
   .cell.s-silent { background: repeating-linear-gradient(135deg, var(--bg) 0 5px, var(--surface) 5px 10px); border-color: var(--line); color: var(--muted); }
-  .cell.sel { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); z-index: 1; }
-  .cell.now { outline: 3px solid var(--text); outline-offset: 0; transform: scale(1.04); z-index: 2; }
+  /* Selection is an outline in its own colour (fill is the sound); the current beat is scale + brightness,
+     so a selected beat that is playing still shows both. */
+  .cell.sel { outline: 2px solid var(--select); outline-offset: 1px; z-index: 1; }
+  .cell.now { transform: scale(1.04); z-index: 2; }
+  /* brighten the cell itself, not the selection outline drawn outside it */
+  .cell.now::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    -webkit-backdrop-filter: brightness(1.35); backdrop-filter: brightness(1.35);
+  }
 </style>

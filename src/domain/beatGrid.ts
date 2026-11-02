@@ -17,8 +17,11 @@ export type GridMode = 'state' | 'clicks'
 
 export type ClickMacro = 'all' | 'dotted' | 'shuffle' | 'upbeat'
 
-/** Which beat an edit applies to; null = every beat. */
-export type BeatScope = number | null
+/**
+ * The selected beats an edit applies to, ascending; the first one is the beat whose clicks are shown.
+ * Empty = no selection = every beat.
+ */
+export type BeatScope = readonly number[]
 
 export function createBeat(state: BeatState = 'normal', clickCount = 1): Beat {
   return { state, clicks: new Array(clamp(clickCount, MIN_CLICKS, MAX_CLICKS)).fill(true) }
@@ -53,28 +56,46 @@ export function removeLastBlock(grid: BeatGrid): BeatGrid {
 }
 
 function mapScope(grid: BeatGrid, scope: BeatScope, fn: (b: Beat) => Beat): BeatGrid {
-  return grid.map((b, i) => (scope === null || scope === i ? fn(b) : b))
+  return grid.map((b, i) => (scope.length === 0 || scope.includes(i) ? fn(b) : b))
 }
 
-/** Resize the click pattern of the scoped beats; existing toggles are kept, new clicks are on. */
+/** Every scoped beat gets a copy of `clicks`. */
+function withClicks(grid: BeatGrid, scope: BeatScope, clicks: boolean[]): BeatGrid {
+  return mapScope(grid, scope, b => ({ ...b, clicks: [...clicks] }))
+}
+
+/**
+ * Selected beats: resize the first one's click pattern (existing toggles kept, new clicks on) and give
+ * every selected beat that full pattern. No selection: every beat is resized, keeping its own toggles.
+ */
 export function setClickCount(grid: BeatGrid, scope: BeatScope, count: number): BeatGrid {
   const n = clamp(Math.round(count), MIN_CLICKS, MAX_CLICKS)
-  return mapScope(grid, scope, b => ({
-    ...b,
-    clicks: Array.from({ length: n }, (_, s) => b.clicks[s] ?? true),
-  }))
+  const resize = (clicks: boolean[]) => Array.from({ length: n }, (_, s) => clicks[s] ?? true)
+  if (scope.length === 0) return grid.map(b => ({ ...b, clicks: resize(b.clicks) }))
+  const ref = grid[scope[0]]
+  if (!ref) return grid
+  return withClicks(grid, scope, resize(ref.clicks))
 }
 
-/** Flip one click; with scope null every beat is set to the opposite of the first beat's value. */
+/**
+ * Selected beats: flip one click of the first one and give every selected beat that full pattern.
+ * No selection: that click is set in every beat to the opposite of beat 1's value.
+ */
 export function toggleClick(grid: BeatGrid, scope: BeatScope, clickIndex: number): BeatGrid {
-  const ref = grid[scope ?? 0]
+  const ref = grid[scope[0] ?? 0]
   if (!ref || clickIndex < 0 || clickIndex >= ref.clicks.length) return grid
+  if (scope.length > 0) return withClicks(grid, scope, ref.clicks.map((on, s) => (s === clickIndex ? !on : on)))
   const next = !ref.clicks[clickIndex]
-  return mapScope(grid, scope, b =>
-    clickIndex < b.clicks.length
-      ? { ...b, clicks: b.clicks.map((on, s) => (s === clickIndex ? next : on)) }
-      : b,
+  return grid.map(b =>
+    clickIndex < b.clicks.length ? { ...b, clicks: b.clicks.map((on, s) => (s === clickIndex ? next : on)) } : b,
   )
+}
+
+/** True when the scoped beats (all beats without a selection) do not share one click pattern. */
+export function scopeClicksDiffer(grid: BeatGrid, scope: BeatScope): boolean {
+  const idx = scope.length > 0 ? scope : grid.map((_, i) => i)
+  const first = grid[idx[0]]?.clicks.join()
+  return idx.some(i => grid[i] && grid[i].clicks.join() !== first)
 }
 
 export function applyClickMacro(grid: BeatGrid, scope: BeatScope, macro: ClickMacro): BeatGrid {
@@ -112,11 +133,6 @@ export function validateGrid(raw: unknown): BeatGrid | null {
   return grid
 }
 
-/** Sets the sound of the scoped beats (null = every beat). */
-export function setBeatState(grid: BeatGrid, scope: BeatScope, state: BeatState): BeatGrid {
-  return mapScope(grid, scope, b => ({ ...b, state }))
-}
-
 /** Gives every beat the click pattern of beat `from`. */
 export function copyBeatClicks(grid: BeatGrid, from: number): BeatGrid {
   const src = grid[from]
@@ -129,13 +145,6 @@ export function uniformClickCount(grid: BeatGrid): number | null {
   if (grid.length === 0) return null
   const n = grid[0].clicks.length
   return grid.every(b => b.clicks.length === n) ? n : null
-}
-
-/** The sound every beat shares, or null when beats differ. */
-export function uniformBeatState(grid: BeatGrid): BeatState | null {
-  if (grid.length === 0) return null
-  const s = grid[0].state
-  return grid.every(b => b.state === s) ? s : null
 }
 
 export type AccentStyle = 'groups' | 'first' | 'every' | 'none'

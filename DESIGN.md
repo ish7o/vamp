@@ -1,0 +1,207 @@
+---
+name: cliknoet
+description: A flat, square-edged, monospace metronome console: amber signal on near-black, sized for a drummer's thumb.
+colors:
+  stage-black: "#09090b"
+  panel: "#121216"
+  panel-raised: "#1a1a20"
+  hairline: "#2e2e34"
+  hairline-strong: "#52525b"
+  paper-white: "#ffffff"
+  text-secondary: "#d4d4d8"
+  text-dim: "#a1a1aa"
+  text-muted: "#71717a"
+  signal-amber: "#f59e0b"
+  signal-amber-hi: "#fbbf24"
+  signal-ink: "#000000"
+  ok-green: "#4ade80"
+  warn-red: "#ef4444"
+  select-lilac: "#c4b5fd"
+  day-select-lilac: "#8b5cf6"
+  day-bg: "#f4f4f5"
+  day-panel: "#ffffff"
+  day-text: "#111113"
+  day-signal: "#b45309"
+typography:
+  readout:
+    fontFamily: "ui-monospace, 'SF Mono', 'Roboto Mono', 'Cascadia Mono', 'Liberation Mono', Menlo, Consolas, monospace"
+    fontSize: "clamp(2.2rem, min(8vh, 15vw), 4.2rem)"
+    fontWeight: 900
+    lineHeight: 0.95
+  title:
+    fontFamily: "ui-monospace, 'SF Mono', 'Roboto Mono', 'Cascadia Mono', 'Liberation Mono', Menlo, Consolas, monospace"
+    fontSize: "1.4rem"
+    fontWeight: 900
+    letterSpacing: "0.12em"
+  body:
+    fontFamily: "ui-monospace, 'SF Mono', 'Roboto Mono', 'Cascadia Mono', 'Liberation Mono', Menlo, Consolas, monospace"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.3
+  label:
+    fontFamily: "ui-monospace, 'SF Mono', 'Roboto Mono', 'Cascadia Mono', 'Liberation Mono', Menlo, Consolas, monospace"
+    fontSize: "0.8rem"
+    fontWeight: 800
+    letterSpacing: "0.04em"
+  tag:
+    fontFamily: "ui-monospace, 'SF Mono', 'Roboto Mono', 'Cascadia Mono', 'Liberation Mono', Menlo, Consolas, monospace"
+    fontSize: "0.7rem"
+    fontWeight: 800
+    letterSpacing: "0.12em"
+rounded:
+  none: "0px"
+spacing:
+  xs: "4px"
+  sm: "6px"
+  md: "10px"
+  lg: "14px"
+components:
+  button:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.paper-white}"
+    rounded: "{rounded.none}"
+    padding: "0 14px"
+    height: "44px"
+  button-primary:
+    backgroundColor: "{colors.signal-amber}"
+    textColor: "{colors.signal-ink}"
+    rounded: "{rounded.none}"
+    padding: "0 14px"
+    height: "44px"
+  button-on:
+    backgroundColor: "{colors.paper-white}"
+    textColor: "{colors.stage-black}"
+    rounded: "{rounded.none}"
+  panel:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.paper-white}"
+    rounded: "{rounded.none}"
+    padding: "12px"
+  text-input:
+    backgroundColor: "{colors.stage-black}"
+    textColor: "{colors.paper-white}"
+    rounded: "{rounded.none}"
+    padding: "0 12px"
+    height: "44px"
+---
+
+# Design System: cliknoet
+
+## Overview
+
+**Creative North Star: "The Stage Console"**
+
+A flat mixing-desk panel read at a glance in a dim practice room, with one hand free and the other on a stick. Everything is a labelled rectangle on a near-black ground: square corners, 1px hairlines, uppercase monospace labels, and a single amber signal that means "active" or "this is the thing". Nothing is decorative; colour and shape carry state only.
+
+Density is moderate and size is generous. Touch targets scale from one knob (`--u`, `--hit` = 44px at default, scaled by screen size on the Deck), so the system stays usable one-handed on a phone and holds up with large-type mode. The Deck never scrolls; other screens may.
+
+The system is theme-capable: tokens live as CSS variables and a day (light) set already exists. Themes may change colour, never the structure. The brutalist, square-edged identity carries across all of them.
+
+**Key Characteristics:**
+- Flat: depth comes from tonal surfaces and 1px lines, never shadows.
+- Zero radius everywhere.
+- Monospace only, heavy weights, uppercase labels with tracking.
+- One accent (amber) used for active/primary state.
+- Hit size is a token, not a per-component decision.
+
+## Colors
+
+Near-black stage with cool grey text steps and one hot amber signal; green and red appear only for status.
+
+### Primary
+- **Signal Amber** (#f59e0b): primary buttons, selected segments, accented beats, scrub state, the tempo status line. **Signal Amber Hi** (#fbbf24) is its border/focus partner (3px focus outline).
+
+### Neutral
+- **Stage Black** (#09090b): app background and input wells.
+- **Panel** (#121216) and **Panel Raised** (#1a1a20): button, segment and panel fills.
+- **Hairline** (#2e2e34) and **Hairline Strong** (#52525b): dividers and control borders; strong is the default control border.
+- **Paper White** (#ffffff): primary text and the inverted "on" fill.
+- **Text Secondary / Dim / Muted** (#d4d4d8 / #a1a1aa / #71717a): label, hint, and disabled-ish text steps.
+- **Status:** OK Green (#4ade80), Warn Red (#ef4444) for danger/blocked states only.
+- **Select Lilac** (#c4b5fd; day #8b5cf6, `--select`): the outline of selected beats, and nothing else.
+- **Day set:** Day Bg (#f4f4f5), Day Panel (#ffffff), Day Text (#111113), Day Signal (#b45309); applied by `data-theme="light"` or auto.
+
+### Named Rules
+**The One Signal Rule.** Amber marks the single most important active thing in a region. If two things are amber, one of them is wrong.
+
+**The Status-Only Colour Rule.** Green and red never decorate; they report ok, danger, or blocked.
+
+**The Selection Colour Rule.** Select Lilac means "this beat is selected for click editing" and is used for nothing else. Selection is always an outline, never a fill, because a beat's fill already shows its sound.
+
+## Typography
+
+**Font:** system monospace stack (`ui-monospace`, SF Mono, Roboto Mono, Cascadia Mono, Menlo, Consolas). No webfonts: nothing to load, works offline.
+
+**Character:** A hardware-label voice. Weight 800-900 for everything interactive; regular weight only for body hints.
+
+### Hierarchy
+- **Readout** (900, clamp(2.2rem, min(8vh, 15vw), 4.2rem), 0.95): the BPM number; tabular, centred, the largest thing on screen.
+- **Title** (900, 1.4rem, tracking 0.12em, uppercase): transport/primary words.
+- **Label** (800, 0.8rem, tracking 0.04em, uppercase): buttons, switches.
+- **Tag** (800, 0.7rem, tracking 0.12em, uppercase): section tags with a trailing hairline.
+- **Body/Hint** (400, 14px / 0.75rem, 1.3-1.4): helper copy; numbers use tabular figures.
+
+### Named Rules
+**The Tabular Rule.** Any number that changes while playing uses tabular figures so it never jitters.
+
+## Layout
+
+Single column, max 480px, centred, with 1px side borders on wider screens; bottom tab bar only (no swipe navigation, because swipes drive BPM). Screens pad 10px 12px, 14px vertical gap. Grids are used for beats (up to two rows of eight, 4px gaps) and tempo buttons (a column on each side of the readout, readout exactly centred). `DeckScreen` measures content and steps `--hit` down, then drops rows in order, so nothing scrolls. Spacing rhythm: 4 / 6 / 10 / 14px.
+
+## Elevation & Depth
+
+Flat by default. There are no drop shadows. Depth is tonal (bg, panel, panel-raised) plus 1px borders. The only "ring" is beat selection: a 2px Select Lilac outline, 1px off the cell.
+
+### Named Rules
+**The Flat Rule.** No shadows for elevation; if something must lift, invert it or border it.
+
+## Shapes
+
+Radius is 0 everywhere. Borders are 1px hairlines; dashed borders mean "ghost/quiet", a diagonal hatch means "silent". The playing beat is emphasised by a 1.04 scale and a brightness lift, with no outline, so it never hides the selection outline. Anything round would break the identity.
+
+## Components
+
+### Buttons
+- **Shape:** rectangle, 0 radius, min-height `--hit` (44px), 1px Hairline Strong border.
+- **Default:** Panel fill, white uppercase label (800, 0.8rem); hover brightens the border to white.
+- **Primary:** Signal Amber fill, black text, Amber Hi border.
+- **On:** inverted: white fill, black text. **Danger:** red border and text. Disabled: 35% opacity.
+
+### Segmented control / Switch / Stepper
+- Segments share one border with 1px dividers; selected segment is amber. Switch is a full-width bar that fills amber when on, with a right-aligned state word. Stepper is a -/value/+ row, buttons separated by hairlines.
+
+### Beat cell (signature)
+- A square-edged cell per beat in the bar row. Accent = amber fill; normal = panel; ghost = dashed on bg; silent = diagonal hatch. Selected adds the Select Lilac outline; the current beat scales to 1.04 and brightens (both show when they land on one cell). Click dots sit inside, grouped into balanced rows.
+- **Hold** (350 ms) toggles the beat's selection the moment the hold completes; lifting afterwards does nothing. Holding the first beat enters **selection mode**. A thin bar fills along the cell's bottom edge while holding.
+- **Tap** outside selection mode cycles that one beat's sound: accent → normal → quiet → off → accent. In selection mode a tap toggles the beat's selection instead.
+- Selection mode lasts while any beat is selected; deselecting the last one leaves it. Moving more than ~10px, or a cancelled press, does nothing. Keyboard: Enter/Space is a tap, Shift+Enter/Space is a hold.
+- Nothing is selected by default or after a song or preset loads; removing the last beat also drops it from the selection.
+- Cells block text selection, long-press callouts and the context menu.
+
+### Click editor
+- Shows the clicks of the earliest selected beat. Changing the count or muting/unmuting a click copies that beat's whole click pattern to every selected beat; selecting alone never changes a beat. There is no sound/scope row: sound is set by tapping beats.
+- With no beat selected it shows beat 1 and edits every beat: - / + change every beat's click count (each keeps its own muted clicks), and a click tile sets that click in every beat.
+- Until the user has held a beat once (remembered across sessions), "Hold a beat to edit its clicks" sits above the tiles. Its line keeps its space while it can still appear, so it hides without shifting anything.
+
+### Tempo readout (signature)
+- Bordered well with a huge tabular BPM number, small up/down arrow glyphs, scrub state turning the border amber. Dragging scrubs; tap types.
+
+### Panels, fields, inputs
+- Panel: Panel fill, 1px hairline, 12px padding, 10px gap, small dim uppercase heading. Field rows are a 1 : 1.2 label/control grid. Inputs sit on Stage Black with a strong border and 3px Amber Hi focus outline.
+
+### Navigation
+- Bottom tab bar, text-labelled, amber for the current tab; no popovers, drawers or sheets. `<dialog>` is used only for naming, delete confirmation and import.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** size every touch target from `--hit`; scale type and targets together with `--u`.
+- **Do** keep tokens as CSS variables so new themes only swap values.
+- **Do** honour `prefers-reduced-motion`.
+- **Do** pair every state colour with a shape or text change (dashed, hatch, label).
+
+### Don't:
+- **Don't** make it a skeuomorphic metronome: no pendulum, wood, or brass.
+- **Don't** round corners or adopt a friendly-app look, in any theme.
+- **Don't** use decorative gradients or shadows; colour and shape carry state only.
+- **Don't** use dropdowns, popovers, drawers or sheets for editing, or swipe navigation.

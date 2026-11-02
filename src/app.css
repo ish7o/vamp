@@ -18,6 +18,8 @@
   --signal-ink: #000000;
   --ok: #4ade80;
   --warn: #ef4444;
+  /* beat selection outline only; never reuse it for anything else */
+  --select: #c4b5fd;
   --mono: ui-monospace, 'SF Mono', 'Roboto Mono', 'Cascadia Mono', 'Liberation Mono', Menlo, Consolas, monospace;
   /* one size knob: large type scales text and every touch target */
   --u: 1;
@@ -30,6 +32,7 @@
     --bg: #f4f4f5; --surface: #ffffff; --surface2: #ececee; --line: #d4d4d8; --line-hi: #71717a;
     --text: #111113; --text-2: #27272a; --dim: #52525b; --muted: #8a8a93;
     --signal: #b45309; --signal-hi: #92400e; --signal-ink: #ffffff; --ok: #15803d; --warn: #b91c1c;
+    --select: #8b5cf6;
     color-scheme: light;
   }
 }
@@ -37,6 +40,7 @@
   --bg: #f4f4f5; --surface: #ffffff; --surface2: #ececee; --line: #d4d4d8; --line-hi: #71717a;
   --text: #111113; --text-2: #27272a; --dim: #52525b; --muted: #8a8a93;
   --signal: #b45309; --signal-hi: #92400e; --signal-ink: #ffffff; --ok: #15803d; --warn: #b91c1c;
+  --select: #8b5cf6;
   color-scheme: light;
 }
 :root[data-large="1"] { --u: 1.12; font-size: 112%; }

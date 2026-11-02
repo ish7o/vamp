@@ -34,14 +34,17 @@
     if (g.join('+') !== ctrl.view.groupsText) ctrl.act.setGroups(g)
   }
 
-  const scopeName = $derived(ctrl.view.scope === null ? 'all beats' : `beat ${ctrl.view.scope + 1}`)
+  const sel = $derived(ctrl.view.selection)
+  const scopeName = $derived(
+    sel.length === 0 ? 'all beats' : sel.length === 1 ? `beat ${sel[0] + 1}` : `beats ${sel.map((i) => i + 1).join(', ')}`,
+  )
 </script>
 
 <div class="screen">
   <div>
     <div class="section-tag">The bar <span class="val">{ctrl.view.label}</span></div>
     <BarRow />
-    <p class="hint">Tap a beat to pick it. The click pattern below applies to {scopeName}.</p>
+    <p class="hint">Tap a beat to change its sound; hold it to select beats, then tap to add or remove. The click pattern below applies to {scopeName}.</p>
   </div>
 
   <div>
@@ -84,8 +87,8 @@
         <button type="button" class="btn" onclick={() => ctrl.act.applyMacro(m.id)}>{m.label}</button>
       {/each}
     </div>
-    <button type="button" class="btn wide" disabled={ctrl.view.scope === null} onclick={ctrl.act.copyClicksToAll}>
-      {ctrl.view.scope === null ? "Copy a beat's clicks to every beat (pick a beat first)" : `Copy beat ${ctrl.view.scope + 1}'s clicks to every beat`}
+    <button type="button" class="btn wide" disabled={sel.length === 0} onclick={ctrl.act.copyClicksToAll}>
+      {sel.length === 0 ? "Copy a beat's clicks to every beat (hold a beat first)" : `Copy beat ${sel[0] + 1}'s clicks to every beat`}
     </button>
   </div>
 </div>

@@ -1,6 +1,5 @@
 import { getContext, setContext } from 'svelte'
 import type { AppState, CountIn, Theme } from '../domain/state.ts'
-import type { BeatState } from '../domain/constants.ts'
 import type { AccentStyle, ClickMacro } from '../domain/beatGrid.ts'
 import type { MeterPreset } from '../domain/timeSignatures.ts'
 import type { DurationConfig } from '../domain/duration.ts'
@@ -32,8 +31,10 @@ export interface ToastSpec {
 /** Transient screen state (not saved). */
 export interface Ui {
   tab: Tab
-  /** Beat being edited; null = all beats. */
-  selectedBeat: number | null
+  /** Beats selected for click editing, ascending; empty = none (edits apply to every beat). */
+  selectedBeats: number[]
+  /** The user has held a beat to select it once; hides the Deck hint. Saved. */
+  holdLearned: boolean
   currentBeat: number
   currentSub: number
   /** The count-in is playing. */
@@ -76,11 +77,11 @@ export interface View {
   cueNext: Song | null
   browsedAlbumId: string | null
   browsedSongs: Song[]
-  /** Selected beat, or null for all beats (already clamped to the bar). */
-  scope: number | null
+  /** Selected beats, ascending, clamped to the bar; empty = no selection (selection mode is off). */
+  selection: number[]
+  /** The beat whose clicks the editor shows: the earliest selected one, or beat 1 without a selection. */
+  focus: number
   label: string
-  uniformClicks: number | null
-  uniformState: BeatState | null
   groups: number[]
   groupsText: string
   accentStyle: AccentStyle | 'custom'
@@ -102,11 +103,13 @@ export interface Actions {
   double: () => void
   tap: () => void
   // bar
-  selectBeat: (index: number | null) => void
+  /** Selection mode (some beat selected): toggle the beat's selection. Otherwise: next sound for that beat. */
+  tapBeat: (index: number) => void
+  /** Add or remove a beat from the selection; selecting the first one enters selection mode. */
+  toggleSelect: (index: number) => void
   addBeat: () => void
   removeLastBeat: () => void
   applyPreset: (preset: MeterPreset) => void
-  setBeatState: (state: BeatState) => void
   stepClicks: (delta: number) => void
   toggleClick: (index: number) => void
   applyMacro: (macro: ClickMacro) => void

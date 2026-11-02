@@ -95,7 +95,7 @@
   $effect(() => {
     void ctrl.state.grid.length
     void ctrl.state.grid.map((b) => b.clicks.length).join()
-    void ctrl.view.scope
+    void ctrl.view.focus
     void ctrl.view.modified
     void ctrl.state.largeType
     void relayout()

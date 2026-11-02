@@ -39,6 +39,7 @@ export interface UserSettings {
 export const SETTINGS_STORAGE_KEY = 'cliknoet_settings'
 export const LAST_QUERY_STORAGE_KEY = 'cliknoet_last_query'
 export const LIBRARY_STORAGE_KEY = 'cliknoet_library'
+export const HOLD_LEARNED_STORAGE_KEY = 'cliknoet_hold_learned'
 
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   bpm: BPM_DEFAULT,
@@ -193,6 +194,21 @@ export function getLastQuery(): string | null {
 export function saveLastQuery(query: string): void {
   try {
     localStorage.setItem(LAST_QUERY_STORAGE_KEY, query)
+  } catch (_) {}
+}
+
+/** The user has held a beat to select it at least once (hides the Deck hint for good). */
+export function loadHoldLearned(): boolean {
+  try {
+    return localStorage.getItem(HOLD_LEARNED_STORAGE_KEY) === '1'
+  } catch (_) {
+    return false
+  }
+}
+
+export function saveHoldLearned(): void {
+  try {
+    localStorage.setItem(HOLD_LEARNED_STORAGE_KEY, '1')
   } catch (_) {}
 }
 

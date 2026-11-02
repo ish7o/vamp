@@ -629,6 +629,22 @@
       showToast('Song updated')
     },
     revertSong: () => { if (activeRef) loadSong(activeRef.song, activeRef.albumId) },
+    unloadSong: () => {
+      if (!activeRef) return
+      const albumId = activeRef.albumId
+      const before = { songId: appState.activeSongId, albumId: appState.activeAlbumId, advance: appState.autoAdvance, draftAdvance: draft.autoAdvance }
+      appState.activeSongId = null
+      // The cue keeps walking the same album; auto-advance means nothing without a song.
+      appState.activeAlbumId = albumId
+      appState.autoAdvance = false
+      draft.autoAdvance = false
+      showToast('Song unloaded', () => {
+        appState.activeSongId = before.songId
+        appState.activeAlbumId = before.albumId
+        appState.autoAdvance = before.advance
+        draft.autoAdvance = before.draftAdvance
+      })
+    },
     renameSong: (song) => openDialog({
       kind: 'name', title: 'Rename song', label: 'Song title', value: song.title, confirmLabel: 'Rename',
       onSubmit: (title) => { if (title.trim()) commitLibrary(renameSong(library, song.id, title.trim().toUpperCase())) },

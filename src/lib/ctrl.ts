@@ -121,6 +121,8 @@ export interface Actions {
   saveSongAsNew: () => void
   updateSong: () => void
   revertSong: () => void
+  /** Cut the deck loose from its song (tempo, bar and playback stay; auto-advance turns off), with Undo. */
+  unloadSong: () => void
   renameSong: (song: Song) => void
   moveSongBy: (song: Song, delta: -1 | 1) => void
   moveSongTo: (song: Song, albumId: string | null) => void

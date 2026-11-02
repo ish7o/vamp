@@ -21,6 +21,11 @@
     <span class="meta">{meta}</span>
     <span class="title" class:none={!ctrl.view.current}>{ctrl.view.current ? ctrl.view.current.title : 'No song loaded'}</span>
   </div>
+  {#if ctrl.view.current}
+    <button type="button" class="eject" aria-label="Unload {ctrl.view.current.title}" onclick={ctrl.act.unloadSong}>✕</button>
+  {:else}
+    <span></span>
+  {/if}
   <button
     type="button"
     class="nav"
@@ -31,7 +36,11 @@
 </div>
 
 <style>
-  .cue { display: grid; grid-template-columns: calc(var(--hit) * 1.1) minmax(0, 1fr) calc(var(--hit) * 1.1); border: 2px solid var(--line-hi); background: var(--surface); }
+  .cue { display: grid; grid-template-columns: calc(var(--hit) * 1.1) minmax(0, 1fr) auto calc(var(--hit) * 1.1); border: 2px solid var(--line-hi); background: var(--surface); }
+  /* Unload: inside the row so it adds no height; red only while pressed (red reports danger, it does not decorate). */
+  .eject { width: var(--hit); min-height: calc(var(--hit) * 1.05); border-left: 1px solid var(--line); font-size: 0.95rem; font-weight: 900; color: var(--dim); }
+  .eject:hover { color: var(--text); }
+  .eject:active { color: var(--warn); }
   .nav { min-height: calc(var(--hit) * 1.05); font-size: 1.1rem; font-weight: 900; }
   .nav:first-child { border-right: 1px solid var(--line); }
   .nav:last-child { border-left: 1px solid var(--line); }

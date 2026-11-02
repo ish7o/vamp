@@ -48,6 +48,12 @@ Env note: the shell's default Node is v16.20.2 (nvm), which is too old for
 Vite 8 and pnpm. Use Node 18+ (e.g. `nvm use 24` or `/usr/bin/node`); the repo
 uses `package-lock.json`, so use npm.
 
+## Round 3 (asks from the user)
+
+- [ ] Rethink the Practice ("lab") UI: tempo ramp, gap click, stop automatically
+- [x] Song unloading: clear the loaded song from the deck (back to no active song)
+- [ ] Quick create: save the current deck as a new song in one step
+
 ## Open follow-ups (not asked for yet)
 
 - Swing amount and per-click volume (need a clock change; deferred pending approval).

@@ -3,10 +3,14 @@
 ## Open (asks from the user)
 
 - [ ] Quick create: save the current deck as a new song in one step
+- [ ] Tempo ramp: option to return back down after reaching the target
+- [ ] Rethink the count-in display (e.g. light the beats up white)
 
 ## Follow-ups (not asked for yet)
 
-- Swing amount and per-click volume (need a clock change; deferred pending approval).
+- Swing: a Deck control that delays the 2nd (and 4th) click of 2- and 4-click beats, 50-75%
+  (needs a per-click timing path in the clock).
+- Per-click volume (needs a per-click gain path in the clock).
 - The URL/localStorage sync is debounced 150ms, so an edit made right before closing
   the tab can be lost; flush on `pagehide`.
 - Keyboard shortcuts cheat sheet, install button, "new version" banner (UI-SECTIONS.md).

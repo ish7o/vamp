@@ -2,9 +2,6 @@ import { getContext, setContext } from 'svelte'
 import type { AppState, CountIn, Theme } from '../domain/state.ts'
 import type { MeterPreset } from '../domain/timeSignatures.ts'
 import type { BeatGrid } from '../domain/beatGrid.ts'
-import type { DurationConfig } from '../domain/duration.ts'
-import type { MutePattern } from '../domain/mutePattern.ts'
-import type { TempoRamp } from '../domain/tempoRamp.ts'
 import type { Album, Library, Song, SongDestination } from '../domain/library.ts'
 import type { SoundName } from '../domain/sounds.ts'
 import type { SharedPayload } from '../storage/share.ts'
@@ -51,14 +48,6 @@ export interface Ui {
   tapBpm: number | null
 }
 
-/** Pending practice edits; they reach the engine only on Apply. */
-export interface Draft {
-  ramp: TempoRamp
-  mute: MutePattern
-  duration: DurationConfig
-  autoAdvance: boolean
-}
-
 export interface StatusLine {
   barNumber: number | null
   remaining: string | null
@@ -81,9 +70,8 @@ export interface View {
   modified: boolean
   italian: string
   status: StatusLine
-  rampBlocked: boolean
-  applied: boolean
-  draftDirty: boolean
+  /** Where a ramp starts: the Deck tempo, or during a run the tempo it started from. */
+  rampStartBpm: number
 }
 
 export interface Actions {
@@ -104,9 +92,6 @@ export interface Actions {
   deletePreset: (index: number) => void
   movePreset: (index: number, delta: -1 | 1) => void
   resetPresets: () => void
-  // practice
-  applyDraft: () => void
-  revertDraft: () => void
   // songs and albums
   loadSong: (song: Song, albumId: string | null) => void
   cue: (delta: number) => void
@@ -173,7 +158,6 @@ export interface BarModel {
 export interface Ctrl {
   state: AppState
   ui: Ui
-  draft: Draft
   view: View
   act: Actions
   /** The Deck's live bar. */

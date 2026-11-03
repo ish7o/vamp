@@ -2,7 +2,6 @@
 
 ## Open (asks from the user)
 
-- [ ] Rethink the Practice tab UI: tempo ramp, gap click, stop automatically
 - [ ] Quick create: save the current deck as a new song in one step
 
 ## Follow-ups (not asked for yet)
@@ -17,8 +16,9 @@
 - Deck: beats own their clicks (`{ state, clicks: boolean[] }`), up to 16 beats and
   13 clicks per beat; tap cycles a beat's sound, hold enters selection mode.
 - Presets: named, editable in Settings; the meter label is derived (no pulse model).
-- Tempo ramp: play resets to `startBpm`; per-bar or per-second steps (applied at bar
-  boundaries); duration limit stops the clock; auto-advance.
+- Practice tab: live settings (no Apply), collapsible sections with on/off switches,
+  typeable numbers. Ramp runs from the Deck tempo to a target (every N bars or seconds)
+  and stopping returns to the start tempo; auto stop; auto-advance.
 - Library: loose songs + albums by id; share links for a song or an album; JSON
   export/import; song unloading with Undo; prev/next song shortcuts.
 - Screen Wake Lock, instant volume.

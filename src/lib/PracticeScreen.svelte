@@ -1,99 +1,114 @@
 <script lang="ts">
-  import { rampMode, withRampMode, type RampMode } from '../domain/tempoRamp.ts'
+  import { EVERY_MAX, STEP_MAX, STEP_MIN, rampSentence, rampSummary, type RampUnit } from '../domain/tempoRamp.ts'
   import { CHANCE_DEFAULT } from '../domain/mutePattern.ts'
+  import type { DurationConfig } from '../domain/duration.ts'
+  import { BPM_MAX, BPM_MIN } from '../domain/bpm.ts'
+  import { loadPracticeClosed, savePracticeClosed } from '../storage/persistence.ts'
+  import PracticeSection from './PracticeSection.svelte'
   import Stepper from './Stepper.svelte'
   import { useCtrl } from './ctrl.ts'
   const ctrl = useCtrl()
 
-  const d = $derived(ctrl.draft)
-  const mode = $derived(rampMode(d.ramp))
-  const gapRandom = $derived(Boolean(d.mute.random))
+  const s = $derived(ctrl.state)
+  const deckBpm = $derived(ctrl.view.rampStartBpm)
+  const gapRandom = $derived(Boolean(s.mute.random))
 
-  const MODES: { id: RampMode; label: string }[] = [
-    { id: 'sec', label: 'Per second' },
-    { id: 'bar', label: 'Per bar' },
-    { id: 'every', label: 'Every N bars' },
-  ]
-
-  function setMode(next: RampMode) {
-    ctrl.draft.ramp = withRampMode(ctrl.draft.ramp, next)
+  let closed = $state(loadPracticeClosed())
+  function setOpen(id: string, open: boolean) {
+    closed = open ? closed.filter((c) => c !== id) : [...closed, id]
+    savePracticeClosed(closed)
   }
 
-  const rampHint = $derived.by(() => {
-    const r = d.ramp
-    const dir = r.endBpm >= r.startBpm ? 'up' : 'down'
-    const how = mode === 'sec' ? 'every second' : mode === 'bar' ? 'every bar' : `after every ${r.everyBars ?? 4} bars`
-    return `Starts at ${r.startBpm} BPM and goes ${dir} by ${r.step} BPM ${how}, until ${r.endBpm}.`
+  const UNITS: { id: RampUnit; label: string }[] = [
+    { id: 'bars', label: 'Bars' },
+    { id: 'sec', label: 'Seconds' },
+  ]
+  const DURATION_UNITS: { id: DurationConfig['unit']; label: string }[] = [
+    { id: 'bars', label: 'Bars' },
+    { id: 'sec', label: 'Seconds' },
+    { id: 'min', label: 'Minutes' },
+  ]
+
+  function setRampUnit(unit: RampUnit) {
+    ctrl.state.ramp.unit = unit
+    ctrl.state.ramp.every = Math.min(ctrl.state.ramp.every, EVERY_MAX[unit])
+  }
+
+  const gapSummary = $derived(
+    gapRandom ? `Random, ${s.mute.chance ?? CHANCE_DEFAULT}% of bars silent` : `${s.mute.barsOn} bars on, ${s.mute.barsOff} silent`,
+  )
+  const stopSummary = $derived.by(() => {
+    const d = s.duration
+    const unit = DURATION_UNITS.find((u) => u.id === d.unit)?.label.toLowerCase() ?? d.unit
+    return `After ${d.value} ${d.value === 1 ? unit.replace(/s$/, '') : unit}${s.autoAdvance ? ', then the next song' : ''}`
   })
 </script>
 
 <div class="screen">
-  <section class="panel">
-    <h2>Tempo ramp and speed trainer</h2>
-    <button type="button" class="switch" role="switch" aria-checked={d.ramp.active} onclick={() => (ctrl.draft.ramp.active = !ctrl.draft.ramp.active)}>
-      <span>Change tempo while playing</span><span class="state">{d.ramp.active ? 'On' : 'Off'}</span>
-    </button>
-    <div class="field"><span class="lbl">Start</span><Stepper label="Start BPM" value={d.ramp.startBpm} min={20} max={300} format={(v) => `${v} BPM`} onChange={(v) => (ctrl.draft.ramp.startBpm = v)} /></div>
-    <div class="field"><span class="lbl">End</span><Stepper label="End BPM" value={d.ramp.endBpm} min={20} max={300} format={(v) => `${v} BPM`} onChange={(v) => (ctrl.draft.ramp.endBpm = v)} /></div>
-    <div class="seg" role="group" aria-label="When the tempo steps">
-      {#each MODES as m (m.id)}
-        <button type="button" class:on={mode === m.id} aria-pressed={mode === m.id} onclick={() => setMode(m.id)}>{m.label}</button>
+  <PracticeSection
+    id="ramp"
+    title="Tempo ramp"
+    description="Speed up or slow down from the Deck tempo."
+    summary={rampSummary(s.ramp, deckBpm)}
+    active={s.ramp.active}
+    open={!closed.includes('ramp')}
+    onActive={(on) => (ctrl.state.ramp.active = on)}
+    onOpen={(open) => setOpen('ramp', open)}
+  >
+    <div class="field"><span class="lbl">Step</span><Stepper label="Step size" value={s.ramp.step} min={STEP_MIN} max={STEP_MAX} step={0.5} unit="BPM" onChange={(v) => (ctrl.state.ramp.step = v)} /></div>
+    <div class="field"><span class="lbl">Every</span><Stepper label="Steps every" value={s.ramp.every} min={1} max={EVERY_MAX[s.ramp.unit]} unit={s.ramp.unit === 'bars' ? 'bars' : 'sec'} onChange={(v) => (ctrl.state.ramp.every = v)} /></div>
+    <div class="seg" role="group" aria-label="Count steps in">
+      {#each UNITS as u (u.id)}
+        <button type="button" class:on={s.ramp.unit === u.id} aria-pressed={s.ramp.unit === u.id} onclick={() => setRampUnit(u.id)}>{u.label}</button>
       {/each}
     </div>
-    {#if mode === 'every'}
-      <div class="field"><span class="lbl">Every</span><Stepper label="Bars between steps" value={d.ramp.everyBars ?? 4} min={2} max={64} format={(v) => `${v} bars`} onChange={(v) => (ctrl.draft.ramp.everyBars = v)} /></div>
-    {/if}
-    <div class="field"><span class="lbl">Step</span><Stepper label="Step size" value={d.ramp.step} min={0.5} max={20} step={0.5} format={(v) => `${v} BPM`} onChange={(v) => (ctrl.draft.ramp.step = v)} /></div>
-    <div class="field"><span class="lbl">Never above</span><Stepper label="Highest tempo" value={d.ramp.maxBpm} min={20} max={300} format={(v) => `${v} BPM`} onChange={(v) => (ctrl.draft.ramp.maxBpm = v)} /></div>
-    <p class="hint" class:warn={ctrl.view.rampBlocked}>{ctrl.view.rampBlocked ? 'Start and end are the same, so the tempo cannot move. Change one.' : rampHint}</p>
-  </section>
+    <div class="field"><span class="lbl">Up to</span><Stepper label="Target tempo" value={s.ramp.targetBpm} min={BPM_MIN} max={BPM_MAX} unit="BPM" onChange={(v) => (ctrl.state.ramp.targetBpm = v)} /></div>
+    <p class="hint" class:warn={deckBpm === s.ramp.targetBpm}>{rampSentence(s.ramp, deckBpm)} Stopping returns to the starting tempo.</p>
+  </PracticeSection>
 
-  <section class="panel">
-    <h2>Gap click</h2>
-    <button type="button" class="switch" role="switch" aria-checked={d.mute.active} onclick={() => (ctrl.draft.mute.active = !ctrl.draft.mute.active)}>
-      <span>Drop the click for some bars</span><span class="state">{d.mute.active ? 'On' : 'Off'}</span>
-    </button>
+  <PracticeSection
+    id="gap"
+    title="Gap click"
+    description="Drop the click for some bars to test your time."
+    summary={gapSummary}
+    active={s.mute.active}
+    open={!closed.includes('gap')}
+    onActive={(on) => (ctrl.state.mute.active = on)}
+    onOpen={(open) => setOpen('gap', open)}
+  >
     <div class="seg" role="group" aria-label="Gap pattern">
-      <button type="button" class:on={!gapRandom} aria-pressed={!gapRandom} onclick={() => { delete ctrl.draft.mute.random; delete ctrl.draft.mute.chance }}>Alternate</button>
-      <button type="button" class:on={gapRandom} aria-pressed={gapRandom} onclick={() => { ctrl.draft.mute.random = true; ctrl.draft.mute.chance = ctrl.draft.mute.chance ?? CHANCE_DEFAULT }}>Random</button>
+      <button type="button" class:on={!gapRandom} aria-pressed={!gapRandom} onclick={() => { delete ctrl.state.mute.random; delete ctrl.state.mute.chance }}>Alternate</button>
+      <button type="button" class:on={gapRandom} aria-pressed={gapRandom} onclick={() => { ctrl.state.mute.random = true; ctrl.state.mute.chance = ctrl.state.mute.chance ?? CHANCE_DEFAULT }}>Random</button>
     </div>
     {#if gapRandom}
-      <div class="field"><span class="lbl">Silent bars</span><Stepper label="Chance a bar is silent" value={d.mute.chance ?? CHANCE_DEFAULT} min={5} max={95} step={5} format={(v) => `${v}%`} onChange={(v) => (ctrl.draft.mute.chance = v)} /></div>
+      <div class="field"><span class="lbl">Silent bars</span><Stepper label="Chance a bar is silent" value={s.mute.chance ?? CHANCE_DEFAULT} min={5} max={95} step={5} unit="%" onChange={(v) => (ctrl.state.mute.chance = v)} /></div>
       <p class="hint">Each bar is silent by chance, so you keep time without knowing when.</p>
     {:else}
-      <div class="field"><span class="lbl">Bars you hear</span><Stepper label="Bars you hear" value={d.mute.barsOn} min={1} max={32} onChange={(v) => (ctrl.draft.mute.barsOn = v)} /></div>
-      <div class="field"><span class="lbl">Bars silent</span><Stepper label="Bars silent" value={d.mute.barsOff} min={1} max={32} onChange={(v) => (ctrl.draft.mute.barsOff = v)} /></div>
+      <div class="field"><span class="lbl">Bars you hear</span><Stepper label="Bars you hear" value={s.mute.barsOn} min={1} max={32} onChange={(v) => (ctrl.state.mute.barsOn = v)} /></div>
+      <div class="field"><span class="lbl">Bars silent</span><Stepper label="Bars silent" value={s.mute.barsOff} min={1} max={32} onChange={(v) => (ctrl.state.mute.barsOff = v)} /></div>
     {/if}
-  </section>
+  </PracticeSection>
 
-  <section class="panel">
-    <h2>Stop automatically</h2>
-    <button type="button" class="switch" role="switch" aria-checked={d.duration.active} onclick={() => (ctrl.draft.duration.active = !ctrl.draft.duration.active)}>
-      <span>Stop after a set time</span><span class="state">{d.duration.active ? 'On' : 'Off'}</span>
-    </button>
-    <div class="field"><span class="lbl">After</span><Stepper label="Duration" value={d.duration.value} min={1} max={999} onChange={(v) => (ctrl.draft.duration.value = v)} /></div>
+  <PracticeSection
+    id="stop"
+    title="Auto stop"
+    description="Stop after a set time, then play the next song if you like."
+    summary={stopSummary}
+    active={s.duration.active}
+    open={!closed.includes('stop')}
+    onActive={(on) => (ctrl.state.duration.active = on)}
+    onOpen={(open) => setOpen('stop', open)}
+  >
+    <div class="field"><span class="lbl">After</span><Stepper label="Duration" value={s.duration.value} min={1} max={999} onChange={(v) => (ctrl.state.duration.value = v)} /></div>
     <div class="seg" role="group" aria-label="Duration unit">
-      {#each [['bars', 'Bars'], ['sec', 'Seconds'], ['min', 'Minutes']] as [id, label] (id)}
-        <button type="button" class:on={d.duration.unit === id} aria-pressed={d.duration.unit === id} onclick={() => (ctrl.draft.duration.unit = id as 'bars' | 'sec' | 'min')}>{label}</button>
+      {#each DURATION_UNITS as u (u.id)}
+        <button type="button" class:on={s.duration.unit === u.id} aria-pressed={s.duration.unit === u.id} onclick={() => (ctrl.state.duration.unit = u.id)}>{u.label}</button>
       {/each}
     </div>
-    <button type="button" class="switch" role="switch" aria-checked={d.autoAdvance} onclick={() => (ctrl.draft.autoAdvance = !ctrl.draft.autoAdvance)}>
-      <span>Then play the next song</span><span class="state">{d.autoAdvance ? 'On' : 'Off'}</span>
+    <button type="button" class="switch" role="switch" aria-checked={s.autoAdvance} onclick={() => (ctrl.state.autoAdvance = !ctrl.state.autoAdvance)}>
+      <span>Then play the next song</span><span class="state">{s.autoAdvance ? 'On' : 'Off'}</span>
     </button>
-  </section>
+  </PracticeSection>
 
-  <p class="hint">Changes here reach the metronome when you tap Apply, which stops playback. They are saved with the song.</p>
-
-  <div class="actions">
-    <button type="button" class="btn primary" disabled={ctrl.view.rampBlocked} onclick={ctrl.act.applyDraft}>{ctrl.view.applied ? 'Applied ✓' : 'Apply'}</button>
-    <button type="button" class="btn" disabled={!ctrl.view.draftDirty} onclick={ctrl.act.revertDraft}>Revert</button>
-  </div>
+  <p class="hint">Saved with the song when you save or update it.</p>
 </div>
-
-<style>
-  .actions {
-    position: sticky; bottom: -14px; margin: 0 -12px -14px; padding: 8px 12px;
-    display: grid; grid-template-columns: 2fr 1fr; gap: 8px;
-    background: var(--bg); border-top: 1px solid var(--line-hi);
-  }
-</style>

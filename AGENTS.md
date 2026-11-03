@@ -48,7 +48,7 @@ Domain logic is pure and lives in `src/domain/`. Infrastructure sits at the edge
 - `src/storage/share.ts` — `?shared=true&data=` song/album share links.
 - `src/lib/` — screens, one per bottom tab (`DeckScreen`, `PracticeScreen`, `LibraryScreen`,
   `SettingsScreen`) and parts (`TempoPanel`, `BarRow`, `ClickEditor`, `PresetChips`,
-  `TransportRow`, `SharedInbox`, `Dialog`, `Toast`, `Banner`, `TabBar`, `PinnedTransport`).
+  `TransportRow`, `PracticeSection`, `Stepper`, `SharedInbox`, `Dialog`, `Toast`, `Banner`, `TabBar`, `PinnedTransport`).
 - `src/app.css` — theme tokens (CSS vars) and responsive size tokens.
 
 Non-core: `mocks/`, `animations.html`, `bpm-change-animations.html`, `test.html`
@@ -77,9 +77,12 @@ beats are `accent`. A count-in (`setCountIn`, 0-2 bars) plays before bar 1 and i
 bar; random gap click decides audible/silent once per bar; ramps can step every N bars;
 `onFinish` fires when a duration limit ends (auto-advance).
 
-Tempo ramp: pressing play with a ramp active resets BPM to `startBpm`. `perBar`
-steps `step` BPM per bar; otherwise `step` BPM per second, applied at bar boundaries
-as `step * barSeconds`. The clock keeps the fractional tempo and reports the rounded
+Tempo ramp: there is no start tempo. A run starts from the Deck BPM at Play and moves
+towards `targetBpm` (up or down) and stays there. `unit: 'bars'` steps `step` BPM after
+every `every` bars; `unit: 'sec'` moves `step` BPM per `every` seconds, applied at bar
+boundaries as `step * barSeconds / every`. Stopping puts the Deck back on the tempo the run
+started from (`rampFromBpm` in `App.svelte`), and a loaded song is compared against that
+tempo during a run. The clock keeps the fractional tempo and reports the rounded
 value (`setBpm` ignores a value equal to the current rounded tempo).
 
 ### Audio unlock (iOS-critical)
@@ -128,11 +131,15 @@ shows; the browsed album id is `appState.activeAlbumId`. "Load album" loads its 
 makes it the cue album. Song numbers are display-only, never part of titles. `•••` panels
 slide open (`motionMs` returns 0 under reduced motion).
 
-### Apply workflow (ramp / mute / duration)
+### Practice tab (ramp / gap click / auto stop)
 
-These three are edited as pending drafts and only reach the live config when the
-user taps **Apply** in the Practice tab, which stops the clock. BPM, grid
-(sounds, clicks, meter), sound, and volume are live. Preserve this distinction.
+Practice settings are live like everything else: edits write `appState` directly and reach
+the clock at the next bar (`onBar` re-runs `syncClock()`). There is no Apply step.
+Each tool is a `PracticeSection`: a header (short title, one-line description or, while
+closed, a summary; an on/off switch; `−`/`+` to fold). Sections fold in place, which is not a
+drawer; which ones are closed is a per-device convenience in `cliknoet_practice_closed`.
+`Stepper` numbers are typeable (`inputmode="decimal"`, commas allowed; snaps to `step`,
+clamps on Enter/blur, Escape reverts).
 
 ### Persistence and sharing
 
@@ -169,7 +176,6 @@ load.
 - `beatGrid.ts` operations return new arrays; never mutate in place — Svelte
   reactivity depends on reference changes.
 - Grid length must stay within `MIN_BLOCKS..MAX_BLOCKS` (1-16); clicks per beat within `MIN_CLICKS..MAX_CLICKS` (1-13).
-- A tempo ramp with equal start/end BPM cannot move; the Practice tab blocks applying it (`isRampBlocked`).
 - URL/grid decoding must tolerate unknown codes and fall back to safe defaults.
 
 ## Known limitations

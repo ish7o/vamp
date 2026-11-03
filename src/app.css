@@ -139,7 +139,14 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .stepper > button { min-height: var(--hit); font-size: 1.3rem; font-weight: 900; }
 .stepper > button:first-child { border-right: 1px solid var(--line); }
 .stepper > button:last-child { border-left: 1px solid var(--line); }
-.stepper > output { display: flex; align-items: center; justify-content: center; font-weight: 800; font-variant-numeric: tabular-nums; padding: 0 6px; text-align: center; }
+.stepper > .num { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 6px; min-width: 0; cursor: text; }
+.stepper > .num:focus-within { outline: 2px solid var(--signal); outline-offset: -2px; }
+.stepper input {
+  width: 4.5ch; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--text);
+  font: inherit; font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center;
+}
+.stepper input:focus { outline: none; }
+.stepper .unit { font-size: .72rem; font-weight: 800; color: var(--dim); text-transform: uppercase; }
 
 .switch {
   min-height: var(--hit); width: 100%;

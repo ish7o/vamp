@@ -9,7 +9,7 @@
   import PinnedTransport from './lib/PinnedTransport.svelte'
   import TabBar from './lib/TabBar.svelte'
   import Toast from './lib/Toast.svelte'
-  import { provideCtrl, type Actions, type BarModel, type Ctrl, type Draft, type DialogSpec, type Ui } from './lib/ctrl.ts'
+  import { provideCtrl, type Actions, type BarModel, type Ctrl, type DialogSpec, type Ui } from './lib/ctrl.ts'
   import { MetronomeClock } from './audio/clock.ts'
   import type { AppState } from './domain/state.ts'
   import { DEFAULT_STATE } from './domain/state.ts'
@@ -27,9 +27,8 @@
     toggleInSelection,
   } from './domain/beatGrid.ts'
   import { clampBpm, italianMark } from './domain/bpm.ts'
-  import { isRampBlocked } from './domain/tempoRamp.ts'
   import type { Practice } from './domain/practice.ts'
-  import { clonePractice, validatePractice } from './domain/practice.ts'
+  import { clonePractice } from './domain/practice.ts'
   import type { MeterPreset } from './domain/timeSignatures.ts'
   import {
     DEFAULT_PRESETS,
@@ -79,8 +78,8 @@
 
   let appState: AppState = $state(DEFAULT_STATE)
   let library: Library = $state(loadLibrary())
-  let applied = $state(false)
-  let appliedTimer: ReturnType<typeof setTimeout> | undefined
+  // The Deck tempo when a ramp run started; stopping returns to it.
+  let rampFromBpm: number | null = $state(null)
   let toastTimer: ReturnType<typeof setTimeout> | undefined
 
   const ui: Ui = $state({
@@ -98,14 +97,6 @@
     dialog: null,
     shared: null,
     tapBpm: null,
-  })
-
-  // Practice edits wait here until Apply
-  const draft: Draft = $state({
-    ramp: { ...DEFAULT_STATE.ramp },
-    mute: { ...DEFAULT_STATE.mute },
-    duration: { ...DEFAULT_STATE.duration },
-    autoAdvance: false,
   })
 
   let ctx: AudioContext | null = null
@@ -129,10 +120,9 @@
   const cueNext = $derived(cueSongs.length > 1 || cueIndex < 0 ? adjacentSong(cueSongs, appState.activeSongId, 1) : null)
   const modified = $derived(
     activeRef
-      ? isDeckModified({ bpm: appState.bpm, grid: appState.grid, practice: currentPractice() }, activeRef.song)
+      ? isDeckModified({ bpm: rampFromBpm ?? appState.bpm, grid: appState.grid, practice: currentPractice() }, activeRef.song)
       : false,
   )
-  const draftDirty = $derived(JSON.stringify(draft) !== JSON.stringify(practiceOf(appState)))
 
   const status = $derived.by(() => {
     if (!appState.running) return { barNumber: null, remaining: null, ramp: null }
@@ -151,7 +141,7 @@
     return {
       barNumber: ui.countingIn ? null : appState.elapsedBars + 1,
       remaining,
-      ramp: r.active ? `${appState.bpm} to ${r.endBpm} BPM` : null,
+      ramp: r.active ? `${appState.bpm} to ${r.targetBpm} BPM` : null,
     }
   })
 
@@ -170,9 +160,7 @@
     get modified() { return modified },
     get italian() { return italianMark(appState.bpm) },
     get status() { return status },
-    get rampBlocked() { return isRampBlocked(draft.ramp) },
-    get applied() { return applied },
-    get draftDirty() { return draftDirty },
+    get rampStartBpm() { return rampFromBpm ?? appState.bpm },
   }
 
   /* ---------------- overlays ---------------- */
@@ -287,6 +275,10 @@
 
   clock.callbacks.onStop = () => {
     appState.running = false
+    if (rampFromBpm !== null) {
+      setBpm(rampFromBpm)
+      rampFromBpm = null
+    }
     ui.currentBeat = -1
     ui.currentSub = -1
     ui.countingIn = false
@@ -310,7 +302,7 @@
     if (appState.running) {
       clock.stop()
     } else {
-      if (appState.ramp.active) setBpm(appState.ramp.startBpm)
+      rampFromBpm = appState.ramp.active ? appState.bpm : null
       syncClock()
       clock.start()
       appState.elapsedSec = 0
@@ -432,14 +424,6 @@
     appState.mute = { ...p.mute }
     appState.duration = { ...p.duration }
     appState.autoAdvance = p.autoAdvance
-    resetDraft()
-  }
-
-  function resetDraft() {
-    draft.ramp = { ...appState.ramp }
-    draft.mute = { ...appState.mute }
-    draft.duration = { ...appState.duration }
-    draft.autoAdvance = appState.autoAdvance
   }
 
   function loadSong(song: Song, albumId: string | null) {
@@ -560,19 +544,6 @@
       })
     },
 
-    applyDraft: () => {
-      if (isRampBlocked(draft.ramp)) return
-      clock.stop()
-      // The validators fix anything out of range on the way in
-      const next = validatePractice({ ramp: draft.ramp, mute: draft.mute, duration: draft.duration, autoAdvance: draft.autoAdvance })
-      if (next) applyPractice(next)
-      syncClock()
-      clearTimeout(appliedTimer)
-      applied = true
-      appliedTimer = setTimeout(() => { applied = false }, 1500)
-    },
-    revertDraft: resetDraft,
-
     loadSong,
     cue: (delta) => {
       const song = adjacentSong(cueSongs, appState.activeSongId, delta)
@@ -632,17 +603,15 @@
     unloadSong: () => {
       if (!activeRef) return
       const albumId = activeRef.albumId
-      const before = { songId: appState.activeSongId, albumId: appState.activeAlbumId, advance: appState.autoAdvance, draftAdvance: draft.autoAdvance }
+      const before = { songId: appState.activeSongId, albumId: appState.activeAlbumId, advance: appState.autoAdvance }
       appState.activeSongId = null
       // The cue keeps walking the same album; auto-advance means nothing without a song.
       appState.activeAlbumId = albumId
       appState.autoAdvance = false
-      draft.autoAdvance = false
       showToast('Song unloaded', () => {
         appState.activeSongId = before.songId
         appState.activeAlbumId = before.albumId
         appState.autoAdvance = before.advance
-        draft.autoAdvance = before.draftAdvance
       })
     },
     renameSong: (song) => openDialog({
@@ -749,7 +718,7 @@
     },
   }
 
-  const ctrl: Ctrl = { state: appState, ui, draft, view, act, deck }
+  const ctrl: Ctrl = { state: appState, ui, view, act, deck }
   provideCtrl(ctrl)
 
   /* ---------------- lifecycle ---------------- */
@@ -793,7 +762,6 @@
     appState.largeType = initial.largeType
     appState.leftHanded = initial.leftHanded
     appState.flash = initial.flash
-    resetDraft()
     syncClock()
 
     // The sync effect below rewrites the URL, so read share params first.
@@ -808,7 +776,6 @@
       document.removeEventListener('visibilitychange', handleVisibility)
       document.removeEventListener('keydown', handleKeydown)
       clearTimeout(toastTimer)
-      clearTimeout(appliedTimer)
       clearTimeout(tapClear)
       if (wakeLockSentinel) wakeLockSentinel.release().catch(() => {})
     }

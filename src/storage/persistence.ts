@@ -43,6 +43,7 @@ export const SETTINGS_STORAGE_KEY = 'cliknoet_settings'
 export const LAST_QUERY_STORAGE_KEY = 'cliknoet_last_query'
 export const LIBRARY_STORAGE_KEY = 'cliknoet_library'
 export const HOLD_LEARNED_STORAGE_KEY = 'cliknoet_hold_learned'
+export const PRACTICE_CLOSED_STORAGE_KEY = 'cliknoet_practice_closed'
 
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   bpm: BPM_DEFAULT,
@@ -217,6 +218,22 @@ export function loadHoldLearned(): boolean {
 export function saveHoldLearned(): void {
   try {
     localStorage.setItem(HOLD_LEARNED_STORAGE_KEY, '1')
+  } catch (_) {}
+}
+
+/** Which Practice sections are folded shut, by id. Per device; missing = open. */
+export function loadPracticeClosed(): string[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PRACTICE_CLOSED_STORAGE_KEY) ?? '[]')
+    return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === 'string') : []
+  } catch (_) {
+    return []
+  }
+}
+
+export function savePracticeClosed(ids: string[]): void {
+  try {
+    localStorage.setItem(PRACTICE_CLOSED_STORAGE_KEY, JSON.stringify(ids))
   } catch (_) {}
 }
 

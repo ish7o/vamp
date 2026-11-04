@@ -6,6 +6,26 @@
 - [ ] Tempo ramp: option to return back down after reaching the target
 - [ ] Rethink the count-in display (e.g. light the beats up white)
 
+### Presets (Settings)
+
+- [ ] Ask for confirmation before deleting a time signature preset
+- [ ] Animate preset reordering
+
+### Settings cleanup
+
+- [ ] In-ear side: check whether it actually works; remove it if it doesn't
+- [ ] Rename "Left-handed layout" to "Mirror"
+
+### Design system
+
+- [ ] Unify shared controls across tabs (e.g. the Practice on/off switches differ from
+  the Settings ones)
+- [ ] Remove the useless labels at the bottom of the Practice and Settings tabs
+
+### Localization
+
+- [ ] Add language support (translatable UI strings, language choice in Settings)
+
 ## Follow-ups (not asked for yet)
 
 - Swing: a Deck control that delays the 2nd (and 4th) click of 2- and 4-click beats, 50-75%

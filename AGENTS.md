@@ -7,6 +7,8 @@ dark, single-screen.
 
 ## Commands
 
+Node 18+; the repo uses `package-lock.json`, so use npm.
+
 - Install deps: `npm install`
 - Dev server: `npm run dev`
 - Production build: `npm run build`
@@ -47,12 +49,17 @@ Domain logic is pure and lives in `src/domain/`. Infrastructure sits at the edge
 - `src/storage/url.ts` — encode/decode the live-config URL `?b=&g=&c=&k=`.
 - `src/storage/share.ts` — `?shared=true&data=` song/album share links.
 - `src/lib/` — screens, one per bottom tab (`DeckScreen`, `PracticeScreen`, `LibraryScreen`,
-  `SettingsScreen`) and parts (`TempoPanel`, `BarRow`, `ClickEditor`, `PresetChips`,
-  `TransportRow`, `PracticeSection`, `Stepper`, `SharedInbox`, `Dialog`, `Toast`, `Banner`, `TabBar`, `PinnedTransport`).
+  `SettingsScreen`) and parts (`TempoPanel`, `TempoSide`, `BarRow`, `ClickEditor`, `PresetChips`,
+  `PresetEditor`, `SongCueRow`, `ModifiedBar`, `TransportRow`, `PracticeSection`, `Stepper`,
+  `AlbumList`, `AlbumView`, `SharedInbox`, `Dialog`, `Toast`, `Banner`, `TabBar`, `PinnedTransport`),
+  plus helpers (`holdRepeat.ts`, `motion.ts`, `draftBar.svelte.ts`).
 - `src/app.css` — theme tokens (CSS vars) and responsive size tokens.
 
+Other docs: `DESIGN.md` (visual system, tokens, component specs), `PRODUCT.md` (users,
+purpose, principles), `TODO.md` (open work).
+
 Non-core: `mocks/`, `animations.html`, `bpm-change-animations.html`, `test.html`
-are design prototypes, not part of the app.
+are design prototypes, not part of the app. `.impeccable/` is design-tool state.
 
 ## Core mechanics (stable contracts)
 
@@ -180,10 +187,10 @@ load.
 
 ## Known limitations
 
-See `TODO.md` for the authoritative, current list. Highlights:
+See `TODO.md` for open work. Constraints worth knowing before changing things:
 
-- Swing and per-click volume are not implemented (they change the clock's per-click
-  timing/gain paths; needs a separate decision).
+- Swing and per-click volume need new per-click timing/gain paths in the clock; that
+  needs a separate decision.
 - Very short screens: the Deck shows the presets as thin rows; only an extreme
   16x16 bar on a <640px screen scrolls the Deck.
 - No typed accent groups (`2+2+3`) or click-pattern macros since the Bar tab was removed;

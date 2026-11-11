@@ -27,7 +27,7 @@
 - [x] Rename "Left-handed layout" to "Mirror"
 - [x] Fold the presets section like the Practice sections (closed by default)
 - [ ] Keyboard shortcuts cheat sheet
-- [ ] Install button
+- [x] Install button
 - [ ] Language support
 
 ## Polish

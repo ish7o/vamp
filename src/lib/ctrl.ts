@@ -73,6 +73,8 @@ export interface View {
   status: StatusLine
   /** Where a ramp starts: the Deck tempo, or during a run the tempo it started from. */
   rampStartBpm: number
+  /** How the app can be installed here: the browser's prompt, the iOS Share menu, or not at all/already. */
+  install: 'prompt' | 'ios' | 'none'
 }
 
 export interface Actions {
@@ -128,6 +130,8 @@ export interface Actions {
   setLeftHanded: (on: boolean) => void
   exportJson: () => void
   importJson: () => void
+  /** Show the browser's install prompt (only when `view.install` is 'prompt'). */
+  install: () => void
   // overlays
   closeDialog: () => void
   dismissBanner: () => void

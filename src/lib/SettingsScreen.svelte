@@ -151,6 +151,20 @@
     <p class="hint">A backup holds your songs, albums and settings as text you can keep anywhere.</p>
   </section>
 
+  {#if ctrl.view.install !== 'none'}
+    <section class="panel">
+      <h2>Install</h2>
+      {#if ctrl.view.install === 'prompt'}
+        <button type="button" class="btn" onclick={ctrl.act.install}>Install Cliknoet</button>
+      {/if}
+      <p class="hint">
+        {ctrl.view.install === 'ios'
+          ? 'In Safari, tap Share, then Add to Home Screen.'
+          : 'It opens like an app, full screen, and works offline.'}
+      </p>
+    </section>
+  {/if}
+
   <section class="panel">
     <h2>About</h2>
     <p class="hint">Cliknoet is a metronome for drummers. It runs in your browser, works offline once installed, and keeps everything on this device. Development build.</p>

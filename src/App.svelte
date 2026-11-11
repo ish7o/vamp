@@ -71,6 +71,7 @@
     saveLibrary,
     saveSettings,
     validateSettings,
+    isStandalone,
   } from './storage/persistence.ts'
 
   let appState: AppState = $state(DEFAULT_STATE)
@@ -100,6 +101,22 @@
   const clock = new MetronomeClock()
   let audioSessionSet = false
   let wakeLockSentinel: WakeLockSentinel | null = null
+
+  // Chromium's install prompt, kept from `beforeinstallprompt` until the user asks for it.
+  type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
+  let installPrompt: InstallPromptEvent | null = $state(null)
+  let installed = $state(isStandalone())
+  // iOS has no install prompt; iPadOS reports itself as a Mac with touch.
+  const isIos = typeof navigator !== 'undefined'
+    && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+  function handleInstallPrompt(e: Event) {
+    e.preventDefault()
+    installPrompt = e as InstallPromptEvent
+  }
+  function handleInstalled() {
+    installed = true
+    installPrompt = null
+  }
 
   /* ---------------- derived ---------------- */
   // Empty = no selection: click edits apply to every beat. Beats the bar no longer has drop out.
@@ -158,6 +175,7 @@
     get italian() { return italianMark(appState.bpm) },
     get status() { return status },
     get rampStartBpm() { return rampFromBpm ?? appState.bpm },
+    get install() { return installed ? 'none' : installPrompt ? 'prompt' : isIos ? 'ios' : 'none' },
   }
 
   /* ---------------- overlays ---------------- */
@@ -655,6 +673,15 @@
       kind: 'text', title: 'Import a backup', label: 'Paste Cliknoet backup text. It replaces your library.', value: '', confirmLabel: 'Import', onSubmit: importFromText,
     }),
 
+    install: async () => {
+      const prompt = installPrompt
+      if (!prompt) return
+      // A prompt can only be shown once.
+      installPrompt = null
+      await prompt.prompt()
+      if ((await prompt.userChoice).outcome === 'accepted') installed = true
+    },
+
     closeDialog: () => { ui.dialog = null },
     dismissBanner: () => { ui.banner = null },
   }
@@ -709,6 +736,8 @@
     const search = location.search
     document.addEventListener('visibilitychange', handleVisibility)
     document.addEventListener('keydown', handleKeydown)
+    window.addEventListener('beforeinstallprompt', handleInstallPrompt)
+    window.addEventListener('appinstalled', handleInstalled)
     const initial = resolveInitialSettings(search)
     appState.bpm = initial.bpm
     appState.grid = initial.grid.length > 0 ? initial.grid : createGrid(4)
@@ -742,6 +771,8 @@
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility)
       document.removeEventListener('keydown', handleKeydown)
+      window.removeEventListener('beforeinstallprompt', handleInstallPrompt)
+      window.removeEventListener('appinstalled', handleInstalled)
       clearTimeout(noticeTimer)
       clearTimeout(tapClear)
       if (wakeLockSentinel) wakeLockSentinel.release().catch(() => {})

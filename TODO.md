@@ -25,6 +25,7 @@
 - [x] Animate preset reordering
 - [x] Remove the in-ear side setting (the mono click already reaches a single earbud)
 - [x] Rename "Left-handed layout" to "Mirror"
+- [x] Fold the presets section like the Practice sections (closed by default)
 - [ ] Keyboard shortcuts cheat sheet
 - [ ] Install button
 - [ ] Language support

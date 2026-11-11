@@ -129,7 +129,9 @@ which taps toggle selection; with nothing selected the click editor edits every 
 `BarRow` and `ClickEditor` edit a `BarModel` (`ctrl.ts`): `ctrl.deck` (the live bar, default) or a
 preset draft from `createDraftBar` (`draftBar.svelte.ts`); both use the same pure grid/selection ops.
 Settings edits presets inline: Edit/New opens `PresetEditor` (name, the same bar row and click editor,
-Copy the Deck's bar, Delete) and nothing is saved until Accept.
+Copy the Deck's bar, Delete) and nothing is saved until Accept. The presets section folds like a Practice
+section (a `PracticeSection` without the switch); it starts closed and the opened ones are kept per
+device in `cliknoet_settings_open`.
 The Deck is three zones: pattern on top (bar row with a +/- column at the end that adds or removes the last beat; at most two rows of up to 8 beats; click dots grouped in balanced rows; click editor whose tiles are grouped the same way with the -/+ buttons at the far right),
 the BPM readout exactly in the middle, a column of tempo buttons on each side of it (-5 -1 half Tap | +5 +1 double Count-in), presets, song cue and Play below. Touch
 size (`--hit`) is set by `DeckScreen` from the screen size and steps down until the readout is

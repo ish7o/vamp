@@ -19,9 +19,10 @@
     description: string
     /** Shown instead of the description while the section is closed. */
     summary: string
-    active: boolean
+    /** Leave out `active`/`onActive` for a section without an on/off switch. */
+    active?: boolean
     open: boolean
-    onActive: (on: boolean) => void
+    onActive?: (on: boolean) => void
     onOpen: (open: boolean) => void
     children: Snippet
   } = $props()
@@ -31,11 +32,15 @@
   <div class="head">
     <button type="button" class="title" aria-expanded={open} aria-controls="{id}-body" onclick={() => onOpen(!open)}>
       <h2>{title}</h2>
-      <span class="sub">{open ? description : active ? summary : 'Off'}</span>
+      <span class="sub">{open ? description : active !== false ? summary : 'Off'}</span>
     </button>
-    <button type="button" class="toggle" role="switch" aria-checked={active} aria-label="{title} on" onclick={() => onActive(!active)}>
-      <span class="track"><span class="knob"></span></span>
-    </button>
+    {#if onActive}
+      <button type="button" class="toggle" role="switch" aria-checked={!!active} aria-label="{title} on" onclick={() => onActive(!active)}>
+        <span class="track"><span class="knob"></span></span>
+      </button>
+    {:else}
+      <span></span>
+    {/if}
     <button type="button" class="fold" aria-expanded={open} aria-controls="{id}-body" aria-label={open ? `Hide ${title}` : `Show ${title}`} onclick={() => onOpen(!open)}>
       {open ? '−' : '+'}
     </button>

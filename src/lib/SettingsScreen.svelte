@@ -4,6 +4,8 @@
   import { SOUNDS } from '../domain/sounds.ts'
   import type { Theme } from '../domain/state.ts'
   import { MAX_PRESETS, PRESET_NAME_MAX, barSummary, cleanPresetName, type MeterPreset } from '../domain/timeSignatures.ts'
+  import { loadSettingsOpen, saveSettingsOpen } from '../storage/persistence.ts'
+  import PracticeSection from './PracticeSection.svelte'
   import PresetEditor from './PresetEditor.svelte'
   import { motionMs } from './motion.ts'
   import { useCtrl } from './ctrl.ts'
@@ -12,6 +14,16 @@
   // Which preset is open in the editor: its index, 'new', or none. One at a time.
   let editing = $state<number | 'new' | null>(null)
   const full = $derived(ctrl.state.presets.length >= MAX_PRESETS)
+
+  let opened = $state(loadSettingsOpen())
+  function setOpen(id: string, open: boolean) {
+    opened = open ? [...opened, id] : opened.filter((o) => o !== id)
+    saveSettingsOpen(opened)
+    if (!open) editing = null
+  }
+  const presetsSummary = $derived(
+    ctrl.state.presets.length === 0 ? 'No presets' : ctrl.state.presets.map((p) => p.name).join(' · '),
+  )
 
   // A new preset starts from the Deck's bar, named after its label when that name is free.
   function newStart(): MeterPreset {
@@ -48,9 +60,14 @@
 </script>
 
 <div class="screen">
-  <section class="panel">
-    <h2>Time signature presets</h2>
-    <p class="hint">The chips on the Deck. Each one loads its exact bar: beats, accents and clicks.</p>
+  <PracticeSection
+    id="presets"
+    title="Time signature presets"
+    description="The chips on the Deck. Each one loads its exact bar: beats, accents and clicks."
+    summary={presetsSummary}
+    open={opened.includes('presets')}
+    onOpen={(o) => setOpen('presets', o)}
+  >
     {#if ctrl.state.presets.length === 0}
       <p class="hint">No presets: the Deck shows no preset row.</p>
     {/if}
@@ -84,7 +101,7 @@
       <button type="button" class="btn" disabled={editing !== null} onclick={ctrl.act.resetPresets}>Restore defaults</button>
     </div>
     {#if full}<p class="hint">Up to {MAX_PRESETS} presets. Delete one to add another.</p>{/if}
-  </section>
+  </PracticeSection>
 
   <section class="panel">
     <h2>Click sound</h2>

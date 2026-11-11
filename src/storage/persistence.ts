@@ -43,6 +43,7 @@ export const LAST_QUERY_STORAGE_KEY = 'cliknoet_last_query'
 export const LIBRARY_STORAGE_KEY = 'cliknoet_library'
 export const HOLD_LEARNED_STORAGE_KEY = 'cliknoet_hold_learned'
 export const PRACTICE_CLOSED_STORAGE_KEY = 'cliknoet_practice_closed'
+export const SETTINGS_OPEN_STORAGE_KEY = 'cliknoet_settings_open'
 
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   bpm: BPM_DEFAULT,
@@ -216,20 +217,26 @@ export function saveHoldLearned(): void {
 }
 
 /** Which Practice sections are folded shut, by id. Per device; missing = open. */
-export function loadPracticeClosed(): string[] {
+function loadIds(key: string): string[] {
   try {
-    const raw = JSON.parse(localStorage.getItem(PRACTICE_CLOSED_STORAGE_KEY) ?? '[]')
+    const raw = JSON.parse(localStorage.getItem(key) ?? '[]')
     return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === 'string') : []
   } catch (_) {
     return []
   }
 }
 
-export function savePracticeClosed(ids: string[]): void {
+function saveIds(key: string, ids: string[]): void {
   try {
-    localStorage.setItem(PRACTICE_CLOSED_STORAGE_KEY, JSON.stringify(ids))
+    localStorage.setItem(key, JSON.stringify(ids))
   } catch (_) {}
 }
+
+export const loadPracticeClosed = () => loadIds(PRACTICE_CLOSED_STORAGE_KEY)
+export const savePracticeClosed = (ids: string[]) => saveIds(PRACTICE_CLOSED_STORAGE_KEY, ids)
+// Settings sections start closed, so the opened ones are stored.
+export const loadSettingsOpen = () => loadIds(SETTINGS_OPEN_STORAGE_KEY)
+export const saveSettingsOpen = (ids: string[]) => saveIds(SETTINGS_OPEN_STORAGE_KEY, ids)
 
 /** Resolve initial settings using precedence strategy between localStorage and URL params */
 export function resolveInitialSettings(search: string): UserSettings {

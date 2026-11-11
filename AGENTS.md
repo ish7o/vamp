@@ -51,7 +51,7 @@ Domain logic is pure and lives in `src/domain/`. Infrastructure sits at the edge
 - `src/lib/` — screens, one per bottom tab (`DeckScreen`, `PracticeScreen`, `LibraryScreen`,
   `SettingsScreen`) and parts (`TempoPanel`, `TempoSide`, `BarRow`, `ClickEditor`, `PresetChips`,
   `PresetEditor`, `SongCueRow`, `ModifiedBar`, `TransportRow`, `PracticeSection`, `Stepper`,
-  `AlbumList`, `AlbumView`, `SharedInbox`, `Dialog`, `Banner`, `TabBar`, `PinnedTransport`),
+  `AlbumList`, `AlbumView`, `SharedInbox`, `Dialog`, `Banner`, `Notice`, `TabBar`, `PinnedTransport`),
   plus helpers (`holdRepeat.ts`, `motion.ts`, `draftBar.svelte.ts`).
 - `src/app.css` — theme tokens (CSS vars) and responsive size tokens.
 

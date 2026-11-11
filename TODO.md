@@ -23,7 +23,7 @@
 
 - [x] Confirm before deleting a preset
 - [x] Animate preset reordering
-- [ ] Check whether in-ear side actually works, remove it if not
+- [x] Remove the in-ear side setting (the mono click already reaches a single earbud)
 - [x] Rename "Left-handed layout" to "Mirror"
 - [ ] Keyboard shortcuts cheat sheet
 - [ ] Install button

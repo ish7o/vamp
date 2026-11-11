@@ -27,7 +27,6 @@ export interface AppState {
   presets: MeterPreset[]
   sound: SoundName
   volume: number
-  pan: 'left' | 'center' | 'right'
   wakeLock: boolean
   running: boolean
   barIndex: number
@@ -58,7 +57,6 @@ export const DEFAULT_STATE: AppState = {
   presets: clonePresets(DEFAULT_PRESETS),
   sound: 'woodblock',
   volume: 0.5,
-  pan: 'center',
   wakeLock: false,
   running: false,
   barIndex: 0,

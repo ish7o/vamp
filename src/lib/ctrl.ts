@@ -119,7 +119,6 @@ export interface Actions {
   dismissShared: () => void
   // settings
   setSound: (sound: SoundName) => void
-  setPan: (pan: 'left' | 'center' | 'right') => void
   setVolume: (volume: number) => void
   toggleWake: () => void
   setFlash: (on: boolean) => void

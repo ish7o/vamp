@@ -40,11 +40,6 @@
     screen.scrollTo({ top: screen.scrollTop + top - view.top - offset, behavior: motionMs(1) ? 'smooth' : 'auto' })
   }
 
-  const PANS = [
-    { id: 'left', label: 'Left only' },
-    { id: 'center', label: 'Both' },
-    { id: 'right', label: 'Right only' },
-  ] as const
   const THEMES: { id: Theme; label: string }[] = [
     { id: 'dark', label: 'Dark' },
     { id: 'light', label: 'Light' },
@@ -102,12 +97,6 @@
       <label for="volume">Volume {Math.round(ctrl.state.volume * 100)}%</label>
       <input id="volume" class="slider" type="range" min="0" max="100" value={Math.round(ctrl.state.volume * 100)} oninput={(e) => ctrl.act.setVolume(Number(e.currentTarget.value) / 100)} />
     </div>
-    <div class="lbl">In-ear side</div>
-    <div class="seg" role="group" aria-label="In-ear side">
-      {#each PANS as p (p.id)}
-        <button type="button" class:on={ctrl.state.pan === p.id} aria-pressed={ctrl.state.pan === p.id} onclick={() => ctrl.act.setPan(p.id)}>{p.label}</button>
-      {/each}
-    </div>
   </section>
 
   <section class="panel">
@@ -151,7 +140,6 @@
 </div>
 
 <style>
-  .lbl { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .chips.grid4 .btn { text-transform: capitalize; }
   .presets, .pitem { display: flex; flex-direction: column; gap: 4px; }

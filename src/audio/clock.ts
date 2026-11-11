@@ -30,7 +30,6 @@ export class MetronomeClock {
   private _grid: BeatGrid = []
   private _sound: SoundName = 'woodblock'
   private _volume = 0.5
-  private _pan: 'left' | 'center' | 'right' = 'center'
   private _ramp: TempoRamp | null = null
   private _mute: MutePattern | null = null
   private _duration: DurationConfig | null = null
@@ -66,7 +65,6 @@ export class MetronomeClock {
   setGrid(g: BeatGrid) { this._grid = g }
   setSound(s: SoundName) { this._sound = s }
   setVolume(v: number) { this._volume = Math.max(0, Math.min(1, v)) }
-  setPan(p: 'left' | 'center' | 'right') { this._pan = p }
   setRamp(r: TempoRamp | null) { this._ramp = r }
   setMute(m: MutePattern | null) { this._mute = m }
   setDuration(d: DurationConfig | null) { this._duration = d }
@@ -248,14 +246,7 @@ export class MetronomeClock {
     const cfg = SOUNDS.find(s => s.name === this._sound) ?? SOUNDS[0]
     const gain = this._volume * (state === 'accent' ? 1.0 : state === 'normal' ? 0.7 : 0.4)
 
-    const panVal = this._pan === 'left' ? -1 : this._pan === 'right' ? 1 : 0
-    let outputNode: AudioNode = this.ctx.destination
-    if (panVal !== 0 && typeof (this.ctx as any).createStereoPanner === 'function') {
-      const panner = (this.ctx as any).createStereoPanner()
-      panner.pan.setValueAtTime(panVal, time)
-      panner.connect(this.ctx.destination)
-      outputNode = panner
-    }
+    const outputNode = this.ctx.destination
 
     if (cfg.freq !== null) {
       const osc = this.ctx.createOscillator()

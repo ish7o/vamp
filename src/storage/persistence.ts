@@ -24,7 +24,6 @@ export interface UserSettings {
   presets: MeterPreset[]
   sound: SoundName
   volume: number
-  pan: 'left' | 'center' | 'right'
   wakeLock: boolean
   activeAlbumId: string | null
   activeSongId: string | null
@@ -52,7 +51,6 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   presets: DEFAULT_PRESETS,
   sound: 'woodblock',
   volume: 0.5,
-  pan: 'center',
   wakeLock: false,
   activeAlbumId: DEFAULT_LIBRARY.albums[0]?.id ?? null,
   activeSongId: null,
@@ -84,7 +82,6 @@ export function extractUserSettings(state: AppState): UserSettings {
     presets: clonePresets(state.presets),
     sound: state.sound,
     volume: state.volume,
-    pan: state.pan,
     wakeLock: state.wakeLock,
     activeAlbumId: state.activeAlbumId,
     activeSongId: state.activeSongId,
@@ -142,9 +139,6 @@ export function validateSettings(raw: unknown): UserSettings {
   // Duration
   const duration = validateDuration(obj.duration)
 
-  // Pan
-  const pan: 'left' | 'center' | 'right' = obj.pan === 'left' || obj.pan === 'right' ? obj.pan : 'center'
-
   // Wake Lock
   const wakeLock = Boolean(obj.wakeLock)
 
@@ -158,7 +152,7 @@ export function validateSettings(raw: unknown): UserSettings {
   const theme: Theme = obj.theme === 'light' || obj.theme === 'auto' ? obj.theme : 'dark'
 
   return {
-    bpm, grid, meterName, presets, sound, volume, pan, wakeLock, activeAlbumId, activeSongId, ramp, mute, duration,
+    bpm, grid, meterName, presets, sound, volume, wakeLock, activeAlbumId, activeSongId, ramp, mute, duration,
     autoAdvance: obj.autoAdvance === true,
     countIn,
     theme,

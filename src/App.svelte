@@ -246,7 +246,6 @@
     clock.setGrid(appState.grid)
     clock.setSound(appState.sound)
     clock.setVolume(appState.volume)
-    clock.setPan(appState.pan)
     clock.setRamp(appState.ramp)
     clock.setMute(appState.mute)
     clock.setDuration(appState.duration)
@@ -492,7 +491,6 @@
         appState.presets = clonePresets(valid.presets)
         appState.sound = valid.sound
         appState.volume = valid.volume
-        appState.pan = valid.pan
         appState.activeAlbumId = valid.activeAlbumId
         appState.activeSongId = valid.activeSongId
         normalizeSelection()
@@ -672,7 +670,6 @@
     dismissShared: () => { ui.shared = null },
 
     setSound: (sound) => { appState.sound = sound; clock.setSound(sound) },
-    setPan: (pan) => { appState.pan = pan; clock.setPan(pan) },
     setVolume: (volume) => { appState.volume = volume; clock.setVolume(volume) },
     toggleWake: () => { appState.wakeLock = !appState.wakeLock; void updateWakeLock() },
     setFlash: (on) => { appState.flash = on },
@@ -755,7 +752,6 @@
     appState.presets = clonePresets(initial.presets)
     appState.sound = initial.sound
     appState.volume = initial.volume
-    appState.pan = initial.pan
     appState.wakeLock = initial.wakeLock
     appState.activeAlbumId = initial.activeAlbumId
     appState.activeSongId = initial.activeSongId

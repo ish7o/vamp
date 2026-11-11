@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { flip } from 'svelte/animate'
   import { slide } from 'svelte/transition'
   import { SOUNDS } from '../domain/sounds.ts'
   import type { Theme } from '../domain/state.ts'
@@ -60,20 +61,22 @@
     {/if}
     <div class="presets" role="list" aria-label="Presets">
       {#each ctrl.state.presets as preset, i (preset.name)}
-        <div class="prow" role="listitem">
-          <span class="info">
-            <span class="pname">{preset.name}</span>
-            <span class="sum">{barSummary(preset.grid)}</span>
-          </span>
-          <button type="button" class="cell" aria-label="Move {preset.name} up" disabled={i === 0 || editing !== null} onclick={() => ctrl.act.movePreset(i, -1)}>↑</button>
-          <button type="button" class="cell" aria-label="Move {preset.name} down" disabled={i === ctrl.state.presets.length - 1 || editing !== null} onclick={() => ctrl.act.movePreset(i, 1)}>↓</button>
-          <button type="button" class="cell edit" aria-expanded={editing === i} onclick={() => (editing = editing === i ? null : i)}>Edit</button>
-        </div>
-        {#if editing === i}
-          <div transition:slide={{ duration: motionMs(160) }} onintroend={reveal}>
-            <PresetEditor index={i} start={preset} onClose={() => (editing = null)} />
+        <div class="pitem" role="listitem" animate:flip={{ duration: motionMs(160) }}>
+          <div class="prow">
+            <span class="info">
+              <span class="pname">{preset.name}</span>
+              <span class="sum">{barSummary(preset.grid)}</span>
+            </span>
+            <button type="button" class="cell" aria-label="Move {preset.name} up" disabled={i === 0 || editing !== null} onclick={() => ctrl.act.movePreset(i, -1)}>↑</button>
+            <button type="button" class="cell" aria-label="Move {preset.name} down" disabled={i === ctrl.state.presets.length - 1 || editing !== null} onclick={() => ctrl.act.movePreset(i, 1)}>↓</button>
+            <button type="button" class="cell edit" aria-expanded={editing === i} onclick={() => (editing = editing === i ? null : i)}>Edit</button>
           </div>
-        {/if}
+          {#if editing === i}
+            <div transition:slide={{ duration: motionMs(160) }} onintroend={reveal}>
+              <PresetEditor index={i} start={preset} onClose={() => (editing = null)} />
+            </div>
+          {/if}
+        </div>
       {/each}
     </div>
     {#if editing === 'new'}
@@ -128,7 +131,7 @@
       <span>Large type</span><span class="state">{ctrl.state.largeType ? 'On' : 'Off'}</span>
     </button>
     <button type="button" class="switch" role="switch" aria-checked={ctrl.state.leftHanded} onclick={() => ctrl.act.setLeftHanded(!ctrl.state.leftHanded)}>
-      <span>Left-handed layout</span><span class="state">{ctrl.state.leftHanded ? 'On' : 'Off'}</span>
+      <span>Mirror</span><span class="state">{ctrl.state.leftHanded ? 'On' : 'Off'}</span>
     </button>
   </section>
 
@@ -151,7 +154,7 @@
   .lbl { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .chips.grid4 .btn { text-transform: capitalize; }
-  .presets { display: flex; flex-direction: column; gap: 4px; }
+  .presets, .pitem { display: flex; flex-direction: column; gap: 4px; }
   .prow {
     display: grid; grid-template-columns: minmax(0, 1fr) var(--hit) var(--hit) auto;
     gap: 4px; align-items: stretch;

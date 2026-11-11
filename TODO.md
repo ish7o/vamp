@@ -21,10 +21,10 @@
 
 ## Settings
 
-- [ ] Confirm before deleting a preset
-- [ ] Animate preset reordering
+- [x] Confirm before deleting a preset
+- [x] Animate preset reordering
 - [ ] Check whether in-ear side actually works, remove it if not
-- [ ] Rename "Left-handed layout" to "Mirror"
+- [x] Rename "Left-handed layout" to "Mirror"
 - [ ] Keyboard shortcuts cheat sheet
 - [ ] Install button
 - [ ] Language support

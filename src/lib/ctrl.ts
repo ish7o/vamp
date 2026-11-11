@@ -89,7 +89,8 @@ export interface Actions {
   // presets (Settings)
   /** Save a preset at `index`, or add it at the end when `index` is null. */
   savePreset: (index: number | null, preset: MeterPreset) => void
-  deletePreset: (index: number) => void
+  /** Asks first; `onDeleted` runs once the preset is gone. */
+  deletePreset: (index: number, onDeleted?: () => void) => void
   movePreset: (index: number, delta: -1 | 1) => void
   resetPresets: () => void
   // songs and albums

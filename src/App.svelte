@@ -528,9 +528,16 @@
     setCountIn: (n) => { appState.countIn = n; clock.setCountIn(n) },
 
     savePreset,
-    deletePreset: (index) => {
+    deletePreset: (index, onDeleted) => {
       const p = appState.presets[index]
-      if (p) setPresets(removePreset(appState.presets, index), `Preset ${p.name} deleted`)
+      if (!p) return
+      openDialog({
+        kind: 'confirm', title: 'Delete preset', label: `Delete "${p.name}"?`, confirmLabel: 'Delete', danger: true,
+        onSubmit: () => {
+          setPresets(removePreset(appState.presets, index), `Preset ${p.name} deleted`)
+          onDeleted?.()
+        },
+      })
     },
     movePreset: (index, delta) => { setPresets(movePreset(appState.presets, index, delta)) },
     resetPresets: () => {

@@ -29,8 +29,7 @@
 
   function remove() {
     if (index === null) return
-    ctrl.act.deletePreset(index)
-    onClose()
+    ctrl.act.deletePreset(index, onClose)
   }
 </script>
 

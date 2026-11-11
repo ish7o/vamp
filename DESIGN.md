@@ -189,7 +189,7 @@ Radius is 0 everywhere. Borders are 1px hairlines; dashed borders mean "ghost/qu
 - Settings lists the presets (name over a dim summary such as "7 beats · 2+2+3 · 1 click", ↑ ↓, Edit). Edit or New opens the editor inline under the row, never as a sheet: name field with a chip preview, the same bar row and click editor as the Deck, Copy the Deck's bar, Delete, then Accept (amber) or Cancel. Nothing is saved before Accept; a duplicate or empty name disables Accept and says why.
 
 ### Song row
-- ◀ / album and title / ▶ under the presets. While a song is loaded a ✕ sits beside ▶ (inside the row, no extra height; dim, red only while pressed): it unloads the song and leaves a plain metronome at the same tempo and bar, with an Undo toast. The Changed bar goes with the song.
+- ◀ / album and title / ▶ under the presets. While a song is loaded a ✕ sits beside ▶ (inside the row, no extra height; dim, red only while pressed): it unloads the song and leaves a plain metronome at the same tempo and bar. The Changed bar goes with the song.
 
 ### Tempo readout (signature)
 - Bordered well with a huge tabular BPM number, small up/down arrow glyphs, scrub state turning the border amber. Dragging scrubs; tap types.

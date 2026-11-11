@@ -102,13 +102,6 @@ export function toggleClick(grid: BeatGrid, scope: BeatScope, clickIndex: number
   )
 }
 
-/** True when the scoped beats (all beats without a selection) do not share one click pattern. */
-export function scopeClicksDiffer(grid: BeatGrid, scope: BeatScope): boolean {
-  const idx = scope.length > 0 ? scope : grid.map((_, i) => i)
-  const first = grid[idx[0]]?.clicks.join()
-  return idx.some(i => grid[i] && grid[i].clicks.join() !== first)
-}
-
 /** Null when `raw` is not a usable grid. */
 export function validateGrid(raw: unknown): BeatGrid | null {
   if (!Array.isArray(raw) || raw.length < MIN_BLOCKS) return null

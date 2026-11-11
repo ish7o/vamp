@@ -8,7 +8,6 @@
   import Dialog from './lib/Dialog.svelte'
   import PinnedTransport from './lib/PinnedTransport.svelte'
   import TabBar from './lib/TabBar.svelte'
-  import Toast from './lib/Toast.svelte'
   import { provideCtrl, type Actions, type BarModel, type Ctrl, type DialogSpec, type Ui } from './lib/ctrl.ts'
   import { MetronomeClock } from './audio/clock.ts'
   import type { AppState } from './domain/state.ts'
@@ -21,7 +20,6 @@
     cloneGrid,
     createGrid,
     cycleCell,
-    scopeClicksDiffer,
     stepClickCount,
     toggleClick,
     toggleInSelection,
@@ -34,7 +32,6 @@
     DEFAULT_PRESETS,
     cleanPresetName,
     clonePresets,
-    matchPreset,
     meterLabel,
     movePreset,
     presetByName,
@@ -80,7 +77,7 @@
   let library: Library = $state(loadLibrary())
   // The Deck tempo when a ramp run started; stopping returns to it.
   let rampFromBpm: number | null = $state(null)
-  let toastTimer: ReturnType<typeof setTimeout> | undefined
+  let noticeTimer: ReturnType<typeof setTimeout> | undefined
 
   const ui: Ui = $state({
     tab: 'deck',
@@ -92,7 +89,7 @@
     countingIn: false,
     flashTick: 0,
     flashAccent: false,
-    toast: null,
+    notice: null,
     banner: null,
     dialog: null,
     shared: null,
@@ -164,10 +161,10 @@
   }
 
   /* ---------------- overlays ---------------- */
-  function showToast(message: string, undo?: () => void) {
-    ui.toast = { message, undo }
-    clearTimeout(toastTimer)
-    toastTimer = setTimeout(() => { ui.toast = null }, undo ? 6000 : 2400)
+  function notify(key: string, text: string) {
+    ui.notice = { key, text }
+    clearTimeout(noticeTimer)
+    noticeTimer = setTimeout(() => { ui.notice = null }, 3000)
   }
 
   function openDialog(spec: DialogSpec) {
@@ -350,14 +347,6 @@
     syncClock()
   }
 
-  /** Apply an edit; offer Undo when it overwrites beats that were not all alike. */
-  function editBar(next: Grid, message: string, offerUndo: boolean) {
-    const before = cloneGrid(appState.grid)
-    const beforeName = appState.meterName
-    updateGrid(next)
-    if (offerUndo) showToast(message, () => { updateGrid(before); appState.meterName = beforeName })
-  }
-
   function resetSelection() {
     ui.selectedBeats = []
   }
@@ -373,20 +362,15 @@
   }
 
   function applyPreset(preset: MeterPreset) {
-    // Undo only when the bar being replaced is not itself one of the presets
-    const custom = !matchPreset(appState.grid, appState.presets)
-    editBar(cloneGrid(preset.grid), `Set to ${preset.name}`, custom)
+    updateGrid(cloneGrid(preset.grid))
     appState.meterName = preset.name
     resetSelection()
   }
 
   /* ---------------- presets (Settings) ---------------- */
-  function setPresets(next: MeterPreset[], message?: string) {
-    const before = clonePresets(appState.presets)
-    const beforeName = appState.meterName
+  function setPresets(next: MeterPreset[]) {
     appState.presets = next
     if (appState.meterName && !presetByName(appState.meterName, next)) appState.meterName = null
-    if (message) showToast(message, () => { appState.presets = before; appState.meterName = beforeName })
   }
 
   function savePreset(index: number | null, preset: MeterPreset) {
@@ -397,12 +381,6 @@
     const name = cleanPresetName(preset.name)
     if (old && appState.meterName === old.name) appState.meterName = name
     setPresets(next)
-    showToast(old ? `Preset ${name} saved` : `Preset ${name} added`)
-  }
-
-  function beatsWord(sel: number[]): string {
-    if (sel.length === 0) return 'every beat'
-    return sel.length === 1 ? `beat ${sel[0] + 1}` : `beats ${sel.map((i) => i + 1).join(', ')}`
   }
 
   /* ---------------- library ---------------- */
@@ -452,10 +430,10 @@
     const song = ownedSong(title)
     commitLibrary(addSong(library, appState.activeAlbumId, song))
     appState.activeSongId = song.id
-    showToast('Song saved')
   }
 
-  async function share(payload: SharedPayload, title: string) {
+  /** `key` names the button the result shows under. */
+  async function share(payload: SharedPayload, title: string, key: string) {
     const url = await encodeShareLink(location.origin + location.pathname, payload)
     if (navigator.share) {
       try {
@@ -467,7 +445,7 @@
     }
     try {
       await navigator.clipboard.writeText(url)
-      showToast('Share link copied')
+      notify(key, 'Link copied')
     } catch (_) {
       openDialog({ kind: 'text', title: 'Share link', label: 'Select and copy this link.', value: url, readonly: true, confirmLabel: 'Done', onSubmit: () => {} })
     }
@@ -497,9 +475,9 @@
         resetSelection()
         syncClock()
       }
-      showToast('Backup imported')
+      notify('backup', 'Backup imported')
     } catch (_) {
-      showToast('That is not a Cliknoet backup')
+      notify('backup', 'That is not a Cliknoet backup')
     }
   }
 
@@ -532,7 +510,7 @@
       openDialog({
         kind: 'confirm', title: 'Delete preset', label: `Delete "${p.name}"?`, confirmLabel: 'Delete', danger: true,
         onSubmit: () => {
-          setPresets(removePreset(appState.presets, index), `Preset ${p.name} deleted`)
+          setPresets(removePreset(appState.presets, index))
           onDeleted?.()
         },
       })
@@ -545,7 +523,7 @@
         label: 'Your presets are replaced by 4/4, 3/4, 2/4, 5/4, 6/8, 7/8, 9/8 and 12/8.',
         confirmLabel: 'Restore',
         danger: true,
-        onSubmit: () => setPresets(clonePresets(DEFAULT_PRESETS), 'Default presets restored'),
+        onSubmit: () => setPresets(clonePresets(DEFAULT_PRESETS)),
       })
     },
 
@@ -587,7 +565,7 @@
         ui.libraryAlbum = false
       },
     }),
-    shareAlbum: (album) => { void share({ kind: 'album', album }, album.name) },
+    shareAlbum: (album) => { void share({ kind: 'album', album }, album.name, `share:${album.id}`) },
     saveSong: () => openDialog({
       kind: 'name', title: 'Save as a song', label: 'Song title', value: '', confirmLabel: 'Save', onSubmit: createSong,
     }),
@@ -602,32 +580,22 @@
         meterName: appState.meterName ?? undefined,
         practice: currentPractice(),
       }))
-      showToast('Song updated')
     },
     revertSong: () => { if (activeRef) loadSong(activeRef.song, activeRef.albumId) },
     unloadSong: () => {
       if (!activeRef) return
       const albumId = activeRef.albumId
-      const before = { songId: appState.activeSongId, albumId: appState.activeAlbumId, advance: appState.autoAdvance }
       appState.activeSongId = null
       // The cue keeps walking the same album; auto-advance means nothing without a song.
       appState.activeAlbumId = albumId
       appState.autoAdvance = false
-      showToast('Song unloaded', () => {
-        appState.activeSongId = before.songId
-        appState.activeAlbumId = before.albumId
-        appState.autoAdvance = before.advance
-      })
     },
     renameSong: (song) => openDialog({
       kind: 'name', title: 'Rename song', label: 'Song title', value: song.title, confirmLabel: 'Rename',
       onSubmit: (title) => { if (title.trim()) commitLibrary(renameSong(library, song.id, title.trim().toUpperCase())) },
     }),
     moveSongBy: (song, delta) => { commitLibrary(moveSongBy(library, song.id, delta)) },
-    moveSongTo: (song, albumId) => {
-      commitLibrary(moveSongToAlbum(library, song.id, albumId))
-      showToast(`Moved to ${albumId === null ? 'loose songs' : (library.albums.find((a) => a.id === albumId)?.name ?? 'album')}`)
-    },
+    moveSongTo: (song, albumId) => { commitLibrary(moveSongToAlbum(library, song.id, albumId)) },
     deleteSong: (song) => openDialog({
       kind: 'confirm', title: 'Delete song', label: `Delete "${song.title}"?`, confirmLabel: 'Delete', danger: true,
       onSubmit: () => {
@@ -635,7 +603,7 @@
         if (appState.activeSongId === song.id) appState.activeSongId = null
       },
     }),
-    shareSong: (song) => { void share({ kind: 'song', song }, song.title) },
+    shareSong: (song) => { void share({ kind: 'song', song }, song.title, `share:${song.id}`) },
     acceptShared: (destination) => {
       const payload = ui.shared
       if (!payload) return
@@ -645,13 +613,11 @@
         loadSong(saved.song, saved.albumId)
         ui.shared = null
         ui.tab = 'deck'
-        showToast('Song saved')
       } else {
         const saved = saveImportedAlbum(library, payload.album)
         commitLibrary(saved.library)
         appState.activeAlbumId = saved.album.id
         ui.shared = null
-        showToast('Album added')
       }
     },
     loadSharedOnly: () => {
@@ -680,7 +646,7 @@
       const text = backupText()
       try {
         await navigator.clipboard.writeText(text)
-        showToast('Backup copied')
+        notify('backup', 'Backup copied')
       } catch (_) {
         openDialog({ kind: 'text', title: 'Backup', label: 'Select and copy everything below.', value: text, readonly: true, confirmLabel: 'Done', onSubmit: () => {} })
       }
@@ -690,12 +656,10 @@
     }),
 
     closeDialog: () => { ui.dialog = null },
-    dismissToast: () => { ui.toast = null },
     dismissBanner: () => { ui.banner = null },
   }
 
-  // The Deck's live bar: edits go through the clock, offer Undo when they overwrite beats, and count as
-  // changes to the loaded song. With a selection, click edits copy the earliest selected beat's whole
+  // The Deck's live bar: edits go through the clock and count as changes to the loaded song. With a selection, click edits copy the earliest selected beat's whole
   // pattern to every selected beat; without one they edit every beat.
   const deck: BarModel = {
     get grid() { return appState.grid },
@@ -714,11 +678,11 @@
       ui.selectedBeats = clampSelection(ui.selectedBeats, appState.grid.length)
     },
     stepClicks: (delta) => {
-      editBar(stepClickCount(appState.grid, selection, delta), `Clicks of ${beatsWord(selection)} changed`, scopeClicksDiffer(appState.grid, selection))
+      updateGrid(stepClickCount(appState.grid, selection, delta))
       ui.currentSub = 0
     },
     toggleClick: (index) => {
-      editBar(toggleClick(appState.grid, selection, index), `Clicks of ${beatsWord(selection)} changed`, scopeClicksDiffer(appState.grid, selection))
+      updateGrid(toggleClick(appState.grid, selection, index))
     },
   }
 
@@ -778,7 +742,7 @@
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility)
       document.removeEventListener('keydown', handleKeydown)
-      clearTimeout(toastTimer)
+      clearTimeout(noticeTimer)
       clearTimeout(tapClear)
       if (wakeLockSentinel) wakeLockSentinel.release().catch(() => {})
     }
@@ -842,7 +806,6 @@
   {#if ui.tab !== 'deck'}<PinnedTransport />{/if}
   <TabBar />
 
-  <Toast />
   {#if ui.dialog}
     {#key ui.dialog}<Dialog spec={ui.dialog} onClose={act.closeDialog} />{/key}
   {/if}

@@ -51,7 +51,7 @@ Domain logic is pure and lives in `src/domain/`. Infrastructure sits at the edge
 - `src/lib/` — screens, one per bottom tab (`DeckScreen`, `PracticeScreen`, `LibraryScreen`,
   `SettingsScreen`) and parts (`TempoPanel`, `TempoSide`, `BarRow`, `ClickEditor`, `PresetChips`,
   `PresetEditor`, `SongCueRow`, `ModifiedBar`, `TransportRow`, `PracticeSection`, `Stepper`,
-  `AlbumList`, `AlbumView`, `SharedInbox`, `Dialog`, `Toast`, `Banner`, `TabBar`, `PinnedTransport`),
+  `AlbumList`, `AlbumView`, `SharedInbox`, `Dialog`, `Banner`, `TabBar`, `PinnedTransport`),
   plus helpers (`holdRepeat.ts`, `motion.ts`, `draftBar.svelte.ts`).
 - `src/app.css` — theme tokens (CSS vars) and responsive size tokens.
 
@@ -110,8 +110,11 @@ Library: `appState.activeSongId` is the song last loaded onto the deck;
 `activeAlbumId` is the browsed/containing album (`null` = loose songs). Songs and
 albums are referenced by id, never by title. Loading a song copies it onto the
 deck; later deck edits do not write back to the song. The song row's ✕ (`unloadSong`) sets
-`activeSongId` to null but keeps tempo, bar, playback and the cue album; it turns auto-advance off and
-offers Undo.
+`activeSongId` to null but keeps tempo, bar, playback and the cue album; it turns auto-advance off.
+
+Feedback: there is no toast and no Undo. Deleting saved things (songs, albums, presets, restoring the
+default presets) asks first in a confirm `Dialog`; other actions just happen. A result the user needs
+(copy, share via clipboard, import) is a short `ui.notice` line under its button, keyed by `notify(key, text)`.
 
 ### UI rules (redesign brief)
 

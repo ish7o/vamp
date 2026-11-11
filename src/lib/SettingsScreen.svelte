@@ -130,6 +130,7 @@
       <button type="button" class="btn" onclick={ctrl.act.exportJson}>Copy backup</button>
       <button type="button" class="btn" onclick={ctrl.act.importJson}>Import backup</button>
     </div>
+    {#if ctrl.ui.notice?.key === 'backup'}<p class="notice" role="status">{ctrl.ui.notice.text}</p>{/if}
     <p class="hint">A backup holds your songs, albums and settings as text you can keep anywhere.</p>
   </section>
 

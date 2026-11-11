@@ -18,7 +18,7 @@ export interface DraftBar extends BarModel {
 
 /**
  * A bar edited away from the Deck (a preset in Settings): same tap/hold/click rules as the Deck's bar,
- * through the same pure grid operations, but no clock, no Undo toasts and nothing playing.
+ * through the same pure grid operations, but no clock and nothing playing.
  */
 export function createDraftBar(initial: BeatGrid, label: () => string): DraftBar {
   let grid = $state(cloneGrid(initial))

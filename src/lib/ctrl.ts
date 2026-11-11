@@ -20,9 +20,10 @@ export interface DialogSpec {
   onSubmit: (value: string) => void
 }
 
-export interface ToastSpec {
-  message: string
-  undo?: () => void
+/** A short result shown under the button that caused it (`key`), e.g. "Backup copied". */
+export interface Notice {
+  key: string
+  text: string
 }
 
 /** Transient screen state (not saved). */
@@ -40,7 +41,7 @@ export interface Ui {
   flashAccent: boolean
   /** Library tab: an album is open (otherwise the album list shows). */
   libraryAlbum: boolean
-  toast: ToastSpec | null
+  notice: Notice | null
   banner: string | null
   dialog: DialogSpec | null
   shared: SharedPayload | null
@@ -107,7 +108,7 @@ export interface Actions {
   saveSongAsNew: () => void
   updateSong: () => void
   revertSong: () => void
-  /** Cut the deck loose from its song (tempo, bar and playback stay; auto-advance turns off), with Undo. */
+  /** Cut the deck loose from its song (tempo, bar and playback stay; auto-advance turns off). */
   unloadSong: () => void
   renameSong: (song: Song) => void
   moveSongBy: (song: Song, delta: -1 | 1) => void
@@ -129,7 +130,6 @@ export interface Actions {
   importJson: () => void
   // overlays
   closeDialog: () => void
-  dismissToast: () => void
   dismissBanner: () => void
 }
 

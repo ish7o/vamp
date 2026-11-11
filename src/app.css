@@ -165,6 +165,8 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .field > label, .field > .lbl { font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
 .hint { font-size: .75rem; color: var(--dim); line-height: 1.4; }
 .hint.warn { color: var(--warn); font-weight: 800; }
+/* The result of a button, shown under it for a few seconds ("Backup copied"). */
+.notice { font-size: .75rem; font-weight: 800; color: var(--text); line-height: 1.4; }
 .text-input {
   min-height: var(--hit); width: 100%; padding: 0 12px;
   background: var(--bg); border: 1px solid var(--line-hi); color: var(--text);

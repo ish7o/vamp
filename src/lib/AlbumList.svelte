@@ -48,6 +48,7 @@
           <button type="button" class="btn" disabled={album.songs.length === 0} onclick={() => ctrl.act.shareAlbum(album)}>Share</button>
           <button type="button" class="btn danger" onclick={() => ctrl.act.deleteAlbum(album)}>Delete</button>
         </div>
+        {#if ctrl.ui.notice?.key === `share:${album.id}`}<p class="notice" role="status">{ctrl.ui.notice.text}</p>{/if}
       {/if}
     {/if}
   {:else}

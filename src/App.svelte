@@ -102,7 +102,8 @@
   let audioSessionSet = false
   let wakeLockSentinel: WakeLockSentinel | null = null
 
-  // Chromium's install prompt, kept from `beforeinstallprompt` until the user asks for it.
+  // Chromium's install prompt, kept from `beforeinstallprompt` until the user asks for it. Not
+  // cancelled, so the browser can still offer its own install banner.
   type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
   let installPrompt: InstallPromptEvent | null = $state(null)
   let installed = $state(isStandalone())
@@ -110,7 +111,6 @@
   const isIos = typeof navigator !== 'undefined'
     && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
   function handleInstallPrompt(e: Event) {
-    e.preventDefault()
     installPrompt = e as InstallPromptEvent
   }
   function handleInstalled() {

@@ -58,8 +58,7 @@ Domain logic is pure and lives in `src/domain/`. Infrastructure sits at the edge
 Other docs: `DESIGN.md` (visual system, tokens, component specs), `PRODUCT.md` (users,
 purpose, principles), `TODO.md` (open work).
 
-Non-core: `mocks/`, `animations.html`, `bpm-change-animations.html`, `test.html`
-are design prototypes, not part of the app. `.impeccable/` is design-tool state.
+Non-core: `.impeccable/` is design-tool state.
 
 ## Core mechanics (stable contracts)
 

@@ -1,5 +1,9 @@
 # TODO
 
+## Bugs
+
+- [ ] In selection mode, pressing a beat still plays the hold animation (the line along the bottom); it shouldn't while beats are selected
+
 ## Deck
 
 - [ ] Save the current deck as a new song in one step
@@ -16,6 +20,7 @@
 ## Library
 
 - [ ] Reorder songs
+- [ ] Merge a backup into the library instead of replacing it, choosing which songs and albums to bring in
 - [ ] Export a single song or album as a file
 - [ ] QR code or short link for sharing
 

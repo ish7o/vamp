@@ -102,20 +102,20 @@ export function toggleClick(grid: BeatGrid, scope: BeatScope, clickIndex: number
   )
 }
 
-/** Null when `raw` is not a usable grid. */
+/**
+ * Null when `raw` is not a grid at all. A damaged beat becomes a plain one-click beat
+ * instead of dropping the whole bar (and with it the song that holds it).
+ */
 export function validateGrid(raw: unknown): BeatGrid | null {
   if (!Array.isArray(raw) || raw.length < MIN_BLOCKS) return null
-  const grid: BeatGrid = []
-  for (const item of raw.slice(0, MAX_BLOCKS)) {
-    if (!item || typeof item !== 'object') return null
-    const o = item as Record<string, unknown>
-    if (typeof o.state !== 'string' || !BEAT_STATES.includes(o.state as BeatState)) return null
+  return raw.slice(0, MAX_BLOCKS).map((item): Beat => {
+    const o = item && typeof item === 'object' ? item as Record<string, unknown> : {}
+    const state = typeof o.state === 'string' && BEAT_STATES.includes(o.state as BeatState) ? o.state as BeatState : 'normal'
     const clicks = Array.isArray(o.clicks) && o.clicks.length >= MIN_CLICKS && o.clicks.length <= MAX_CLICKS && o.clicks.every(x => typeof x === 'boolean')
       ? [...o.clicks] as boolean[]
       : [true]
-    grid.push({ state: o.state as BeatState, clicks })
-  }
-  return grid
+    return { state, clicks }
+  })
 }
 
 function clamp(n: number, lo: number, hi: number): number {

@@ -134,17 +134,21 @@ export function movePreset(presets: MeterPreset[], index: number, delta: -1 | 1)
   return next
 }
 
-/** At most 8 presets with unique, non-empty names and valid bars; anything unusable gives the defaults. */
+/**
+ * At most 8 presets with unique, non-empty names and valid bars. An unusable preset is
+ * skipped on its own; the defaults come back only when nothing usable is left.
+ */
 export function validatePresets(raw: unknown): MeterPreset[] {
   if (!Array.isArray(raw)) return clonePresets(DEFAULT_PRESETS)
   const out: MeterPreset[] = []
-  for (const item of raw.slice(0, MAX_PRESETS)) {
-    if (!item || typeof item !== 'object') return clonePresets(DEFAULT_PRESETS)
+  for (const item of raw) {
+    if (out.length >= MAX_PRESETS) break
+    if (!item || typeof item !== 'object') continue
     const o = item as Record<string, unknown>
     const name = typeof o.name === 'string' ? cleanPresetName(o.name) : ''
     const grid = validateGrid(o.grid)
-    if (!name || !grid || out.some(p => p.name === name)) return clonePresets(DEFAULT_PRESETS)
+    if (!name || !grid || out.some(p => p.name === name)) continue
     out.push({ name, grid })
   }
-  return out
+  return out.length === 0 && raw.length > 0 ? clonePresets(DEFAULT_PRESETS) : out
 }

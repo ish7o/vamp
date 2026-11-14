@@ -41,11 +41,15 @@
   } from './domain/timeSignatures.ts'
   import type { Album, Library, Song } from './domain/library.ts'
   import {
+    MAX_ALBUMS,
+    MAX_SONGS_PER_LIST,
     addAlbum,
     addSong,
     adjacentSong,
     findSong,
+    hasRoomForAlbum,
     isDeckModified,
+    isListFull,
     moveSongBy,
     moveSongToAlbum,
     newId,
@@ -443,8 +447,13 @@
     }
   }
 
+  // Shown on every screen; the Deck has no room for an inline notice.
+  const LIST_FULL = `That list is full (${MAX_SONGS_PER_LIST} songs). Move or delete a song first.`
+  const ALBUMS_FULL = `You have the most albums there can be (${MAX_ALBUMS}). Delete one first.`
+
   function createSong(title: string) {
     if (!title.trim()) return
+    if (isListFull(library, appState.activeAlbumId)) { ui.banner = LIST_FULL; return }
     const song = ownedSong(title)
     commitLibrary(addSong(library, appState.activeAlbumId, song))
     appState.activeSongId = song.id
@@ -558,17 +567,20 @@
       loadSong(first, albumId)
       ui.tab = 'deck'
     },
-    newAlbum: () => openDialog({
-      kind: 'name', title: 'New album', label: 'Album name', value: '', confirmLabel: 'Create',
-      onSubmit: (name) => {
-        const clean = name.trim().toUpperCase().slice(0, 60)
-        if (!clean) return
-        const album: Album = { id: newId('album'), name: clean, songs: [] }
-        commitLibrary(addAlbum(library, album))
-        appState.activeAlbumId = album.id
-        ui.libraryAlbum = true
-      },
-    }),
+    newAlbum: () => {
+      if (!hasRoomForAlbum(library)) { ui.banner = ALBUMS_FULL; return }
+      openDialog({
+        kind: 'name', title: 'New album', label: 'Album name', value: '', confirmLabel: 'Create',
+        onSubmit: (name) => {
+          const clean = name.trim().toUpperCase().slice(0, 60)
+          if (!clean) return
+          const album: Album = { id: newId('album'), name: clean, songs: [] }
+          commitLibrary(addAlbum(library, album))
+          appState.activeAlbumId = album.id
+          ui.libraryAlbum = true
+        },
+      })
+    },
     renameAlbumTo: (album, name) => {
       const next = name.trim().toUpperCase()
       if (next && next !== album.name) commitLibrary(renameAlbum(library, album.id, next))
@@ -613,7 +625,10 @@
       onSubmit: (title) => { if (title.trim()) commitLibrary(renameSong(library, song.id, title.trim().toUpperCase())) },
     }),
     moveSongBy: (song, delta) => { commitLibrary(moveSongBy(library, song.id, delta)) },
-    moveSongTo: (song, albumId) => { commitLibrary(moveSongToAlbum(library, song.id, albumId)) },
+    moveSongTo: (song, albumId) => {
+      if (isListFull(library, albumId)) { ui.banner = LIST_FULL; return }
+      commitLibrary(moveSongToAlbum(library, song.id, albumId))
+    },
     deleteSong: (song) => openDialog({
       kind: 'confirm', title: 'Delete song', label: `Delete "${song.title}"?`, confirmLabel: 'Delete', danger: true,
       onSubmit: () => {
@@ -627,12 +642,14 @@
       if (!payload) return
       if (payload.kind === 'song') {
         const saved = saveImportedSong(library, payload.song, destination)
+        if (!saved) { ui.banner = destination.kind === 'new-album' ? ALBUMS_FULL : LIST_FULL; return }
         commitLibrary(saved.library)
         loadSong(saved.song, saved.albumId)
         ui.shared = null
         ui.tab = 'deck'
       } else {
         const saved = saveImportedAlbum(library, payload.album)
+        if (!saved) { ui.banner = ALBUMS_FULL; return }
         commitLibrary(saved.library)
         appState.activeAlbumId = saved.album.id
         ui.shared = null

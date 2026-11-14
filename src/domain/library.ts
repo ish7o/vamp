@@ -29,8 +29,9 @@ export interface Library {
 }
 
 const MAX_NAME_LENGTH = 60
-const MAX_SONGS_PER_LIST = 200
-const MAX_ALBUMS = 100
+/** Per list: each album, and the loose songs. Loading keeps only this many, so adding stops here. */
+export const MAX_SONGS_PER_LIST = 200
+export const MAX_ALBUMS = 100
 
 export function newId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
@@ -130,7 +131,17 @@ export function adjacentSong(songs: Song[], currentId: string | null, delta: num
   return songs[(idx + delta + songs.length) % songs.length]
 }
 
+export function isListFull(library: Library, albumId: string | null): boolean {
+  return songsIn(library, albumId).length >= MAX_SONGS_PER_LIST
+}
+
+export function hasRoomForAlbum(library: Library): boolean {
+  return library.albums.length < MAX_ALBUMS
+}
+
+/** Unchanged when the list is full. */
 export function addSong(library: Library, albumId: string | null, song: Song): Library {
+  if (isListFull(library, albumId)) return library
   if (albumId === null) return { ...library, songs: [...library.songs, song] }
   return {
     ...library,
@@ -145,7 +156,9 @@ export function removeSong(library: Library, songId: string): Library {
   }
 }
 
+/** Unchanged when there are already MAX_ALBUMS. */
 export function addAlbum(library: Library, album: Album): Library {
+  if (!hasRoomForAlbum(library)) return library
   return { ...library, albums: [...library.albums, album] }
 }
 
@@ -231,17 +244,22 @@ export type SongDestination =
   | { kind: 'album'; albumId: string }
   | { kind: 'new-album'; name: string }
 
-/** Imports always get fresh ids so a shared copy can never overwrite or alias a local song. */
+/**
+ * Imports always get fresh ids so a shared copy can never overwrite or alias a local song.
+ * Null when the destination has no room.
+ */
 export function saveImportedSong(
   library: Library,
   song: Song,
   destination: SongDestination,
-): { library: Library; song: Song; albumId: string | null } {
+): { library: Library; song: Song; albumId: string | null } | null {
   const copy = cloneSong(song, true)
   if (destination.kind === 'album' && library.albums.some(a => a.id === destination.albumId)) {
+    if (isListFull(library, destination.albumId)) return null
     return { library: addSong(library, destination.albumId, copy), song: copy, albumId: destination.albumId }
   }
   if (destination.kind === 'new-album') {
+    if (!hasRoomForAlbum(library)) return null
     const album: Album = {
       id: newId('album'),
       name: uniqueAlbumName(library, cleanName(destination.name, copy.title)),
@@ -249,10 +267,13 @@ export function saveImportedSong(
     }
     return { library: addAlbum(library, album), song: copy, albumId: album.id }
   }
+  if (isListFull(library, null)) return null
   return { library: addSong(library, null, copy), song: copy, albumId: null }
 }
 
-export function saveImportedAlbum(library: Library, album: Album): { library: Library; album: Album } {
+/** Null when there is no room for another album. */
+export function saveImportedAlbum(library: Library, album: Album): { library: Library; album: Album } | null {
+  if (!hasRoomForAlbum(library)) return null
   const copy = cloneAlbum(album, true)
   copy.name = uniqueAlbumName(library, copy.name)
   return { library: addAlbum(library, copy), album: copy }
@@ -294,6 +315,7 @@ export function moveSongToAlbum(library: Library, songId: string, albumId: strin
   const found = findSong(library, songId)
   if (!found || found.albumId === albumId) return library
   if (albumId !== null && !library.albums.some(a => a.id === albumId)) return library
+  if (isListFull(library, albumId)) return library
   return addSong(removeSong(library, songId), albumId, found.song)
 }
 

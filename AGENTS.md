@@ -168,7 +168,10 @@ clamps on Enter/blur, Escape reverts).
   development: there is no migration for older stored shapes; invalid data falls
   back to defaults.
 - Presets live in the settings (`cliknoet_settings.presets`), so they ride the debounced save and
-  JSON backups; they are not in the URL. Invalid presets fall back to `DEFAULT_PRESETS`.
+  JSON backups; they are not in the URL. An invalid preset is skipped on its own; only when
+  none survive do they fall back to `DEFAULT_PRESETS`. A damaged beat becomes a plain beat
+  instead of invalidating its bar. Library limits (200 songs per list, 100 albums) are
+  enforced when adding, moving or importing, with a banner message.
 - `resolveInitialSettings()` precedence: standalone PWA always uses saved
   settings; in a browser tab differing URL params override saved settings;
   otherwise saved settings; otherwise defaults.

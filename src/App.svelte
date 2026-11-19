@@ -65,6 +65,7 @@
   import { encodeToUrl } from './storage/url.ts'
   import { decodeShareHash, encodeShareLink, type ShareProblem, type SharedPayload } from './storage/share.ts'
   import { type BackupData, fileText, readImport } from './storage/backup.ts'
+  import { APP_VERSION, isNewerVersion } from './storage/format.ts'
   import {
     type LoadIssue,
     type UserSettings,
@@ -73,14 +74,18 @@
     getLoadIssues,
     isStandalone,
     loadHoldLearned,
+    loadLastSeenVersion,
     loadLibrary,
+    loadSettingsOpen,
     rescue,
     rescuedText,
     resolveInitialSettings,
     saveHoldLearned,
     saveLastQuery,
+    saveLastSeenVersion,
     saveLibrary,
     saveSettings,
+    saveSettingsOpen,
   } from './storage/persistence.ts'
 
   let appState: AppState = $state(DEFAULT_STATE)
@@ -109,6 +114,39 @@
     audioText = text
     ui.banner = text
   }
+  // A deployed build newer than this one: checked on start, when the tab comes back, and every 30 minutes.
+  // The banner shows only while stopped; dismissing it hides it until the next start.
+  const UPDATE_CHECK_MS = 30 * 60 * 1000
+  let updateDismissed = false
+  async function checkForUpdate() {
+    if (!import.meta.env.PROD || updateDismissed) return
+    try {
+      const res = await fetch('/version.json', { cache: 'no-store' })
+      if (!res.ok) return
+      const { version } = (await res.json()) as { version?: unknown }
+      if (typeof version === 'string' && isNewerVersion(version, APP_VERSION) && !updateDismissed) {
+        ui.update = { text: `Version ${version} is ready.`, reload: true }
+      }
+    } catch {
+      // Offline or not deployed: try again later.
+    }
+  }
+  function dismissUpdate() {
+    if (ui.update?.reload) updateDismissed = true
+    ui.update = null
+  }
+
+  // After an update, say so once and open What's new in Settings. A first visit just records the version.
+  function noteVersionSeen() {
+    const seen = loadLastSeenVersion()
+    if (seen === APP_VERSION) return
+    saveLastSeenVersion(APP_VERSION)
+    if (seen === null || !isNewerVersion(APP_VERSION, seen)) return
+    ui.update = { text: `Updated to ${APP_VERSION}. See What's new in Settings.`, reload: false }
+    const open = loadSettingsOpen()
+    if (!open.includes('changes')) saveSettingsOpen([...open, 'changes'])
+  }
+
   // The Deck tempo when a ramp run started; stopping returns to it.
   let rampFromBpm: number | null = $state(null)
   let noticeTimer: ReturnType<typeof setTimeout> | undefined
@@ -125,6 +163,7 @@
     flashAccent: false,
     notice: null,
     banner: null,
+    update: null,
     dialog: null,
     shared: null,
     tapBpm: null,
@@ -842,6 +881,7 @@
     if (!document.hidden) {
       clock.resume()
       if (appState.wakeLock) updateWakeLock()
+      void checkForUpdate()
     }
   }
 
@@ -854,6 +894,9 @@
     applySettings(resolveInitialSettings(search))
     ui.banner = loadIssueBanner(getLoadIssues())
     rescued = rescuedText() !== null
+    noteVersionSeen()
+    void checkForUpdate()
+    const updateTimer = setInterval(checkForUpdate, UPDATE_CHECK_MS)
 
     // The sync effect below rewrites the URL (dropping the fragment), so read the share link first.
     void openShareLink(location.hash)
@@ -865,6 +908,7 @@
       window.removeEventListener('appinstalled', handleInstalled)
       clearTimeout(noticeTimer)
       clearTimeout(tapClear)
+      clearInterval(updateTimer)
       if (wakeLockSentinel) wakeLockSentinel.release().catch(() => {})
     }
   })
@@ -910,7 +954,15 @@
 </script>
 
 <div class="app">
-  {#if ui.banner}<Banner />{/if}
+  {#if ui.banner}<Banner text={ui.banner} tone="warn" onDismiss={act.dismissBanner} />{/if}
+  {#if ui.update && !appState.running}
+    <Banner
+      text={ui.update.text}
+      tone="info"
+      action={ui.update.reload ? { label: 'Reload', run: () => location.reload() } : undefined}
+      onDismiss={dismissUpdate}
+    />
+  {/if}
 
   <main class="screens">
     {#if ui.tab === 'deck'}

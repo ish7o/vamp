@@ -178,7 +178,7 @@ clamps on Enter/blur, Escape reverts).
   current data to the rescue store, then restores everything (`applySettings`, preferences
   included). Song and album files open in the `SharedInbox`.
 - Storage keys are name-neutral: `mtr.settings`, `mtr.library` (`{ songs, albums }`) and
-  `mtr.device` (folded sections, hold hint, last query). Each is stored as
+  `mtr.device` (folded sections, hold hint, last query, last seen app version). Each is stored as
   `{ v, app, at, data }` (`format.ts`): `v` is the schema version (`SCHEMA`), `app` the
   `package.json` version (`__APP_VERSION__`, injected by `vite.config.ts`). Loading unwraps and
   runs `migrate()`, one step per schema bump; data from a newer schema is not read. Stored data
@@ -190,6 +190,8 @@ clamps on Enter/blur, Escape reverts).
   newer schema is not read and its key is never written this session. `getLoadIssues()` feeds
   one banner at start; Settings → Backup shows Copy rescued data / Discard while the rescue store
   has entries. Audio banners clear themselves (`audioBanner`); other banners stay until dismissed.
+  `Banner` takes props (`text`, `tone: 'warn' | 'info'`, optional `action`, `onDismiss`): warnings come
+  from `ui.banner`, version news from `ui.update`, so neither overwrites the other.
 - Presets live in the settings (`mtr.settings` → `presets`), so they ride the debounced save and
   JSON backups; they are not in the URL. An invalid preset is skipped on its own; only when
   none survive do they fall back to `DEFAULT_PRESETS`. A damaged beat becomes a plain beat
@@ -208,7 +210,12 @@ clamps on Enter/blur, Escape reverts).
 load as `/sw.js?v=<version>`, so each release is a new worker with caches `mtr-<version>-shell` /
 `-assets` (activate deletes all others). The build emits `/version.json` (`{ version }`), which the
 worker never caches. Settings → About shows `APP_VERSION` and `APP_BUILD` (`format.ts`: the first 7
-characters of `VERCEL_GIT_COMMIT_SHA`, else `local`). The manifest's `"id": "/"` is the installed app's identity: keep it when the name or
+characters of `VERCEL_GIT_COMMIT_SHA`, else `local`).
+In production `App.svelte` fetches `/version.json` (`no-store`) on start, when the tab becomes visible
+and every 30 minutes; a newer version (`isNewerVersion`, numeric `x.y.z`) sets `ui.update`: an `info`
+banner with Reload, shown only while stopped; dismissing it hides it until the next start. On start,
+`noteVersionSeen()` compares `APP_VERSION` with `mtr.device` `lastSeenVersion`: after an update it shows
+"Updated to X" once and opens What's new; a first visit only records the version. The manifest's `"id": "/"` is the installed app's identity: keep it when the name or
 `start_url` changes.
 
 ### Releases

@@ -1,6 +1,6 @@
 # Versioning plan (Release step 2 in TODO.md)
 
-Status: planned 2026-11-19, not built yet. Build one step at a time, one commit per step.
+Status: planned and built 2026-11-19, one commit per step.
 
 ## Context
 

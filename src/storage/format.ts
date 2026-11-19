@@ -14,6 +14,22 @@ export const APP_VERSION: string = typeof __APP_VERSION__ === 'string' ? __APP_V
 /** The deployed commit (7 characters) or 'local' (injected by Vite); 'dev' when run outside a build. */
 export const APP_BUILD: string = typeof __APP_BUILD__ === 'string' ? __APP_BUILD__ : 'dev'
 
+function versionParts(v: string): number[] | null {
+  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(v.trim())
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null
+}
+
+/** `a` is a later `x.y.z` than `b`, compared as numbers (0.10.0 > 0.9.0). False when either isn't `x.y.z`. */
+export function isNewerVersion(a: string, b: string): boolean {
+  const pa = versionParts(a)
+  const pb = versionParts(b)
+  if (!pa || !pb) return false
+  for (let i = 0; i < 3; i++) {
+    if (pa[i] !== pb[i]) return pa[i] > pb[i]
+  }
+  return false
+}
+
 /** Stored documents, plus the kinds of backup and export file. */
 export type DocKind = 'settings' | 'library' | 'device' | 'rescue' | 'backup' | 'song' | 'album'
 

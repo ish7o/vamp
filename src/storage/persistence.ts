@@ -75,6 +75,8 @@ interface DeviceState {
   settingsOpen: string[]
   holdLearned: boolean
   lastQuery: string | null
+  /** The app version this device last started; tells an update from a first visit. */
+  lastSeenVersion: string | null
 }
 
 export const DEFAULT_USER_SETTINGS: UserSettings = {
@@ -307,6 +309,7 @@ function validateDevice(raw: unknown): DeviceState {
     settingsOpen: stringIds(o.settingsOpen),
     holdLearned: o.holdLearned === true,
     lastQuery: typeof o.lastQuery === 'string' ? o.lastQuery : null,
+    lastSeenVersion: typeof o.lastSeenVersion === 'string' ? o.lastSeenVersion : null,
   }
 }
 
@@ -339,6 +342,9 @@ export const savePracticeClosed = (ids: string[]) => setDevice({ practiceClosed:
 // Settings sections start closed, so the opened ones are stored.
 export const loadSettingsOpen = (): string[] => [...getDevice().settingsOpen]
 export const saveSettingsOpen = (ids: string[]) => setDevice({ settingsOpen: [...ids] })
+
+export const loadLastSeenVersion = (): string | null => getDevice().lastSeenVersion
+export const saveLastSeenVersion = (version: string) => setDevice({ lastSeenVersion: version })
 
 /** Resolve initial settings using precedence strategy between localStorage and URL params */
 export function resolveInitialSettings(search: string): UserSettings {

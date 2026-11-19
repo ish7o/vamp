@@ -42,7 +42,10 @@ export interface Ui {
   /** Library tab: an album is open (otherwise the album list shows). */
   libraryAlbum: boolean
   notice: Notice | null
+  /** A warning (load problems, audio, full lists); stays until dismissed or fixed. */
   banner: string | null
+  /** News about the app's version, kept apart from `banner` so neither overwrites the other. Shown only while stopped. */
+  update: { text: string; reload: boolean } | null
   dialog: DialogSpec | null
   shared: SharedPayload | null
   /** Result of the last tap-tempo run, shown briefly. */

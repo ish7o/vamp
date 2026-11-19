@@ -75,6 +75,8 @@ export interface View {
   rampStartBpm: number
   /** How the app can be installed here: the browser's prompt, the iOS Share menu, or not at all/already. */
   install: 'prompt' | 'ios' | 'none'
+  /** Data was kept aside on this device (unreadable, trimmed, or replaced by an import). */
+  rescued: boolean
 }
 
 export interface Actions {
@@ -130,6 +132,10 @@ export interface Actions {
   setLeftHanded: (on: boolean) => void
   exportJson: () => void
   importJson: () => void
+  /** Copy the rescued data as text (only when `view.rescued`). */
+  copyRescued: () => void
+  /** Asks first. */
+  discardRescued: () => void
   /** Show the browser's install prompt (only when `view.install` is 'prompt'). */
   install: () => void
   // overlays

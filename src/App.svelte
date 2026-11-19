@@ -66,9 +66,13 @@
   import { encodeToUrl } from './storage/url.ts'
   import { decodeShareParams, encodeShareLink, type SharedPayload } from './storage/share.ts'
   import {
+    type LoadIssue,
+    clearRescue,
     extractUserSettings,
+    getLoadIssues,
     loadHoldLearned,
     loadLibrary,
+    rescuedText,
     resolveInitialSettings,
     saveLastQuery,
     saveHoldLearned,
@@ -80,6 +84,30 @@
 
   let appState: AppState = $state(DEFAULT_STATE)
   let library: Library = $state(loadLibrary())
+  let rescued = $state(rescuedText() !== null)
+
+  /** One banner for whatever went wrong loading saved data; a newer version matters most. */
+  function loadIssueBanner(issues: LoadIssue[]): string | null {
+    if (issues.some((i) => i.problem === 'newer')) {
+      return 'Your data was saved by a newer version. Reload to update; changes made here are not saved.'
+    }
+    const unreadable = issues.filter((i) => i.problem === 'unreadable').map((i) => i.kind)
+    if (unreadable.length > 0) {
+      return `Your saved ${unreadable.join(' and ')} couldn't be read. A copy was kept in Settings, Backup.`
+    }
+    if (issues.some((i) => i.problem === 'trimmed')) {
+      return 'Some songs couldn\'t be loaded. A copy of the full library was kept in Settings, Backup.'
+    }
+    return null
+  }
+
+  // Audio problems clear themselves once audio runs; other banners stay until dismissed.
+  let audioText: string | null = null
+  function audioBanner(text: string | null) {
+    if (text === null && ui.banner !== audioText) return
+    audioText = text
+    ui.banner = text
+  }
   // The Deck tempo when a ramp run started; stopping returns to it.
   let rampFromBpm: number | null = $state(null)
   let noticeTimer: ReturnType<typeof setTimeout> | undefined
@@ -180,6 +208,7 @@
     get status() { return status },
     get rampStartBpm() { return rampFromBpm ?? appState.bpm },
     get install() { return installed ? 'none' : installPrompt ? 'prompt' : isIos ? 'ios' : 'none' },
+    get rescued() { return rescued },
   }
 
   /* ---------------- overlays ---------------- */
@@ -218,13 +247,13 @@
     try {
       const AC = window.AudioContext || (window as any).webkitAudioContext
       if (!AC) {
-        ui.banner = 'This browser cannot play audio.'
+        audioBanner('This browser cannot play audio.')
         return
       }
       ctx = new AC()
       ctx.onstatechange = () => {
-        if (ctx?.state === 'running') ui.banner = null
-        else if (appState.running) ui.banner = 'Audio was stopped by the browser. Tap Play to resume.'
+        if (ctx?.state === 'running') audioBanner(null)
+        else if (appState.running) audioBanner('Audio was stopped by the browser. Tap Play to resume.')
       }
 
       // iOS unlock: play a silent buffer synchronously in the same gesture
@@ -313,10 +342,10 @@
   async function togglePlay() {
     await ensureAudio()
     if (ctx && ctx.state !== 'running') {
-      ui.banner = 'Audio is blocked by the browser. Tap Play again.'
+      audioBanner('Audio is blocked by the browser. Tap Play again.')
       return
     }
-    ui.banner = null
+    audioBanner(null)
     if (appState.running) {
       clock.stop()
     } else {
@@ -686,6 +715,21 @@
         openDialog({ kind: 'text', title: 'Backup', label: 'Select and copy everything below.', value: text, readonly: true, confirmLabel: 'Done', onSubmit: () => {} })
       }
     },
+    copyRescued: async () => {
+      const text = rescuedText()
+      if (!text) { rescued = false; return }
+      try {
+        await navigator.clipboard.writeText(text)
+        notify('rescue', 'Rescued data copied')
+      } catch (_) {
+        openDialog({ kind: 'text', title: 'Rescued data', label: 'Select and copy everything below.', value: text, readonly: true, confirmLabel: 'Done', onSubmit: () => {} })
+      }
+    },
+    discardRescued: () => openDialog({
+      kind: 'confirm', title: 'Discard rescued data', label: 'Delete the data kept aside on this device? Copy it first if you might need it.',
+      confirmLabel: 'Discard', danger: true,
+      onSubmit: () => { clearRescue(); rescued = false },
+    }),
     importJson: () => openDialog({
       kind: 'text', title: 'Import a backup', label: 'Paste Cliknoet backup text. It replaces your library.', value: '', confirmLabel: 'Import', onSubmit: importFromText,
     }),
@@ -776,6 +820,8 @@
     appState.leftHanded = initial.leftHanded
     appState.flash = initial.flash
     syncClock()
+    ui.banner = loadIssueBanner(getLoadIssues())
+    rescued = rescuedText() !== null
 
     // The sync effect below rewrites the URL, so read share params first.
     decodeShareParams(search).then((payload) => {

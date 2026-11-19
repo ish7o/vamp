@@ -47,7 +47,28 @@ export const STORAGE_KEYS = {
   device: 'mtr.device',
 } as const
 
+/** Copies of data that would otherwise be lost (unreadable, trimmed, or replaced by an import). */
+export const RESCUE_KEY = 'mtr.rescue'
+
 type StoredKind = keyof typeof STORAGE_KEYS
+
+/**
+ * Something on load the user should hear about. `unreadable` and `trimmed` kept a copy in
+ * the rescue store; `newer` means that key is not saved for the rest of the session.
+ */
+export interface LoadIssue {
+  kind: 'settings' | 'library'
+  problem: 'unreadable' | 'trimmed' | 'newer'
+}
+
+interface RescueEntry {
+  /** Where it came from: a storage key, or 'import' for data a backup import replaced. */
+  source: string
+  reason: string
+  at: string
+  /** The original text, untouched. */
+  raw: string
+}
 
 interface DeviceState {
   practiceClosed: string[]
@@ -178,28 +199,94 @@ export { validateRamp, validateMute, validateDuration }
 
 /* ---------------- stored documents ---------------- */
 
-/** The stored document's data at the current schema; null when missing or unreadable. */
-function readDoc(kind: StoredKind): unknown | null {
+const loadIssues: LoadIssue[] = []
+/** Keys holding data from a newer schema: never written, so that data survives this session. */
+const readOnly = new Set<StoredKind>()
+
+/** What went wrong while loading, for the app to tell the user once. */
+export function getLoadIssues(): LoadIssue[] {
+  return [...loadIssues]
+}
+
+type ReadResult =
+  | { status: 'missing' | 'unreadable' | 'newer' }
+  | { status: 'ok'; data: unknown; raw: string }
+
+function readDoc(kind: StoredKind): ReadResult {
+  let raw: string | null
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS[kind])
-    if (raw === null) return null
-    const doc = unwrap(kind, JSON.parse(raw))
-    return doc.ok ? doc.data : null
+    raw = localStorage.getItem(STORAGE_KEYS[kind])
   } catch (_) {
-    return null
+    return { status: 'missing' }
   }
+  if (raw === null) return { status: 'missing' }
+  let doc
+  try {
+    doc = unwrap(kind, JSON.parse(raw))
+  } catch (_) {
+    doc = { ok: false, reason: 'corrupt' } as const
+  }
+  if (doc.ok) return { status: 'ok', data: doc.data, raw }
+  if (doc.reason === 'newer') {
+    readOnly.add(kind)
+    return { status: 'newer' }
+  }
+  // Folded sections and hints aren't worth keeping.
+  if (kind !== 'device') rescue(STORAGE_KEYS[kind], 'unreadable', raw)
+  return { status: 'unreadable' }
 }
 
 function writeDoc(kind: StoredKind, data: unknown): void {
+  if (readOnly.has(kind)) return
   try {
     localStorage.setItem(STORAGE_KEYS[kind], JSON.stringify(wrap(data)))
   } catch (_) {}
 }
 
+function noteIssue(kind: LoadIssue['kind'], status: ReadResult['status']): void {
+  if (status === 'unreadable' || status === 'newer') loadIssues.push({ kind, problem: status })
+}
+
+/* ---------------- rescue store ---------------- */
+
+function readRescue(): RescueEntry[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(RESCUE_KEY) ?? 'null')
+    const doc = unwrap('rescue', parsed)
+    return doc.ok && Array.isArray(doc.data) ? doc.data as RescueEntry[] : []
+  } catch (_) {
+    return []
+  }
+}
+
+/** Keep `raw` before it is overwritten; one entry per source, the newest wins. */
+export function rescue(source: string, reason: string, raw: string): void {
+  const entries = readRescue().filter(e => e.source !== source)
+  entries.push({ source, reason, at: new Date().toISOString(), raw })
+  try {
+    localStorage.setItem(RESCUE_KEY, JSON.stringify(wrap(entries)))
+  } catch (_) {}
+}
+
+/** Everything rescued so far, as text to copy out; null when nothing was rescued. */
+export function rescuedText(): string | null {
+  const entries = readRescue()
+  return entries.length > 0 ? JSON.stringify(wrap(entries), null, 2) : null
+}
+
+export function clearRescue(): void {
+  try {
+    localStorage.removeItem(RESCUE_KEY)
+  } catch (_) {}
+}
+
+/* ---------------- settings ---------------- */
+
 /** Load settings from localStorage. Returns null if missing or failed. */
 export function loadSettings(): UserSettings | null {
-  const data = readDoc('settings')
-  return data === null ? null : validateSettings(data)
+  const doc = readDoc('settings')
+  noteIssue('settings', doc.status)
+  return doc.status === 'ok' ? validateSettings(doc.data) : null
 }
 
 /** Save settings to localStorage. */
@@ -226,7 +313,10 @@ function validateDevice(raw: unknown): DeviceState {
 let device: DeviceState | null = null
 
 function getDevice(): DeviceState {
-  device ??= validateDevice(readDoc('device'))
+  if (!device) {
+    const doc = readDoc('device')
+    device = validateDevice(doc.status === 'ok' ? doc.data : null)
+  }
   return device
 }
 
@@ -305,9 +395,42 @@ function freshDefaultLibrary(): Library {
 }
 
 /** Load the library from localStorage, falling back to the defaults. */
+function countLibrary(raw: unknown): { songs: number; albums: number } {
+  const o = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {}
+  const albums = Array.isArray(o.albums) ? o.albums : []
+  const songsIn = (a: unknown) => {
+    const s = a && typeof a === 'object' ? (a as Record<string, unknown>).songs : null
+    return Array.isArray(s) ? s.length : 0
+  }
+  return {
+    albums: albums.length,
+    songs: (Array.isArray(o.songs) ? o.songs.length : 0) + albums.reduce((n: number, a) => n + songsIn(a), 0),
+  }
+}
+
+/**
+ * Load the library from localStorage. The demo library is only for a first start: data that
+ * can't be read gives an empty library (its text is rescued first), and data that would lose
+ * songs or albums when checked is rescued before it can be saved over.
+ */
 export function loadLibrary(): Library {
-  const data = readDoc('library')
-  return (data !== null && validateLibrary(data)) || freshDefaultLibrary()
+  const doc = readDoc('library')
+  noteIssue('library', doc.status)
+  if (doc.status === 'missing') return freshDefaultLibrary()
+  if (doc.status !== 'ok') return { songs: [], albums: [] }
+  const valid = validateLibrary(doc.data)
+  if (!valid) {
+    rescue(STORAGE_KEYS.library, 'unreadable', doc.raw)
+    loadIssues.push({ kind: 'library', problem: 'unreadable' })
+    return { songs: [], albums: [] }
+  }
+  const before = countLibrary(doc.data)
+  const after = countLibrary(valid)
+  if (after.songs < before.songs || after.albums < before.albums) {
+    rescue(STORAGE_KEYS.library, 'trimmed', doc.raw)
+    loadIssues.push({ kind: 'library', problem: 'trimmed' })
+  }
+  return valid
 }
 
 /** Save the library to localStorage */

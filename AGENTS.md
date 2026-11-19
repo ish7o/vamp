@@ -172,6 +172,12 @@ clamps on Enter/blur, Escape reverts).
   runs `migrate()`, one step per schema bump; data from a newer schema is not read. Stored data
   must keep loading across releases: a shape change bumps `SCHEMA` and adds a migration step,
   while an optional field with a default needs neither.
+- Never lose data on load (`persistence.ts`): text that can't be read, and a library that would
+  lose songs or albums when validated, are copied to `mtr.rescue` before anything can save over
+  them. A missing library gives the demo; an unreadable one gives an empty library. Data from a
+  newer schema is not read and its key is never written this session. `getLoadIssues()` feeds
+  one banner at start; Settings → Backup shows Copy rescued data / Discard while the rescue store
+  has entries. Audio banners clear themselves (`audioBanner`); other banners stay until dismissed.
 - Presets live in the settings (`mtr.settings` → `presets`), so they ride the debounced save and
   JSON backups; they are not in the URL. An invalid preset is skipped on its own; only when
   none survive do they fall back to `DEFAULT_PRESETS`. A damaged beat becomes a plain beat

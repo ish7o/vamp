@@ -11,7 +11,7 @@ export const SCHEMA = 1
 /** The app version from package.json (injected by Vite); 'dev' when run outside a build. */
 export const APP_VERSION: string = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev'
 
-export type DocKind = 'settings' | 'library' | 'device' | 'backup'
+export type DocKind = 'settings' | 'library' | 'device' | 'rescue' | 'backup'
 
 export interface Stored<T = unknown> {
   /** Schema version that wrote it. */

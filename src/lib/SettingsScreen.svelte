@@ -150,6 +150,14 @@
     </div>
     <Notice key="backup" />
     <p class="hint">A backup holds your songs, albums and settings as text you can keep anywhere.</p>
+    {#if ctrl.view.rescued}
+      <div class="two">
+        <button type="button" class="btn" onclick={ctrl.act.copyRescued}>Copy rescued data</button>
+        <button type="button" class="btn danger" onclick={ctrl.act.discardRescued}>Discard</button>
+      </div>
+      <Notice key="rescue" />
+      <p class="hint">Data that couldn't be loaded, or that an import replaced, was kept here so nothing is lost.</p>
+    {/if}
   </section>
 
   {#if ctrl.view.install !== 'none'}

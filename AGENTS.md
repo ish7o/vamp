@@ -43,6 +43,7 @@ Domain logic is pure and lives in `src/domain/`. Infrastructure sits at the edge
     import helpers.
   - `bpm.ts` — clamp + Italian tempo marks.
   - `tempoRamp.ts`, `mutePattern.ts`, `duration.ts`, `sounds.ts`.
+  - `changelog.ts` — `parseChangelog` (`##` headings and `- ` bullets only) for Settings → What's new.
 - `src/audio/clock.ts` — `MetronomeClock`: Web Audio scheduling + callbacks.
 - `src/audio/scheduler-worker.ts` — worker ticker that drives look-ahead.
 - `src/storage/format.ts` — pure: `SCHEMA`, the `{ v, app, at, data }` wrapper, migrations.
@@ -58,7 +59,7 @@ Domain logic is pure and lives in `src/domain/`. Infrastructure sits at the edge
 - `src/app.css` — theme tokens (CSS vars) and responsive size tokens.
 
 Other docs: `DESIGN.md` (visual system, tokens, component specs), `PRODUCT.md` (users,
-purpose, principles), `TODO.md` (open work).
+purpose, principles), `TODO.md` (open work), `CHANGELOG.md` (user-facing release notes, shown in the app).
 
 Non-core: `.impeccable/` is design-tool state.
 
@@ -132,7 +133,8 @@ preset draft from `createDraftBar` (`draftBar.svelte.ts`); both use the same pur
 Settings edits presets inline: Edit/New opens `PresetEditor` (name, the same bar row and click editor,
 Copy the Deck's bar, Delete) and nothing is saved until Accept. The presets section folds like a Practice
 section (a `PracticeSection` without the switch); it starts closed and the opened ones are kept per
-device in `mtr.device`.
+device in `mtr.device`. "What's new" folds the same way and renders `CHANGELOG.md` (imported `?raw`);
+`## Unreleased` shows only in development, and the section is hidden while nothing else is there.
 The Deck is three zones: pattern on top (bar row with a +/- column at the end that adds or removes the last beat; at most two rows of up to 8 beats; click dots grouped in balanced rows; click editor whose tiles are grouped the same way with the -/+ buttons at the far right),
 the BPM readout exactly in the middle, a column of tempo buttons on each side of it (-5 -1 half Tap | +5 +1 double Count-in), presets, song cue and Play below. Touch
 size (`--hit`) is set by `DeckScreen` from the screen size and steps down until the readout is
@@ -208,6 +210,16 @@ load as `/sw.js?v=<version>`, so each release is a new worker with caches `mtr-<
 worker never caches. Settings → About shows `APP_VERSION` and `APP_BUILD` (`format.ts`: the first 7
 characters of `VERCEL_GIT_COMMIT_SHA`, else `local`). The manifest's `"id": "/"` is the installed app's identity: keep it when the name or
 `start_url` changes.
+
+### Releases
+
+`CHANGELOG.md` is written by hand for users; commit messages stay developer-facing. Add user-visible
+changes under `## Unreleased` as they land. To release, by hand:
+
+1. Move the `## Unreleased` items under `## X.Y.Z (YYYY-MM-DD)` in `CHANGELOG.md`.
+2. Set `"version"` in `package.json`.
+3. Commit `chore(release): vX.Y.Z`, then `git tag vX.Y.Z`.
+4. Push with tags; Vercel deploys from master.
 
 ## Invariants and sharp edges
 

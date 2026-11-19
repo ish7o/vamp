@@ -1,0 +1,15 @@
+# Changelog
+
+Written for the people who use the app; Settings → What's new shows it. Each release moves the
+`Unreleased` items under a `## X.Y.Z (YYYY-MM-DD)` heading. Only `##` headings and `- ` bullets are read.
+
+## Unreleased
+
+- Drag the tempo up and down, tap it in, or step it by 1 or 5, half or double.
+- Build any bar: 1 to 16 beats, each accented, normal, quiet or off, with 1 to 13 clicks you can mute one by one.
+- Time signature presets on the Deck, which you can rename, edit and reorder in Settings.
+- A count-in of one or two bars before the music starts.
+- Practice: a tempo ramp towards a target, a gap click that drops bars to test your time, and an auto stop that can move on to the next song.
+- Songs and albums in the Library, with share links for a song or a whole album.
+- Backups you can copy and import, and a rescue copy of anything that couldn't be loaded.
+- Works offline once installed, and keeps everything on this device.

@@ -10,8 +10,8 @@ Do these in order, one commit per step. The formats are described in `docs/forma
    - [x] Rescue copy before overwriting broken or newer data; an older build never saves over newer data
    - [x] Share links in `#s=…` with a reason when they fail; self-describing backup files; one import for files, text and links
    - [x] Manifest `"id": "/"`
-2. Versioning
-   - [ ] `npm run build` runs `check` first, so Vercel won't deploy broken code
+2. Versioning (planned in `docs/versioning-plan.md`)
+   - [x] `npm run build` runs `check` first, so Vercel won't deploy broken code
    - [ ] Version from `package.json` shown in Settings and used in the service-worker cache name
    - [ ] `CHANGELOG.md`, readable in Settings
    - [ ] "New version ready" banner, shown only while stopped

@@ -11,7 +11,7 @@ Node 18+; the repo uses `package-lock.json`, so use npm.
 
 - Install deps: `npm install`
 - Dev server: `npm run dev`
-- Production build: `npm run build`
+- Production build: `npm run build` (runs `check` first, so a type error stops the Vercel deploy)
 - Preview build: `npm run preview`
 - Type/lint gate: `npm run check` (svelte-check + tsc). Run this after any change.
 

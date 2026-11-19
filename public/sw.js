@@ -1,7 +1,8 @@
-const APP = 'cliknoet'
-const VERSION = 'v1'
-const SHELL = `${APP}-${VERSION}-shell`
-const ASSETS = `${APP}-${VERSION}-assets`
+// Registered as /sw.js?v=<app version>, so each release installs a new worker with its own caches;
+// activate deletes every other cache, including those of older releases.
+const VERSION = new URL(self.location.href).searchParams.get('v') || 'unknown'
+const SHELL = `mtr-${VERSION}-shell`
+const ASSETS = `mtr-${VERSION}-assets`
 const SHELL_URLS = ['/', '/index.html', '/manifest.webmanifest']
 const MAX_ASSETS = 200
 
@@ -26,6 +27,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
+  // Always from the network: it is how a running copy learns about a new release.
+  if (url.pathname === '/version.json') return
 
   // App shell navigations: fresh from network when online, cached copy when offline.
   if (request.destination === 'document') {

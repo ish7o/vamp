@@ -4,6 +4,7 @@
   import { SOUNDS } from '../domain/sounds.ts'
   import type { Theme } from '../domain/state.ts'
   import { MAX_PRESETS, PRESET_NAME_MAX, barSummary, cleanPresetName, type MeterPreset } from '../domain/timeSignatures.ts'
+  import { APP_BUILD, APP_VERSION } from '../storage/format.ts'
   import { loadSettingsOpen, saveSettingsOpen } from '../storage/persistence.ts'
   import Notice from './Notice.svelte'
   import PracticeSection from './PracticeSection.svelte'
@@ -176,7 +177,8 @@
 
   <section class="panel">
     <h2>About</h2>
-    <p class="hint">Cliknoet is a metronome for drummers. It runs in your browser, works offline once installed, and keeps everything on this device. Development build.</p>
+    <p class="hint">Cliknoet is a metronome for drummers. It runs in your browser, works offline once installed, and keeps everything on this device.</p>
+    <p class="hint">Version {APP_VERSION} ({APP_BUILD})</p>
   </section>
 </div>
 

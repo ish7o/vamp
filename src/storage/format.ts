@@ -11,6 +11,9 @@ export const SCHEMA = 1
 /** The app version from package.json (injected by Vite); 'dev' when run outside a build. */
 export const APP_VERSION: string = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev'
 
+/** The deployed commit (7 characters) or 'local' (injected by Vite); 'dev' when run outside a build. */
+export const APP_BUILD: string = typeof __APP_BUILD__ === 'string' ? __APP_BUILD__ : 'dev'
+
 /** Stored documents, plus the kinds of backup and export file. */
 export type DocKind = 'settings' | 'library' | 'device' | 'rescue' | 'backup' | 'song' | 'album'
 

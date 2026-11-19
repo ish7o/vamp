@@ -203,7 +203,10 @@ clamps on Enter/blur, Escape reverts).
 ### PWA
 
 `public/sw.js` and `public/manifest.webmanifest`; the service worker registers on
-load. The manifest's `"id": "/"` is the installed app's identity: keep it when the name or
+load as `/sw.js?v=<version>`, so each release is a new worker with caches `mtr-<version>-shell` /
+`-assets` (activate deletes all others). The build emits `/version.json` (`{ version }`), which the
+worker never caches. Settings → About shows `APP_VERSION` and `APP_BUILD` (`format.ts`: the first 7
+characters of `VERCEL_GIT_COMMIT_SHA`, else `local`). The manifest's `"id": "/"` is the installed app's identity: keep it when the name or
 `start_url` changes.
 
 ## Invariants and sharp edges

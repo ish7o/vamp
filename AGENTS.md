@@ -203,7 +203,8 @@ clamps on Enter/blur, Escape reverts).
 ### PWA
 
 `public/sw.js` and `public/manifest.webmanifest`; the service worker registers on
-load.
+load. The manifest's `"id": "/"` is the installed app's identity: keep it when the name or
+`start_url` changes.
 
 ## Invariants and sharp edges
 

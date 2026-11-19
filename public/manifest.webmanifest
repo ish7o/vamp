@@ -1,4 +1,5 @@
 {
+  "id": "/",
   "name": "cliknoet — drummer metronome",
   "short_name": "cliknoet",
   "description": "A drummer's metronome: swipe to scrub tempo, tap tempo, editable beat grids and subdivisions.",

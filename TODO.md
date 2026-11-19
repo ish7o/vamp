@@ -9,7 +9,7 @@ Do these in order, one commit per step. The formats are described in `docs/forma
    - [x] Storage keys `mtr.settings` / `mtr.library` / `mtr.device`, each with a version and a chain of migrations
    - [x] Rescue copy before overwriting broken or newer data; an older build never saves over newer data
    - [x] Share links in `#s=…` with a reason when they fail; self-describing backup files; one import for files, text and links
-   - [ ] Manifest `"id": "/"`
+   - [x] Manifest `"id": "/"`
 2. Versioning
    - [ ] `npm run build` runs `check` first, so Vercel won't deploy broken code
    - [ ] Version from `package.json` shown in Settings and used in the service-worker cache name

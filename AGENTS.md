@@ -48,7 +48,8 @@ Domain logic is pure and lives in `src/domain/`. Infrastructure sits at the edge
 - `src/storage/format.ts` — pure: `SCHEMA`, the `{ v, app, at, data }` wrapper, migrations.
 - `src/storage/persistence.ts` — localStorage load/validate/save + precedence.
 - `src/storage/url.ts` — encode/decode the live-config URL `?b=&g=&c=&k=`.
-- `src/storage/share.ts` — `?shared=true&data=` song/album share links.
+- `src/storage/share.ts` — `#s=` song/album share links.
+- `src/storage/backup.ts` — backup/export files and reading pasted import text.
 - `src/lib/` — screens, one per bottom tab (`DeckScreen`, `PracticeScreen`, `LibraryScreen`,
   `SettingsScreen`) and parts (`TempoPanel`, `TempoSide`, `BarRow`, `ClickEditor`, `PresetChips`,
   `PresetEditor`, `SongCueRow`, `ModifiedBar`, `TransportRow`, `PracticeSection`, `Stepper`,
@@ -158,13 +159,22 @@ clamps on Enter/blur, Escape reverts).
 - URL `?b=<bpm>&g=<grid>&c=<clicks>&k=<muted>` encodes the live deck. `g`
   is a digit string mapping states to `0..3`; `c` is one click count for all beats or
   `1.2.3` per beat (absent = 1); `k` lists per-beat 1/0 click masks (absent = none
-  muted).
-- Share links: `?shared=true&data=<payload>` carries one song or album
-  (`share.ts`: compact tuples -> JSON -> deflate-raw when available -> base64url).
-  Decoding is size-capped and every field is re-validated (`validateSong`/`validateAlbum`).
-  `App.onMount` reads the params before the sync effect rewrites the URL, then
+  muted). A missing, empty or non-numeric `b` keeps the current tempo. Once released, these
+  letters never change meaning: unknown params are ignored and a new meaning gets a new letter.
+- Share links: `#s=<payload>` in the fragment carries one song or album
+  (`share.ts`: `{ v: SCHEMA, t, d }` with compact tuples -> JSON -> deflate-raw when available ->
+  base64url). A song's practice settings are a small block holding only values that differ from
+  `LINK_DEFAULTS`, which are frozen: never change them; a new field gets a new key. Decoding is
+  size-capped, every field is re-validated (`validateSong`/`validateAlbum`), and a failure
+  returns why (`corrupt`, `too-large`, `newer`, `unsupported`), shown in the banner.
+  `App.onMount` reads the fragment before the sync effect rewrites the URL, then
   the inline `SharedInbox` panel (Library tab) offers: save (song -> album / new album / loose), load only, dismiss.
   Imported songs/albums always get fresh ids.
+- Backup and export files (`backup.ts`): `{ format: 'mtr', kind: 'backup' | 'song' | 'album', v,
+  app, at, data }`. `readImport()` takes any pasted text: a file of any kind, a share link, or an
+  old `{ version: 3 }` backup; anything else is "not a backup". A full backup asks first, copies the
+  current data to the rescue store, then restores everything (`applySettings`, preferences
+  included). Song and album files open in the `SharedInbox`.
 - Storage keys are name-neutral: `mtr.settings`, `mtr.library` (`{ songs, albums }`) and
   `mtr.device` (folded sections, hold hint, last query). Each is stored as
   `{ v, app, at, data }` (`format.ts`): `v` is the schema version (`SCHEMA`), `app` the

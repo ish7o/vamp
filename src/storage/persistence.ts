@@ -357,7 +357,7 @@ export function resolveInitialSettings(search: string): UserSettings {
     // apply the shared URL configuration over saved settings.
     if (urlData && search !== lastQuery) {
       const merged: UserSettings = { ...savedSettings }
-      if (urlData.bpm) merged.bpm = urlData.bpm
+      if (urlData.bpm !== null) merged.bpm = urlData.bpm
       if (urlData.grid.length > 0) {
         merged.grid = urlData.grid
         merged.meterName = null
@@ -372,7 +372,7 @@ export function resolveInitialSettings(search: string): UserSettings {
   // Initial use (no saved settings in localStorage):
   if (urlData) {
     const initial: UserSettings = { ...DEFAULT_USER_SETTINGS, grid: cloneGrid(DEFAULT_USER_SETTINGS.grid) }
-    initial.bpm = urlData.bpm
+    if (urlData.bpm !== null) initial.bpm = urlData.bpm
     if (urlData.grid.length > 0) {
       initial.grid = urlData.grid
       initial.meterName = null

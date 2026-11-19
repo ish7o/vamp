@@ -8,7 +8,7 @@ Do these in order, one commit per step. The formats are described in `docs/forma
    - [x] Stop losing data: a damaged beat or preset no longer wipes the rest; the library limits apply when adding
    - [x] Storage keys `mtr.settings` / `mtr.library` / `mtr.device`, each with a version and a chain of migrations
    - [x] Rescue copy before overwriting broken or newer data; an older build never saves over newer data
-   - [ ] Share links in `#s=…` with a reason when they fail; self-describing backup files; one import for files, text and links
+   - [x] Share links in `#s=…` with a reason when they fail; self-describing backup files; one import for files, text and links
    - [ ] Manifest `"id": "/"`
 2. Versioning
    - [ ] `npm run build` runs `check` first, so Vercel won't deploy broken code

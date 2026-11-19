@@ -61,25 +61,26 @@
     saveImportedSong,
     songsIn,
     updateSong,
-    validateLibrary,
   } from './domain/library.ts'
   import { encodeToUrl } from './storage/url.ts'
-  import { decodeShareParams, encodeShareLink, type SharedPayload } from './storage/share.ts'
+  import { decodeShareHash, encodeShareLink, type ShareProblem, type SharedPayload } from './storage/share.ts'
+  import { type BackupData, fileText, readImport } from './storage/backup.ts'
   import {
     type LoadIssue,
+    type UserSettings,
     clearRescue,
     extractUserSettings,
     getLoadIssues,
+    isStandalone,
     loadHoldLearned,
     loadLibrary,
+    rescue,
     rescuedText,
     resolveInitialSettings,
-    saveLastQuery,
     saveHoldLearned,
+    saveLastQuery,
     saveLibrary,
     saveSettings,
-    validateSettings,
-    isStandalone,
   } from './storage/persistence.ts'
 
   let appState: AppState = $state(DEFAULT_STATE)
@@ -509,32 +510,83 @@
 
   /* ---------------- JSON backup ---------------- */
   function backupText(): string {
-    return JSON.stringify({ version: 3, exportedAt: new Date().toISOString(), settings: extractUserSettings(appState), library }, null, 2)
+    return fileText('backup', { settings: extractUserSettings(appState), library })
   }
 
-  function importFromText(raw: string) {
-    try {
-      const data = JSON.parse(raw)
-      const imported = validateLibrary(data.library)
-      if (imported) commitLibrary(imported)
-      if (data.settings) {
-        const valid = validateSettings(data.settings)
-        appState.bpm = valid.bpm
-        appState.grid = valid.grid
-        appState.meterName = valid.meterName
-        appState.presets = clonePresets(valid.presets)
-        appState.sound = valid.sound
-        appState.volume = valid.volume
-        appState.activeAlbumId = valid.activeAlbumId
-        appState.activeSongId = valid.activeSongId
-        normalizeSelection()
-        resetSelection()
-        syncClock()
-      }
-      notify('backup', 'Backup imported')
-    } catch (_) {
-      notify('backup', 'That is not a Cliknoet backup')
+  /** Everything saved settings hold, at start and when a backup is restored. */
+  function applySettings(s: UserSettings) {
+    appState.bpm = s.bpm
+    appState.grid = s.grid.length > 0 ? cloneGrid(s.grid) : createGrid(4)
+    appState.meterName = s.meterName
+    appState.presets = clonePresets(s.presets)
+    appState.sound = s.sound
+    appState.volume = s.volume
+    appState.wakeLock = s.wakeLock
+    appState.activeAlbumId = s.activeAlbumId
+    appState.activeSongId = s.activeSongId
+    normalizeSelection()
+    appState.ramp = { ...s.ramp }
+    appState.mute = { ...s.mute }
+    appState.duration = { ...s.duration }
+    appState.autoAdvance = s.autoAdvance
+    appState.countIn = s.countIn
+    appState.theme = s.theme
+    appState.largeType = s.largeType
+    appState.leftHanded = s.leftHanded
+    appState.flash = s.flash
+    syncClock()
+  }
+
+  const SHARE_PROBLEMS: Record<ShareProblem, string> = {
+    corrupt: 'This share link is broken or incomplete. Ask for a new one.',
+    'too-large': 'This share link is too large to open.',
+    newer: 'This share link was made with a newer version. Reload to update, then open it again.',
+    unsupported: 'This browser can\'t open compressed share links. Try a current browser.',
+  }
+
+  /** Show a `#s=` link's song or album in the Library inbox; false when there was no link. */
+  async function openShareLink(hash: string): Promise<boolean> {
+    const result = await decodeShareHash(hash)
+    if (!result) return false
+    if (result.ok) {
+      ui.shared = result.payload
+      ui.tab = 'library'
+    } else {
+      ui.banner = SHARE_PROBLEMS[result.reason]
     }
+    return true
+  }
+
+  function restoreBackup(data: BackupData) {
+    // The current data is kept aside first, so a wrong import can be undone by hand.
+    rescue('import', 'replaced by an imported backup', backupText())
+    rescued = true
+    commitLibrary(data.library)
+    applySettings(data.settings)
+    resetSelection()
+    notify('backup', 'Backup imported. Your previous data is kept below.')
+  }
+
+  function importFromText(text: string) {
+    const result = readImport(text)
+    if (!result.ok) {
+      notify('backup', result.reason === 'newer'
+        ? 'That backup was made with a newer version. Reload to update, then import again.'
+        : result.reason === 'corrupt' ? 'That backup is damaged and can\'t be imported.' : 'That isn\'t a backup or a share link.')
+      return
+    }
+    if (result.kind === 'link') { void openShareLink(result.hash); return }
+    if (result.kind === 'song') { ui.shared = { kind: 'song', song: result.song }; ui.tab = 'library'; return }
+    if (result.kind === 'album') { ui.shared = { kind: 'album', album: result.album }; ui.tab = 'library'; return }
+    const { data } = result
+    const songs = data.library.songs.length + data.library.albums.reduce((n, a) => n + a.songs.length, 0)
+    // The import dialog closes right after this returns, so open the confirm after it.
+    queueMicrotask(() => openDialog({
+      kind: 'confirm', title: 'Restore this backup?',
+      label: `Your library and settings are replaced by the backup (${data.library.albums.length} album${data.library.albums.length === 1 ? '' : 's'}, ${songs} song${songs === 1 ? '' : 's'}). Your current data is kept in Settings, Backup until you discard it.`,
+      confirmLabel: 'Restore', danger: true,
+      onSubmit: () => restoreBackup(data),
+    }))
   }
 
   /** Drop active ids that point at songs/albums that no longer exist. */
@@ -731,7 +783,7 @@
       onSubmit: () => { clearRescue(); rescued = false },
     }),
     importJson: () => openDialog({
-      kind: 'text', title: 'Import a backup', label: 'Paste Cliknoet backup text. It replaces your library.', value: '', confirmLabel: 'Import', onSubmit: importFromText,
+      kind: 'text', title: 'Import', label: 'Paste a backup, a song or album file, or a share link.', value: '', confirmLabel: 'Import', onSubmit: importFromText,
     }),
 
     install: async () => {
@@ -799,37 +851,12 @@
     document.addEventListener('keydown', handleKeydown)
     window.addEventListener('beforeinstallprompt', handleInstallPrompt)
     window.addEventListener('appinstalled', handleInstalled)
-    const initial = resolveInitialSettings(search)
-    appState.bpm = initial.bpm
-    appState.grid = initial.grid.length > 0 ? initial.grid : createGrid(4)
-    appState.meterName = initial.meterName
-    appState.presets = clonePresets(initial.presets)
-    appState.sound = initial.sound
-    appState.volume = initial.volume
-    appState.wakeLock = initial.wakeLock
-    appState.activeAlbumId = initial.activeAlbumId
-    appState.activeSongId = initial.activeSongId
-    normalizeSelection()
-    appState.ramp = initial.ramp
-    appState.mute = initial.mute
-    appState.duration = initial.duration
-    appState.autoAdvance = initial.autoAdvance
-    appState.countIn = initial.countIn
-    appState.theme = initial.theme
-    appState.largeType = initial.largeType
-    appState.leftHanded = initial.leftHanded
-    appState.flash = initial.flash
-    syncClock()
+    applySettings(resolveInitialSettings(search))
     ui.banner = loadIssueBanner(getLoadIssues())
     rescued = rescuedText() !== null
 
-    // The sync effect below rewrites the URL, so read share params first.
-    decodeShareParams(search).then((payload) => {
-      if (payload) {
-        ui.shared = payload
-        ui.tab = 'library'
-      }
-    })
+    // The sync effect below rewrites the URL (dropping the fragment), so read the share link first.
+    void openShareLink(location.hash)
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility)

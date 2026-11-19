@@ -2,7 +2,7 @@ import type { BeatGrid } from '../domain/beatGrid.ts'
 import { createBeat } from '../domain/beatGrid.ts'
 import type { BeatState } from '../domain/constants.ts'
 import { MAX_BLOCKS, MAX_CLICKS } from '../domain/constants.ts'
-import { BPM_DEFAULT, clampBpm } from '../domain/bpm.ts'
+import { clampBpm } from '../domain/bpm.ts'
 
 export interface EncodedState {
   bpm: number
@@ -36,13 +36,20 @@ export function hasUrlParams(search: string): boolean {
   return ['b', 'bpm', 'g', 'c', 'k'].some(k => params.has(k))
 }
 
-export function decodeFromUrl(search: string): EncodedState | null {
+export interface DecodedState {
+  /** Null when the URL has no usable tempo (`?b=` missing, empty or not a number). */
+  bpm: number | null
+  /** Empty when the URL carried no usable grid. */
+  grid: BeatGrid
+}
+
+export function decodeFromUrl(search: string): DecodedState | null {
   if (!hasUrlParams(search)) return null
   const params = new URLSearchParams(search)
 
-  const rawBpm = params.get('b') ?? params.get('bpm')
-  const bpmNum = rawBpm !== null ? Number(rawBpm) : NaN
-  const bpm = !isNaN(bpmNum) ? clampBpm(bpmNum) : BPM_DEFAULT
+  const rawBpm = (params.get('b') ?? params.get('bpm') ?? '').trim()
+  const bpmNum = rawBpm ? Number(rawBpm) : NaN
+  const bpm = Number.isFinite(bpmNum) ? clampBpm(bpmNum) : null
 
   const grid = decodeGridParts({
     g: params.get('g') ?? '',

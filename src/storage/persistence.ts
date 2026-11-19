@@ -16,6 +16,7 @@ import { DEFAULT_LIBRARY, cloneAlbum, cloneSong, validateLibrary } from '../doma
 import type { MeterPreset } from '../domain/timeSignatures.ts'
 import { DEFAULT_PRESETS, clonePresets, validatePresets } from '../domain/timeSignatures.ts'
 import { decodeFromUrl } from './url.ts'
+import { unwrap, wrap } from './format.ts'
 
 export interface UserSettings {
   bpm: number
@@ -38,12 +39,22 @@ export interface UserSettings {
   flash: boolean
 }
 
-export const SETTINGS_STORAGE_KEY = 'cliknoet_settings'
-export const LAST_QUERY_STORAGE_KEY = 'cliknoet_last_query'
-export const LIBRARY_STORAGE_KEY = 'cliknoet_library'
-export const HOLD_LEARNED_STORAGE_KEY = 'cliknoet_hold_learned'
-export const PRACTICE_CLOSED_STORAGE_KEY = 'cliknoet_practice_closed'
-export const SETTINGS_OPEN_STORAGE_KEY = 'cliknoet_settings_open'
+/** Name-neutral keys, so renaming the app never touches saved data. */
+export const STORAGE_KEYS = {
+  settings: 'mtr.settings',
+  library: 'mtr.library',
+  /** Per-device conveniences: folded sections, the hold hint, the last URL written. */
+  device: 'mtr.device',
+} as const
+
+type StoredKind = keyof typeof STORAGE_KEYS
+
+interface DeviceState {
+  practiceClosed: string[]
+  settingsOpen: string[]
+  holdLearned: boolean
+  lastQuery: string | null
+}
 
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   bpm: BPM_DEFAULT,
@@ -165,78 +176,79 @@ export function validateSettings(raw: unknown): UserSettings {
 
 export { validateRamp, validateMute, validateDuration }
 
-/** Load settings from localStorage. Returns null if missing or failed. */
-export function loadSettings(): UserSettings | null {
+/* ---------------- stored documents ---------------- */
+
+/** The stored document's data at the current schema; null when missing or unreadable. */
+function readDoc(kind: StoredKind): unknown | null {
   try {
-    const rawStr = localStorage.getItem(SETTINGS_STORAGE_KEY)
-    if (!rawStr) return null
-    const parsed = JSON.parse(rawStr)
-    return validateSettings(parsed)
+    const raw = localStorage.getItem(STORAGE_KEYS[kind])
+    if (raw === null) return null
+    const doc = unwrap(kind, JSON.parse(raw))
+    return doc.ok ? doc.data : null
   } catch (_) {
     return null
   }
+}
+
+function writeDoc(kind: StoredKind, data: unknown): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS[kind], JSON.stringify(wrap(data)))
+  } catch (_) {}
+}
+
+/** Load settings from localStorage. Returns null if missing or failed. */
+export function loadSettings(): UserSettings | null {
+  const data = readDoc('settings')
+  return data === null ? null : validateSettings(data)
 }
 
 /** Save settings to localStorage. */
 export function saveSettings(settings: UserSettings): void {
-  try {
-    const valid = validateSettings(settings)
-    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(valid))
-  } catch (_) {}
+  writeDoc('settings', validateSettings(settings))
 }
 
-/** Load last saved query string */
-export function getLastQuery(): string | null {
-  try {
-    return localStorage.getItem(LAST_QUERY_STORAGE_KEY)
-  } catch (_) {
-    return null
+/* ---------------- per-device conveniences ---------------- */
+
+function stringIds(raw: unknown): string[] {
+  return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === 'string') : []
+}
+
+function validateDevice(raw: unknown): DeviceState {
+  const o = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {}
+  return {
+    practiceClosed: stringIds(o.practiceClosed),
+    settingsOpen: stringIds(o.settingsOpen),
+    holdLearned: o.holdLearned === true,
+    lastQuery: typeof o.lastQuery === 'string' ? o.lastQuery : null,
   }
 }
 
-/** Save last query string */
-export function saveLastQuery(query: string): void {
-  try {
-    localStorage.setItem(LAST_QUERY_STORAGE_KEY, query)
-  } catch (_) {}
+let device: DeviceState | null = null
+
+function getDevice(): DeviceState {
+  device ??= validateDevice(readDoc('device'))
+  return device
 }
+
+function setDevice(patch: Partial<DeviceState>): void {
+  device = { ...getDevice(), ...patch }
+  writeDoc('device', device)
+}
+
+/** The last URL query the app wrote, to tell a pasted link from its own. */
+export const getLastQuery = (): string | null => getDevice().lastQuery
+export const saveLastQuery = (query: string) => setDevice({ lastQuery: query })
 
 /** The user has held a beat to select it at least once (hides the Deck hint for good). */
-export function loadHoldLearned(): boolean {
-  try {
-    return localStorage.getItem(HOLD_LEARNED_STORAGE_KEY) === '1'
-  } catch (_) {
-    return false
-  }
-}
+export const loadHoldLearned = (): boolean => getDevice().holdLearned
+export const saveHoldLearned = () => setDevice({ holdLearned: true })
 
-export function saveHoldLearned(): void {
-  try {
-    localStorage.setItem(HOLD_LEARNED_STORAGE_KEY, '1')
-  } catch (_) {}
-}
-
-/** Which Practice sections are folded shut, by id. Per device; missing = open. */
-function loadIds(key: string): string[] {
-  try {
-    const raw = JSON.parse(localStorage.getItem(key) ?? '[]')
-    return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === 'string') : []
-  } catch (_) {
-    return []
-  }
-}
-
-function saveIds(key: string, ids: string[]): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(ids))
-  } catch (_) {}
-}
-
-export const loadPracticeClosed = () => loadIds(PRACTICE_CLOSED_STORAGE_KEY)
-export const savePracticeClosed = (ids: string[]) => saveIds(PRACTICE_CLOSED_STORAGE_KEY, ids)
+/** Which Practice sections are folded shut, by id; missing = open. */
+export const loadPracticeClosed = (): string[] => [...getDevice().practiceClosed]
+export const savePracticeClosed = (ids: string[]) => setDevice({ practiceClosed: [...ids] })
 // Settings sections start closed, so the opened ones are stored.
-export const loadSettingsOpen = () => loadIds(SETTINGS_OPEN_STORAGE_KEY)
-export const saveSettingsOpen = (ids: string[]) => saveIds(SETTINGS_OPEN_STORAGE_KEY, ids)
+export const loadSettingsOpen = (): string[] => [...getDevice().settingsOpen]
+export const saveSettingsOpen = (ids: string[]) => setDevice({ settingsOpen: [...ids] })
 
 /** Resolve initial settings using precedence strategy between localStorage and URL params */
 export function resolveInitialSettings(search: string): UserSettings {
@@ -294,19 +306,11 @@ function freshDefaultLibrary(): Library {
 
 /** Load the library from localStorage, falling back to the defaults. */
 export function loadLibrary(): Library {
-  try {
-    const raw = localStorage.getItem(LIBRARY_STORAGE_KEY)
-    if (raw) {
-      const valid = validateLibrary(JSON.parse(raw))
-      if (valid) return valid
-    }
-  } catch (_) {}
-  return freshDefaultLibrary()
+  const data = readDoc('library')
+  return (data !== null && validateLibrary(data)) || freshDefaultLibrary()
 }
 
 /** Save the library to localStorage */
 export function saveLibrary(library: Library): void {
-  try {
-    localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(library))
-  } catch (_) {}
+  writeDoc('library', library)
 }

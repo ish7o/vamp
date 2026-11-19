@@ -45,6 +45,7 @@ Domain logic is pure and lives in `src/domain/`. Infrastructure sits at the edge
   - `tempoRamp.ts`, `mutePattern.ts`, `duration.ts`, `sounds.ts`.
 - `src/audio/clock.ts` — `MetronomeClock`: Web Audio scheduling + callbacks.
 - `src/audio/scheduler-worker.ts` — worker ticker that drives look-ahead.
+- `src/storage/format.ts` — pure: `SCHEMA`, the `{ v, app, at, data }` wrapper, migrations.
 - `src/storage/persistence.ts` — localStorage load/validate/save + precedence.
 - `src/storage/url.ts` — encode/decode the live-config URL `?b=&g=&c=&k=`.
 - `src/storage/share.ts` — `?shared=true&data=` song/album share links.
@@ -130,7 +131,7 @@ preset draft from `createDraftBar` (`draftBar.svelte.ts`); both use the same pur
 Settings edits presets inline: Edit/New opens `PresetEditor` (name, the same bar row and click editor,
 Copy the Deck's bar, Delete) and nothing is saved until Accept. The presets section folds like a Practice
 section (a `PracticeSection` without the switch); it starts closed and the opened ones are kept per
-device in `cliknoet_settings_open`.
+device in `mtr.device`.
 The Deck is three zones: pattern on top (bar row with a +/- column at the end that adds or removes the last beat; at most two rows of up to 8 beats; click dots grouped in balanced rows; click editor whose tiles are grouped the same way with the -/+ buttons at the far right),
 the BPM readout exactly in the middle, a column of tempo buttons on each side of it (-5 -1 half Tap | +5 +1 double Count-in), presets, song cue and Play below. Touch
 size (`--hit`) is set by `DeckScreen` from the screen size and steps down until the readout is
@@ -148,7 +149,7 @@ Practice settings are live like everything else: edits write `appState` directly
 the clock at the next bar (`onBar` re-runs `syncClock()`). There is no Apply step.
 Each tool is a `PracticeSection`: a header (short title, one-line description or, while
 closed, a summary; an on/off switch; `−`/`+` to fold). Sections fold in place, which is not a
-drawer; which ones are closed is a per-device convenience in `cliknoet_practice_closed`.
+drawer; which ones are closed is a per-device convenience in `mtr.device`.
 `Stepper` numbers are typeable (`inputmode="decimal"`, commas allowed; snaps to `step`,
 clamps on Enter/blur, Escape reverts).
 
@@ -164,10 +165,14 @@ clamps on Enter/blur, Escape reverts).
   `App.onMount` reads the params before the sync effect rewrites the URL, then
   the inline `SharedInbox` panel (Library tab) offers: save (song -> album / new album / loose), load only, dismiss.
   Imported songs/albums always get fresh ids.
-- Library storage: `cliknoet_library` (`{ songs, albums }`). The app is in
-  development: there is no migration for older stored shapes; invalid data falls
-  back to defaults.
-- Presets live in the settings (`cliknoet_settings.presets`), so they ride the debounced save and
+- Storage keys are name-neutral: `mtr.settings`, `mtr.library` (`{ songs, albums }`) and
+  `mtr.device` (folded sections, hold hint, last query). Each is stored as
+  `{ v, app, at, data }` (`format.ts`): `v` is the schema version (`SCHEMA`), `app` the
+  `package.json` version (`__APP_VERSION__`, injected by `vite.config.ts`). Loading unwraps and
+  runs `migrate()`, one step per schema bump; data from a newer schema is not read. Stored data
+  must keep loading across releases: a shape change bumps `SCHEMA` and adds a migration step,
+  while an optional field with a default needs neither.
+- Presets live in the settings (`mtr.settings` → `presets`), so they ride the debounced save and
   JSON backups; they are not in the URL. An invalid preset is skipped on its own; only when
   none survive do they fall back to `DEFAULT_PRESETS`. A damaged beat becomes a plain beat
   instead of invalidating its bar. Library limits (200 songs per list, 100 albums) are

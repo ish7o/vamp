@@ -7,7 +7,7 @@ dark, single-screen.
 
 ## Commands
 
-Node 18+; the repo uses `package-lock.json`, so use npm.
+Node 20.19+ or 22.12+ (Vite 8); the repo uses `package-lock.json`, so use npm.
 
 - Install deps: `npm install`
 - Dev server: `npm run dev`
@@ -17,11 +17,21 @@ Node 18+; the repo uses `package-lock.json`, so use npm.
 
 There is no test suite. `npm run check` is the verification gate.
 
+## Git workflow
+
+- Work on a branch, not on `master`: one branch per piece of work (`feat/…`, `fix/…`, `release/…`),
+  one commit per step, Conventional Commits. A step's doc updates (`AGENTS.md`, `TODO.md`,
+  `CHANGELOG.md`) go in its own commit, not a later one.
+- A pushed branch gets a Vercel preview at its own URL, with its own storage and service worker, so
+  production data is never touched. Test there, above all changes to storage, sharing or updates.
+- When it works, `git merge --ff-only` into `master`; pushing `master` deploys to production.
+- No separate staging branch: the branch preview is the test step.
+- Push only when asked.
+
 ## Stack
 
 - Svelte 5 (runes: `$state`, `$derived`, `$effect`, `$props`) + TypeScript + Vite.
 - Web Audio API for click synthesis; a Web Worker for look-ahead scheduling.
-- `unmute-ios-audio` dependency exists for iOS audio unlocking.
 
 ## Layout
 
@@ -29,7 +39,7 @@ Domain logic is pure and lives in `src/domain/`. Infrastructure sits at the edge
 
 - `src/App.svelte` — composition root: owns the single `appState`, audio unlock,
   library ops, and wires the clock; exposes everything to screens as a `Ctrl`
-  (`src/lib/ctrl.ts`: `state`, `ui`, `draft`, `view`, `act`) via Svelte context.
+  (`src/lib/ctrl.ts`: `state`, `ui`, `view`, `act`, `deck`) via Svelte context.
 - `src/domain/` — pure logic, no I/O:
   - `state.ts` — `AppState` shape and `DEFAULT_STATE`.
   - `constants.ts` — `BeatState`, beat/click limits (`MAX_BLOCKS` = 16, `MAX_CLICKS` = 13).
@@ -52,10 +62,7 @@ Domain logic is pure and lives in `src/domain/`. Infrastructure sits at the edge
 - `src/storage/share.ts` — `#s=` song/album share links.
 - `src/storage/backup.ts` — backup/export files and reading pasted import text.
 - `src/lib/` — screens, one per bottom tab (`DeckScreen`, `PracticeScreen`, `LibraryScreen`,
-  `SettingsScreen`) and parts (`TempoPanel`, `TempoSide`, `BarRow`, `ClickEditor`, `PresetChips`,
-  `PresetEditor`, `SongCueRow`, `ModifiedBar`, `TransportRow`, `PracticeSection`, `Stepper`,
-  `AlbumList`, `AlbumView`, `SharedInbox`, `Dialog`, `Banner`, `Notice`, `TabBar`, `PinnedTransport`),
-  plus helpers (`holdRepeat.ts`, `motion.ts`, `draftBar.svelte.ts`).
+  `SettingsScreen`), plus their parts and helpers.
 - `src/app.css` — theme tokens (CSS vars) and responsive size tokens.
 
 Other docs: `DESIGN.md` (visual system, tokens, component specs), `PRODUCT.md` (users,
@@ -117,8 +124,10 @@ deck; later deck edits do not write back to the song. The song row's ✕ (`unloa
 Feedback: there is no toast and no Undo. Deleting saved things (songs, albums, presets, restoring the
 default presets) asks first in a confirm `Dialog`; other actions just happen. A result the user needs
 (copy, share via clipboard, import) is a short `ui.notice` line under its button, keyed by `notify(key, text)`.
+`Banner` takes props (`text`, `tone: 'warn' | 'info'`, optional `action`, `onDismiss`): warnings come
+from `ui.banner`, version news from `ui.update`, so neither overwrites the other.
 
-### UI rules (redesign brief)
+### UI rules
 
 No dropdowns, popovers, drawers or sheets for editing; `<dialog>` only in `Dialog.svelte`
 (naming, delete confirmation, text/import). No swipe navigation (it conflicts with the
@@ -135,21 +144,19 @@ Copy the Deck's bar, Delete) and nothing is saved until Accept. The presets sect
 section (a `PracticeSection` without the switch); it starts closed and the opened ones are kept per
 device in `mtr.device`. "What's new" folds the same way and renders `CHANGELOG.md` (imported `?raw`);
 `## Unreleased` shows only in development, and the section is hidden while nothing else is there.
-The Deck is three zones: pattern on top (bar row with a +/- column at the end that adds or removes the last beat; at most two rows of up to 8 beats; click dots grouped in balanced rows; click editor whose tiles are grouped the same way with the -/+ buttons at the far right),
-the BPM readout exactly in the middle, a column of tempo buttons on each side of it (-5 -1 half Tap | +5 +1 double Count-in), presets, song cue and Play below. Touch
-size (`--hit`) is set by `DeckScreen` from the screen size and steps down until the readout is
-centred (within 15px) and nothing scrolls; short screens and 16 x 16 bars cannot always be centred.
+The Deck keeps the BPM readout in the middle: touch size (`--hit`) is set by `DeckScreen` from the
+screen size and steps down until the readout is centred (within 15px) and nothing scrolls; short
+screens and 16 x 16 bars cannot always be centred. What each screen holds is in `DESIGN.md`.
 
-Library is a two-level browser: the album list (search, Load, `•••` for Share/Delete) and the
-album view (back arrow, select-all editable name, Load, songs). `ui.libraryAlbum` says which
-shows; the browsed album id is `appState.activeAlbumId`. "Load album" loads its first song and
-makes it the cue album. Song numbers are display-only, never part of titles. `•••` panels
-slide open (`motionMs` returns 0 under reduced motion).
+Library is a two-level browser, album list and album view; `ui.libraryAlbum` says which shows and
+the browsed album id is `appState.activeAlbumId`. "Load album" loads its first song and makes it the
+cue album. Song numbers are display-only, never part of titles. Motion goes through `motionMs`,
+which returns 0 under reduced motion.
 
 ### Practice tab (ramp / gap click / auto stop)
 
 Practice settings are live like everything else: edits write `appState` directly and reach
-the clock at the next bar (`onBar` re-runs `syncClock()`). There is no Apply step.
+the clock at the next bar (`onBar` re-runs `syncClock()`).
 Each tool is a `PracticeSection`: a header (short title, one-line description or, while
 closed, a summary; an on/off switch; `−`/`+` to fold). Sections fold in place, which is not a
 drawer; which ones are closed is a per-device convenience in `mtr.device`.
@@ -190,8 +197,6 @@ clamps on Enter/blur, Escape reverts).
   newer schema is not read and its key is never written this session. `getLoadIssues()` feeds
   one banner at start; Settings → Backup shows Copy rescued data / Discard while the rescue store
   has entries. Audio banners clear themselves (`audioBanner`); other banners stay until dismissed.
-  `Banner` takes props (`text`, `tone: 'warn' | 'info'`, optional `action`, `onDismiss`): warnings come
-  from `ui.banner`, version news from `ui.update`, so neither overwrites the other.
 - Presets live in the settings (`mtr.settings` → `presets`), so they ride the debounced save and
   JSON backups; they are not in the URL. An invalid preset is skipped on its own; only when
   none survive do they fall back to `DEFAULT_PRESETS`. A damaged beat becomes a plain beat
@@ -209,14 +214,11 @@ clamps on Enter/blur, Escape reverts).
 `public/sw.js` and `public/manifest.webmanifest`; the service worker registers on
 load as `/sw.js?v=<version>`, so each release is a new worker with caches `mtr-<version>-shell` /
 `-assets` (activate deletes all others). The build emits `/version.json` (`{ version }`), which the
-worker never caches. Settings → About shows `APP_VERSION` and `APP_BUILD` (`format.ts`: the first 7
-characters of `VERCEL_GIT_COMMIT_SHA`, else `local`).
-In production `App.svelte` fetches `/version.json` (`no-store`) on start, when the tab becomes visible
-and every 30 minutes; a newer version (`isNewerVersion`, numeric `x.y.z`) sets `ui.update`: an `info`
-banner with Reload, shown only while stopped; dismissing it hides it until the next start. On start,
-`noteVersionSeen()` compares `APP_VERSION` with `mtr.device` `lastSeenVersion`: after an update it shows
-"Updated to X" once and opens What's new; a first visit only records the version. The manifest's `"id": "/"` is the installed app's identity: keep it when the name or
-`start_url` changes.
+worker never caches: the app polls it and offers a Reload when a newer version is out, only while
+stopped (never interrupt playback). Settings → About shows `APP_VERSION` and `APP_BUILD` (the commit
+on Vercel, else `local`).
+
+The manifest's `"id": "/"` is the installed app's identity: keep it when the name or `start_url` changes.
 
 ### Releases
 
@@ -244,8 +246,8 @@ See `TODO.md` for open work. Constraints worth knowing before changing things:
   needs a separate decision.
 - Very short screens: the Deck shows the presets as thin rows; only an extreme
   16x16 bar on a <640px screen scrolls the Deck.
-- No typed accent groups (`2+2+3`) or click-pattern macros since the Bar tab was removed;
-  meters come from presets (editable in Settings) plus tapping beats.
+- No typed accent groups (`2+2+3`) or click-pattern macros: meters come from presets (editable in
+  Settings) plus tapping beats.
 
 ## Conventions
 

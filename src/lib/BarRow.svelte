@@ -54,7 +54,8 @@
       bar.toggleSelect(i)
     }, HOLD_MS)
     press = { i, id: e.pointerId, x: e.clientX, y: e.clientY, timer, held: false }
-    holding = i
+    // In selection mode a tap already toggles the selection, so the hold has nothing to show.
+    holding = bar.selection.length > 0 ? -1 : i
   }
 
   function move(e: PointerEvent) {

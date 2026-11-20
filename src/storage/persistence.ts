@@ -238,11 +238,15 @@ function readDoc(kind: StoredKind): ReadResult {
   return { status: 'unreadable' }
 }
 
-function writeDoc(kind: StoredKind, data: unknown): void {
-  if (readOnly.has(kind)) return
+/** False when the browser refused the write (storage full or blocked); skipping a read-only key is not a failure. */
+function writeDoc(kind: StoredKind, data: unknown): boolean {
+  if (readOnly.has(kind)) return true
   try {
     localStorage.setItem(STORAGE_KEYS[kind], JSON.stringify(wrap(data)))
-  } catch (_) {}
+    return true
+  } catch (_) {
+    return false
+  }
 }
 
 function noteIssue(kind: LoadIssue['kind'], status: ReadResult['status']): void {
@@ -291,9 +295,9 @@ export function loadSettings(): UserSettings | null {
   return doc.status === 'ok' ? validateSettings(doc.data) : null
 }
 
-/** Save settings to localStorage. */
-export function saveSettings(settings: UserSettings): void {
-  writeDoc('settings', validateSettings(settings))
+/** Save settings to localStorage; false when the browser refused. */
+export function saveSettings(settings: UserSettings): boolean {
+  return writeDoc('settings', validateSettings(settings))
 }
 
 /* ---------------- per-device conveniences ---------------- */
@@ -439,7 +443,18 @@ export function loadLibrary(): Library {
   return valid
 }
 
-/** Save the library to localStorage */
-export function saveLibrary(library: Library): void {
-  writeDoc('library', library)
+/**
+ * The library another tab just saved, or null when it can't be used here (missing, unreadable, or
+ * from a newer schema, which also stops this tab from saving over it).
+ */
+export function reloadLibrary(): { library: Library } | { library: null; newer: boolean } {
+  const doc = readDoc('library')
+  if (doc.status !== 'ok') return { library: null, newer: doc.status === 'newer' }
+  const valid = validateLibrary(doc.data)
+  return valid ? { library: valid } : { library: null, newer: false }
+}
+
+/** Save the library to localStorage; false when the browser refused. */
+export function saveLibrary(library: Library): boolean {
+  return writeDoc('library', library)
 }

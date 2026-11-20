@@ -77,6 +77,7 @@
     loadLastSeenVersion,
     loadLibrary,
     loadSettingsOpen,
+    reloadLibrary,
     rescue,
     rescuedText,
     resolveInitialSettings,
@@ -86,6 +87,7 @@
     saveLibrary,
     saveSettings,
     saveSettingsOpen,
+    STORAGE_KEYS,
   } from './storage/persistence.ts'
 
   let appState: AppState = $state(DEFAULT_STATE)
@@ -113,6 +115,18 @@
     if (text === null && ui.banner !== audioText) return
     audioText = text
     ui.banner = text
+  }
+
+  // Storage full or blocked: say so when saving starts failing, and clear it once every save works
+  // again. Dismissed, it stays hidden until saving recovers and fails again.
+  const SAVE_FAILED = 'Changes can\'t be saved on this device: storage is full or turned off. Copy a backup in Settings to keep them.'
+  const saveFailing = new Set<'settings' | 'library'>()
+  function noteSave(kind: 'settings' | 'library', ok: boolean) {
+    const was = saveFailing.size > 0
+    if (ok) saveFailing.delete(kind)
+    else saveFailing.add(kind)
+    if (!was && saveFailing.size > 0) ui.banner = SAVE_FAILED
+    else if (was && saveFailing.size === 0 && ui.banner === SAVE_FAILED) ui.banner = null
   }
   // A deployed build newer than this one: checked on start, when the tab comes back, and every 30 minutes.
   // The banner shows only while stopped; dismissing it hides it until the next start.
@@ -477,7 +491,7 @@
   /* ---------------- library ---------------- */
   function commitLibrary(next: Library) {
     library = next
-    saveLibrary(library)
+    noteSave('library', saveLibrary(library))
   }
 
   function practiceOf(s: { ramp: AppState['ramp']; mute: AppState['mute']; duration: AppState['duration']; autoAdvance: boolean }): Practice {
@@ -885,8 +899,18 @@
     }
   }
 
+  // Another tab saved the library: take it over, so this tab's next edit doesn't save over it.
+  // (The event only reaches the other tabs, never the one that saved.)
+  function handleStorage(e: StorageEvent) {
+    if (e.key !== STORAGE_KEYS.library) return
+    const next = reloadLibrary()
+    if (next.library) library = next.library
+    else if (next.newer) ui.banner = loadIssueBanner([{ kind: 'library', problem: 'newer' }])
+  }
+
   onMount(() => {
     const search = location.search
+    window.addEventListener('storage', handleStorage)
     document.addEventListener('visibilitychange', handleVisibility)
     document.addEventListener('keydown', handleKeydown)
     window.addEventListener('beforeinstallprompt', handleInstallPrompt)
@@ -902,6 +926,7 @@
     void openShareLink(location.hash)
 
     return () => {
+      window.removeEventListener('storage', handleStorage)
       document.removeEventListener('visibilitychange', handleVisibility)
       document.removeEventListener('keydown', handleKeydown)
       window.removeEventListener('beforeinstallprompt', handleInstallPrompt)
@@ -931,7 +956,7 @@
 
     clearTimeout(syncTimer)
     syncTimer = setTimeout(() => {
-      saveSettings(settings)
+      noteSave('settings', saveSettings(settings))
       saveLastQuery(url)
       history.replaceState(null, '', url)
     }, 150)

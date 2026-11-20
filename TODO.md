@@ -21,9 +21,9 @@ Do these in order, one commit per step. The formats are described in `docs/forma
 
 ## Bugs
 
-- [ ] In selection mode, pressing a beat still plays the hold animation (the line along the bottom); it shouldn't while beats are selected
-- [ ] Two open tabs overwrite each other's library edits
-- [ ] Full or blocked storage fails silently; say so when saving doesn't work
+- [x] In selection mode, pressing a beat still plays the hold animation (the line along the bottom); it shouldn't while beats are selected
+- [x] Two open tabs overwrite each other's library edits
+- [x] Full or blocked storage fails silently; say so when saving doesn't work
 
 ## Deck
 

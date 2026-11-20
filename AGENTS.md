@@ -196,7 +196,11 @@ clamps on Enter/blur, Escape reverts).
   them. A missing library gives the demo; an unreadable one gives an empty library. Data from a
   newer schema is not read and its key is never written this session. `getLoadIssues()` feeds
   one banner at start; Settings → Backup shows Copy rescued data / Discard while the rescue store
-  has entries. Audio banners clear themselves (`audioBanner`); other banners stay until dismissed.
+  has entries. Audio banners clear themselves (`audioBanner`); so does the save-failure banner
+  (`noteSave`: shown when a settings or library write starts failing, cleared once both save again);
+  other banners stay until dismissed.
+- Open tabs: each tab keeps its own deck and settings, but a `storage` event for `mtr.library` makes the
+  other tabs take over the saved library (`reloadLibrary`), so a stale tab never saves over newer edits.
 - Presets live in the settings (`mtr.settings` → `presets`), so they ride the debounced save and
   JSON backups; they are not in the URL. An invalid preset is skipped on its own; only when
   none survive do they fall back to `DEFAULT_PRESETS`. A damaged beat becomes a plain beat

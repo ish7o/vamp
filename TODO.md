@@ -27,9 +27,10 @@ Do these in order, one commit per step. The formats are described in `docs/forma
 
 ## Deck
 
-- [ ] Save the current deck as a new song in one step
+- [ ] First-visit tutorial: learn the Deck by doing it (planned in `docs/tutorial-plan.md`)
+- [ ] Remove the song row from the Deck completely
 - [ ] Rethink the count-in display (maybe light the beats up white)
-- [ ] Show ramp progress (current tempo vs. the target)
+- [ ] Show ramp progress: a line along the bottom of the BPM readout that fills from the start tempo to the target (the same line can show the auto stop timer)
 - [ ] Swing
 - [ ] Per-click volume
 
@@ -40,9 +41,9 @@ Do these in order, one commit per step. The formats are described in `docs/forma
 
 ## Library
 
-- [ ] Reorder songs
+- [ ] Drag to reorder songs, like Apple Music: a handle of a few grey horizontal lines, with a smooth animation
 - [ ] Merge a backup into the library instead of replacing it, choosing which songs and albums to bring in
-- [ ] Export a single song or album as a file
+- [ ] Export songs and albums as a file: one, or several picked in a select mode
 - [ ] QR code or short link for sharing
 
 ## Settings
@@ -52,7 +53,6 @@ Do these in order, one commit per step. The formats are described in `docs/forma
 - [x] Remove the in-ear side setting (the mono click already reaches a single earbud)
 - [x] Rename "Left-handed layout" to "Mirror"
 - [x] Fold the presets section like the Practice sections (closed by default)
-- [ ] Keyboard shortcuts cheat sheet
 - [x] Install button
 - [ ] Language support
 
@@ -60,4 +60,5 @@ Do these in order, one commit per step. The formats are described in `docs/forma
 
 - [ ] Make shared controls look the same on every tab (the Practice switches differ from the Settings ones)
 - [ ] Remove the leftover labels at the bottom of Practice and Settings
+- [ ] Remove the keyboard shortcuts (←/→ and PageUp/PageDown step through songs); a pocket metronome doesn't need them
 - [ ] Don't lose the last edit when the tab is closed right after it

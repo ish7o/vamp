@@ -19,8 +19,9 @@ There is no test suite. `npm run check` is the verification gate.
 
 ## Git workflow
 
-- Work on a branch, not on `master`: one branch per piece of work (`feat/…`, `fix/…`, `release/…`),
-  one commit per step, Conventional Commits. A step's doc updates (`AGENTS.md`, `TODO.md`,
+- Features, fixes and releases each get their own branch (`feat/…`, `fix/…`, `release/…`): one branch
+  per piece of work, one commit per step, Conventional Commits. Docs-only changes (`TODO.md`, plans in
+  `docs/`, `AGENTS.md`) need no branch and are committed straight to `master`. A step's doc updates (`AGENTS.md`, `TODO.md`,
   `CHANGELOG.md`) go in its own commit, not a later one.
 - A pushed branch gets a Vercel preview at its own URL, with its own storage and service worker, so
   production data is never touched. Test there, above all changes to storage, sharing or updates.

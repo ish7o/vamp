@@ -11,7 +11,7 @@ Node 20.19+ or 22.12+ (Vite 8); the repo uses `package-lock.json`, so use npm.
 
 - Install deps: `npm install`
 - Dev server: `npm run dev`
-- Production build: `npm run build` (runs `check` first, so a type error stops the Vercel deploy)
+- Production build: `npm run build` (runs `check` first, so a type error stops the deploy)
 - Preview build: `npm run preview`
 - Type/lint gate: `npm run check` (svelte-check + tsc). Run this after any change.
 
@@ -23,8 +23,10 @@ There is no test suite. `npm run check` is the verification gate.
   per piece of work, one commit per step, Conventional Commits. Docs-only changes (`TODO.md`, plans in
   `docs/`, `AGENTS.md`) need no branch and are committed straight to `master`. A step's doc updates (`AGENTS.md`, `TODO.md`,
   `CHANGELOG.md`) go in its own commit, not a later one.
-- A pushed branch gets a Vercel preview at its own URL, with its own storage and service worker, so
+- Production is vamp.ishto.me on Cloudflare (`wrangler.jsonc`: `dist/` as static assets, single-page
+  fallback). A pushed branch gets a preview at its own URL, with its own storage and service worker, so
   production data is never touched. Test there, above all changes to storage, sharing or updates.
+  Vercel can still be used for test deploys.
 - When it works, `git merge --ff-only` into `master`; pushing `master` deploys to production.
 - No separate staging branch: the branch preview is the test step.
 - Push only when asked.
@@ -227,7 +229,7 @@ load as `/sw.js?v=<version>`, so each release is a new worker with caches `mtr-<
 `-assets` (activate deletes all others). The build emits `/version.json` (`{ version }`), which the
 worker never caches: the app polls it and offers a Reload when a newer version is out, only while
 stopped (never interrupt playback). Settings → About shows `APP_VERSION` and `APP_BUILD` (the commit
-on Vercel, else `local`).
+on Cloudflare or Vercel, else `local`).
 
 The manifest's `"id": "/"` is the installed app's identity: keep it when the name or `start_url` changes.
 
@@ -239,7 +241,7 @@ changes under `## Unreleased` as they land. To release, by hand:
 1. Move the `## Unreleased` items under `## X.Y.Z (YYYY-MM-DD)` in `CHANGELOG.md`.
 2. Set `"version"` in `package.json`.
 3. Commit `chore(release): vX.Y.Z`, then `git tag vX.Y.Z`.
-4. Push with tags; Vercel deploys from master.
+4. Push with tags; Cloudflare deploys from master.
 
 ## Invariants and sharp edges
 

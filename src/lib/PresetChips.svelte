@@ -7,7 +7,7 @@
 </script>
 
 {#if ctrl.state.presets.length > 0}
-  <div class="presets" class:compact role="group" aria-label="Time signature presets">
+  <div class="presets" class:compact data-tour="presets" role="group" aria-label="Time signature presets">
     {#each ctrl.state.presets as preset (preset.name)}
       <button
         type="button"

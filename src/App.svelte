@@ -1,6 +1,8 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import Banner from './lib/Banner.svelte'
+  import Tour from './lib/Tour.svelte'
+  import { tourSteps, type TourSnap } from './lib/tour.ts'
   import DeckScreen from './lib/DeckScreen.svelte'
   import PracticeScreen from './lib/PracticeScreen.svelte'
   import LibraryScreen from './lib/LibraryScreen.svelte'
@@ -72,11 +74,13 @@
     clearRescue,
     extractUserSettings,
     getLoadIssues,
+    isFirstVisit,
     isStandalone,
     loadHoldLearned,
     loadLastSeenVersion,
     loadLibrary,
     loadSettingsOpen,
+    loadTour,
     reloadLibrary,
     rescue,
     rescuedText,
@@ -87,6 +91,7 @@
     saveLibrary,
     saveSettings,
     saveSettingsOpen,
+    saveTour,
     STORAGE_KEYS,
   } from './storage/persistence.ts'
 
@@ -181,6 +186,7 @@
     dialog: null,
     shared: null,
     tapBpm: null,
+    tour: null,
   })
 
   let ctx: AudioContext | null = null
@@ -471,6 +477,63 @@
     appState.meterName = preset.name
     resetSelection()
   }
+
+  /* ---------------- the Deck tour ---------------- */
+  // A sandbox: the user works the real Deck, ending puts the tempo and bar back, and nothing is saved meanwhile.
+  let tourRestore: { bpm: number; grid: Grid; meterName: string | null } | null = null
+  let tourFrom: TourSnap | null = null
+
+  function tourSnap(): TourSnap {
+    return {
+      bpm: appState.bpm,
+      grid: appState.grid,
+      selection,
+      focus: selection[0] ?? 0,
+      label: view.label,
+      presetNames: appState.presets.map((p) => p.name),
+      running: appState.running,
+    }
+  }
+
+  function enterTourStep(i: number) {
+    const step = tourSteps(appState.presets.length)[i]
+    if (!step) { endTour(); return }
+    if (step.clearSelection) resetSelection()
+    tourFrom = tourSnap()
+    ui.tour = i
+  }
+
+  function startTour() {
+    if (appState.running) clock.stop()
+    ui.dialog = null
+    ui.tab = 'deck'
+    resetSelection()
+    tourRestore = { bpm: appState.bpm, grid: cloneGrid(appState.grid), meterName: appState.meterName }
+    enterTourStep(0)
+  }
+
+  function endTour() {
+    if (ui.tour === null) return
+    if (appState.running) clock.stop()
+    if (tourRestore) {
+      setBpm(tourRestore.bpm)
+      updateGrid(tourRestore.grid)
+      appState.meterName = tourRestore.meterName
+    }
+    tourRestore = null
+    tourFrom = null
+    resetSelection()
+    ui.tour = null
+    saveTour('done')
+  }
+
+  // Move on once the user has done what the current step asks.
+  $effect(() => {
+    const at = ui.tour
+    if (at === null || !tourFrom) return
+    const step = tourSteps(appState.presets.length)[at]
+    if (step?.done(tourSnap(), tourFrom)) untrack(() => enterTourStep(at + 1))
+  })
 
   /* ---------------- presets (Settings) ---------------- */
   function setPresets(next: MeterPreset[]) {
@@ -848,6 +911,9 @@
       if ((await prompt.userChoice).outcome === 'accepted') installed = true
     },
 
+    startTour,
+    endTour,
+
     closeDialog: () => { ui.dialog = null },
     dismissBanner: () => { ui.banner = null },
   }
@@ -887,6 +953,10 @@
     const t = e.target as HTMLElement | null
     if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return
     if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (ui.tour !== null) {
+      if (e.key === 'Escape') { e.preventDefault(); endTour() }
+      return
+    }
     if (e.key === 'PageDown' || e.key === 'ArrowRight') { e.preventDefault(); act.cue(1) }
     else if (e.key === 'PageUp' || e.key === 'ArrowLeft') { e.preventDefault(); act.cue(-1) }
   }
@@ -915,6 +985,9 @@
     document.addEventListener('keydown', handleKeydown)
     window.addEventListener('beforeinstallprompt', handleInstallPrompt)
     window.addEventListener('appinstalled', handleInstalled)
+    // Before anything is saved (resolveInitialSettings saves on a first visit, noteVersionSeen records
+    // the version). The tour then stays pending until Skip or Done.
+    if (isFirstVisit() && loadTour() === null) saveTour('pending')
     applySettings(resolveInitialSettings(search))
     ui.banner = loadIssueBanner(getLoadIssues())
     rescued = rescuedText() !== null
@@ -923,7 +996,10 @@
     const updateTimer = setInterval(checkForUpdate, UPDATE_CHECK_MS)
 
     // The sync effect below rewrites the URL (dropping the fragment), so read the share link first.
-    void openShareLink(location.hash)
+    // A shared song or album wins over the tour, which then waits for the next visit.
+    void openShareLink(location.hash).then((opened) => {
+      if (!opened && loadTour() === 'pending') startTour()
+    })
 
     return () => {
       window.removeEventListener('storage', handleStorage)
@@ -949,6 +1025,8 @@
   // URL & LocalStorage sync
   let syncTimer: ReturnType<typeof setTimeout> | undefined
   $effect(() => {
+    // The tour's edits are thrown away when it ends; this runs again then and saves the restored Deck.
+    if (ui.tour !== null) return
     const url = encodeToUrl({ bpm: appState.bpm, grid: appState.grid })
 
     // Snapshot synchronously: reads inside the timeout are not tracked by the effect.
@@ -1007,6 +1085,7 @@
   {#if ui.dialog}
     {#key ui.dialog}<Dialog spec={ui.dialog} onClose={act.closeDialog} />{/key}
   {/if}
+  {#if ui.tour !== null}<Tour />{/if}
   {#if appState.flash && ui.flashTick > 0}
     {#key ui.flashTick}<div class="flash" class:accent={ui.flashAccent} aria-hidden="true"></div>{/key}
   {/if}

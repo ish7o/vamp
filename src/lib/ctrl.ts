@@ -50,6 +50,8 @@ export interface Ui {
   shared: SharedPayload | null
   /** Result of the last tap-tempo run, shown briefly. */
   tapBpm: number | null
+  /** The Deck tour's current step, an index into `tourSteps(presets.length)`; null when it isn't running. */
+  tour: number | null
 }
 
 export interface StatusLine {
@@ -141,6 +143,10 @@ export interface Actions {
   discardRescued: () => void
   /** Show the browser's install prompt (only when `view.install` is 'prompt'). */
   install: () => void
+  // the Deck tour (a sandbox: ending it puts the Deck back as it was)
+  startTour: () => void
+  /** Skip or Done. */
+  endTour: () => void
   // overlays
   closeDialog: () => void
   dismissBanner: () => void

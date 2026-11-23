@@ -3,7 +3,7 @@
   const ctrl = useCtrl()
 </script>
 
-<div class="transport">
+<div class="transport" data-tour="play">
   <button
     type="button"
     class="play"

@@ -1,6 +1,17 @@
 # Tutorial plan (Deck in TODO.md)
 
-Status: planned 2026-11-22, not built.
+Status: planned and built 2026-11-22.
+
+Changed while building:
+
+- `mtr.device.tour` is `'pending' | 'done'` instead of `tourDone`. A true first visit (no
+  `lastSeenVersion` and no saved settings) sets `'pending'`, and the tour auto-starts while it is pending.
+  The original check could not restart the tour after a share-link visit or a tab closed mid-tour,
+  because `noteVersionSeen()` had already recorded the version.
+- Saving (settings and URL) pauses while the tour runs, so a tab closed mid-tour leaves the saved Deck untouched.
+- Step 4 counts as done at once when the beat already has the most clicks; step 5 counts any click toggled.
+- The hole is clipped to the screen area (`main`), and the target is scrolled into view when it isn't
+  fully inside it: on a scrolling Deck a control half under the tab bar otherwise opened a way to the tabs.
 
 ## Context
 

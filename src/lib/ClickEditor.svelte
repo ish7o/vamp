@@ -45,7 +45,7 @@
   {/if}
   <div class="pad" bind:clientWidth={padW}>
     {#if shown}
-      <div class="clicks" role="group" aria-label="Which clicks sound in {who}" style="--cols: {layout.cols}">
+      <div class="clicks" data-tour={bar === ctrl.deck ? 'clicks' : undefined} role="group" aria-label="Which clicks sound in {who}" style="--cols: {layout.cols}">
         {#each shown.clicks as on, j (j)}
           <button
             type="button"
@@ -58,7 +58,7 @@
         {/each}
       </div>
     {/if}
-    <div class="ctl" class:stacked={layout.stacked} role="group" aria-label="Clicks in {who}">
+    <div class="ctl" class:stacked={layout.stacked} data-tour={bar === ctrl.deck ? 'click-count' : undefined} role="group" aria-label="Clicks in {who}">
       <button type="button" bind:clientWidth={btnW} aria-label="Fewer clicks" disabled={count <= MIN_CLICKS} onclick={() => bar.stepClicks(-1)}>−</button>
       <button type="button" aria-label="More clicks" disabled={count >= MAX_CLICKS} onclick={() => bar.stepClicks(1)}>+</button>
     </div>

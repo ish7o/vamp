@@ -77,7 +77,11 @@ interface DeviceState {
   lastQuery: string | null
   /** The app version this device last started; tells an update from a first visit. */
   lastSeenVersion: string | null
+  /** The Deck tour: 'pending' from a first visit until Skip or Done; null on devices that predate it. */
+  tour: TourState | null
 }
+
+export type TourState = 'pending' | 'done'
 
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   bpm: BPM_DEFAULT,
@@ -314,6 +318,7 @@ function validateDevice(raw: unknown): DeviceState {
     holdLearned: o.holdLearned === true,
     lastQuery: typeof o.lastQuery === 'string' ? o.lastQuery : null,
     lastSeenVersion: typeof o.lastSeenVersion === 'string' ? o.lastSeenVersion : null,
+    tour: o.tour === 'pending' || o.tour === 'done' ? o.tour : null,
   }
 }
 
@@ -349,6 +354,12 @@ export const saveSettingsOpen = (ids: string[]) => setDevice({ settingsOpen: [..
 
 export const loadLastSeenVersion = (): string | null => getDevice().lastSeenVersion
 export const saveLastSeenVersion = (version: string) => setDevice({ lastSeenVersion: version })
+
+/** Nothing saved on this device yet: no version seen and no settings (a device from before version tracking has settings). */
+export const isFirstVisit = (): boolean => getDevice().lastSeenVersion === null && readDoc('settings').status === 'missing'
+
+export const loadTour = (): TourState | null => getDevice().tour
+export const saveTour = (tour: TourState) => setDevice({ tour })
 
 /** Resolve initial settings using precedence strategy between localStorage and URL params */
 export function resolveInitialSettings(search: string): UserSettings {

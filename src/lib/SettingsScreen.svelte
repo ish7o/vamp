@@ -205,6 +205,7 @@
     <h2>About</h2>
     <p class="hint">Cliknoet is a metronome for drummers. It runs in your browser, works offline once installed, and keeps everything on this device.</p>
     <p class="hint">Version {APP_VERSION} ({APP_BUILD})</p>
+    <div><button type="button" class="btn" onclick={ctrl.act.startTour}>Show the tutorial</button></div>
   </section>
 </div>
 

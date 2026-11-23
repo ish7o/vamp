@@ -152,6 +152,7 @@
   <div
     class="readout"
     class:scrubbing
+    data-tour="bpm"
     role="button"
     tabindex="0"
     bind:this={readoutEl}

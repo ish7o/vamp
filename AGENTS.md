@@ -148,6 +148,12 @@ device in `mtr.device`. "What's new" folds the same way and renders `CHANGELOG.m
 The Deck keeps the BPM readout in the middle: touch size (`--hit`) is set by `DeckScreen` from the
 screen size and steps down until the readout is centred (within 15px) and nothing scrolls; short
 screens and 16 x 16 bars cannot always be centred. What each screen holds is in `DESIGN.md`.
+The Deck tour (`tour.ts` steps as data, `Tour.svelte` overlay) is the only overlay besides `Dialog`: a
+scrim with a hole over one real control (`data-tour` names), and the user does the gesture themselves.
+The overlay never edits anything; `App.svelte` moves on when a step's `done(now, start)` is true.
+It is a sandbox: saving pauses while it runs, and Skip or Done puts back the tempo, bar and preset name.
+It auto-starts while `mtr.device.tour` is `'pending'` (set on a true first visit, not on devices from
+before it; a share link wins and it waits for the next visit) and Settings → About replays it.
 
 Library is a two-level browser, album list and album view; `ui.libraryAlbum` says which shows and
 the browsed album id is `appState.activeAlbumId`. "Load album" loads its first song and makes it the
@@ -186,7 +192,7 @@ clamps on Enter/blur, Escape reverts).
   current data to the rescue store, then restores everything (`applySettings`, preferences
   included). Song and album files open in the `SharedInbox`.
 - Storage keys are name-neutral: `mtr.settings`, `mtr.library` (`{ songs, albums }`) and
-  `mtr.device` (folded sections, hold hint, last query, last seen app version). Each is stored as
+  `mtr.device` (folded sections, hold hint, last query, last seen app version, tour state). Each is stored as
   `{ v, app, at, data }` (`format.ts`): `v` is the schema version (`SCHEMA`), `app` the
   `package.json` version (`__APP_VERSION__`, injected by `vite.config.ts`). Loading unwraps and
   runs `migrate()`, one step per schema bump; data from a newer schema is not read. Stored data

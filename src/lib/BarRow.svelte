@@ -103,7 +103,7 @@
 </script>
 
 <div class="bar" role="group" aria-label="The bar: {bar.label}">
-  <div class="cells" class:two={beatRows === 2} style="--cols: {cols}" bind:clientWidth={cellsW} bind:clientHeight={cellsH}>
+  <div class="cells" class:two={beatRows === 2} data-tour={bar === ctrl.deck ? 'beats' : undefined} style="--cols: {cols}" bind:clientWidth={cellsW} bind:clientHeight={cellsH}>
     {#each bar.grid as beat, i (i)}
       {@const isNow = bar.playing?.beat === i}
       {@const g = group(beat.clicks.length)}

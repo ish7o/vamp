@@ -27,7 +27,7 @@ Do these in order, one commit per step. The formats are described in `docs/forma
 
 ## Deck
 
-- [ ] First-visit tutorial: learn the Deck by doing it (planned in `docs/tutorial-plan.md`)
+- [x] First-visit tutorial: learn the Deck by doing it (`docs/tutorial-plan.md`)
 - [ ] Remove the song row from the Deck completely
 - [ ] Rethink the count-in display (maybe light the beats up white)
 - [ ] Show ramp progress: a line along the bottom of the BPM readout that fills from the start tempo to the target (the same line can show the auto stop timer)

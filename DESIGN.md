@@ -200,6 +200,11 @@ Radius is 0 everywhere. Borders are 1px hairlines; dashed borders mean "ghost/qu
 ### Navigation
 - Bottom tab bar with four text-labelled tabs (Deck, Practice, Library, Settings), amber for the current tab; no popovers, drawers or sheets. `<dialog>` is used only for naming, delete confirmation and import.
 
+### Deck tour
+- A black scrim (72%) over the whole app with a square hole over one real control, ringed by a 2px Signal Amber outline 3px outside it; only the control in the hole can be touched. The last step has no hole.
+- A coach card in the half of the screen away from the hole: Panel fill, 1px Hairline Strong, 12px padding, no shadow. One instruction (800, 0.95rem, sentence case), then a dim tag-style counter ("3 of 10") and Skip, or Done (primary) on the last step.
+- The card and ring fade in for each step (150 ms, none under reduced motion).
+
 ## Do's and Don'ts
 
 ### Do:

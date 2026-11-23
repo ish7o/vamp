@@ -14,3 +14,4 @@ Written for the people who use the app; Settings → What's new shows it. Each r
 - Backups you can copy and import, and a rescue copy of anything that couldn't be loaded.
 - A warning when this device can't save your changes, and library edits that stay in step across open tabs.
 - Works offline once installed, and keeps everything on this device.
+- A short hands-on tour of the Deck on your first visit, and again from Settings.

@@ -17,7 +17,7 @@ Do these in order, one commit per step. The formats are described in `docs/forma
    - [x] "New version ready" banner, shown only while stopped
 3. First release
    - [x] Pick the name (vamp, at vamp.ishto.me); update the domain, manifest, README and docs (before release: a new domain starts installed copies with no data)
-   - [ ] Tag `v0.1.0`
+   - [x] Tag `v0.1.0`
 
 ## Bugs
 

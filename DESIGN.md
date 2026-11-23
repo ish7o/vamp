@@ -1,5 +1,5 @@
 ---
-name: cliknoet
+name: vamp
 description: A flat, square-edged, monospace metronome console: amber signal on near-black, sized for a drummer's thumb.
 colors:
   stage-black: "#09090b"
@@ -85,7 +85,7 @@ components:
     height: "44px"
 ---
 
-# Design System: cliknoet
+# Design System: vamp
 
 ## Overview
 

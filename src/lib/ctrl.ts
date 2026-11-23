@@ -183,7 +183,7 @@ export interface Ctrl {
   deck: BarModel
 }
 
-const KEY = Symbol('cliknoet-ctrl')
+const KEY = Symbol('vamp-ctrl')
 
 export function provideCtrl(ctrl: Ctrl): void {
   setContext(KEY, ctrl)

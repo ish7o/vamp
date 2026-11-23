@@ -1,4 +1,4 @@
-# cliknoet — agent guide
+# vamp — agent guide
 
 A browser metronome for drummers. Swipe to scrub tempo, tap tempo, editable beat
 grids, subdivisions, tempo ramps, mute patterns, and duration limits.

@@ -1,4 +1,4 @@
-# cliknoet
+# vamp
 
 A free, offline browser metronome for drummers. It installs as a PWA, works one-handed on a
 phone, and keeps everything on the device: no account, no backend, no network.

@@ -1,5 +1,5 @@
 import { getContext, setContext } from 'svelte'
-import type { AppState, CountIn, Theme } from '../domain/state.ts'
+import type { AppState, CountIn, Palette, Theme } from '../domain/state.ts'
 import type { MeterPreset } from '../domain/timeSignatures.ts'
 import type { BeatGrid } from '../domain/beatGrid.ts'
 import type { Album, Library, Song, SongDestination } from '../domain/library.ts'
@@ -133,6 +133,8 @@ export interface Actions {
   toggleWake: () => void
   setFlash: (on: boolean) => void
   setTheme: (theme: Theme) => void
+  /** A Wada palette is dark only, so choosing one also sets the dark theme. */
+  setPalette: (palette: Palette) => void
   setLargeType: (on: boolean) => void
   setLeftHanded: (on: boolean) => void
   exportJson: () => void

@@ -52,6 +52,53 @@
   --select: #8b5cf6;
   color-scheme: light;
 }
+/* ---------- Wada palettes ----------
+   Dark only, so they come after the light rules and win over them. Every colour is a Wada Sanzo pigment
+   (A Dictionary of Color Combinations) pushed for contrast: the ground and the text 70% of the way to
+   black and white, the tempo, bar and run colours 15% toward white. Surfaces, lines and secondary text
+   are the ground mixed with the text. Outside the three jobs the old amber becomes the text colour. */
+:root[data-palette="stage"],
+:root[data-palette="pop"],
+:root[data-palette="velvet"],
+:root[data-palette="slate"] {
+  --signal: var(--text); --signal-hi: var(--text); --signal-ink: var(--bg);
+  --select: var(--text);
+  --time-hi: var(--time); --time-ink: var(--bg); --time-text: var(--time);
+  --pattern-hi: var(--pattern); --pattern-ink: var(--bg); --pattern-text: var(--pattern);
+  --run-hi: var(--run); --run-ink: var(--bg); --run-text: var(--run);
+  --pattern-on: var(--pattern); --pattern-on-ink: var(--bg);
+  --run-on: var(--run); --run-on-ink: var(--bg);
+  --stop: var(--run); --stop-ink: var(--bg);
+  --now-mark: var(--run); --now-lift: 1.12;
+  color-scheme: dark;
+}
+/* Stage: Black, Sulpher Yellow; Yellow Orange (#288), Sea Green and Peach Red (#340) */
+:root[data-palette="stage"] {
+  --bg: #050606; --surface: #0f100f; --surface2: #1b1c1b; --line: #3b3b39; --line-hi: #74736e;
+  --text: #fcf9ed; --text-2: #e8e6db; --dim: #c6c4ba; --muted: #85847e;
+  --time: #faac3d; --pattern: #26bfaa; --run: #f3734f; --pattern-tint: #1d332f; --warn: #d85360;
+}
+/* Pop: #276 (Black, Eosine Pink, Yellow Green, Seashell Pink) with Orange (#256) */
+:root[data-palette="pop"] {
+  --bg: #050606; --surface: #0f0f0f; --surface2: #1b1b1b; --line: #3c3a38; --line-hi: #75706d;
+  --text: #fef2eb; --text-2: #eadfd9; --dim: #c7beb9; --muted: #86817d;
+  --time: #f58941; --pattern: #f592a4; --run: #bbda87; --pattern-tint: #3a2c2e; --warn: #db4c5f;
+}
+/* Velvet: Dull Violet Black; Cream Yellow (#295), Old Rose (#265), Light Green Yellow (#289), Grayish Lavender A (#307) */
+:root[data-palette="velvet"] {
+  --bg: #090413; --surface: #120d1c; --surface2: #1d1927; --line: #3a3644; --line-hi: #6e6b78;
+  --text: #e9e8f3; --text-2: #d7d6e1; --dim: #b8b6c2; --muted: #7d7b87;
+  --time: #fdc97f; --pattern: #da838e; --run: #cfd869; --pattern-tint: #372835; --warn: #bf6590;
+}
+/* Slate: Deep Slate Green, Naples Yellow; Orange (#149), Green Blue (#271), Eugenia Red (#325) */
+:root[data-palette="slate"] {
+  --bg: #050e0d; --surface: #0f1716; --surface2: #1b2320; --line: #3c413c; --line-hi: #75776d;
+  --text: #fef8e3; --text-2: #eae5d2; --dim: #c7c5b4; --muted: #86887c;
+  --time: #f58941; --pattern: #2ea2a7; --run: #e06c75; --pattern-tint: #1e3533; --warn: #d67978;
+  /* the bar and run colours lifted a little more where they are text on the ground */
+  --pattern-text: #57b0a8; --run-text: #e68580;
+}
+
 :root[data-large="1"] { --u: 1.12; font-size: 112%; }
 
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }

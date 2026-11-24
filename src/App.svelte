@@ -647,6 +647,7 @@
     appState.autoAdvance = s.autoAdvance
     appState.countIn = s.countIn
     appState.theme = s.theme
+    appState.palette = s.palette
     appState.largeType = s.largeType
     appState.leftHanded = s.leftHanded
     appState.flash = s.flash
@@ -872,6 +873,10 @@
     toggleWake: () => { appState.wakeLock = !appState.wakeLock; void updateWakeLock() },
     setFlash: (on) => { appState.flash = on },
     setTheme: (theme) => { appState.theme = theme },
+    setPalette: (palette) => {
+      appState.palette = palette
+      if (palette !== 'original') appState.theme = 'dark'
+    },
     setLargeType: (on) => { appState.largeType = on },
     setLeftHanded: (on) => { appState.leftHanded = on },
     exportJson: async () => {
@@ -1014,12 +1019,21 @@
     }
   })
 
-  // Theme, type size and handedness live on <html> so the whole stylesheet can react
+  // Theme, palette, type size and handedness live on <html> so the whole stylesheet can react
   $effect(() => {
     const root = document.documentElement
     root.dataset.theme = appState.theme
+    root.dataset.palette = appState.palette
     root.dataset.large = appState.largeType ? '1' : '0'
     root.dataset.hand = appState.leftHanded ? 'left' : 'right'
+    // the phone's status bar takes a Wada palette's ground; the original keeps the colour in index.html
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    if (meta) {
+      meta.dataset.original ??= meta.content
+      meta.content = appState.palette === 'original'
+        ? meta.dataset.original
+        : getComputedStyle(root).getPropertyValue('--bg').trim() || meta.dataset.original
+    }
   })
 
   // URL & LocalStorage sync

@@ -4,7 +4,7 @@
   import changelogText from '../../CHANGELOG.md?raw'
   import { UNRELEASED, parseChangelog, type Release } from '../domain/changelog.ts'
   import { SOUNDS } from '../domain/sounds.ts'
-  import type { Theme } from '../domain/state.ts'
+  import type { Palette, Theme } from '../domain/state.ts'
   import { MAX_PRESETS, PRESET_NAME_MAX, barSummary, cleanPresetName, type MeterPreset } from '../domain/timeSignatures.ts'
   import { APP_BUILD, APP_VERSION } from '../storage/format.ts'
   import { loadSettingsOpen, saveSettingsOpen } from '../storage/persistence.ts'
@@ -65,6 +65,15 @@
     { id: 'light', label: 'Light' },
     { id: 'auto', label: 'Match system' },
   ]
+  // Each palette's tempo, bar and run colours, as in app.css, so the chips show them whichever is on.
+  const PALETTE_CHIPS: { id: Palette; label: string; colors: string[] }[] = [
+    { id: 'original', label: 'Original', colors: ['#f59e0b', '#f59e0b', '#f59e0b'] },
+    { id: 'stage', label: 'Stage', colors: ['#faac3d', '#26bfaa', '#f3734f'] },
+    { id: 'pop', label: 'Pop', colors: ['#f58941', '#f592a4', '#bbda87'] },
+    { id: 'velvet', label: 'Velvet', colors: ['#fdc97f', '#da838e', '#cfd869'] },
+    { id: 'slate', label: 'Slate', colors: ['#f58941', '#2ea2a7', '#e06c75'] },
+  ]
+  const darkOnly = $derived(ctrl.state.palette !== 'original')
 </script>
 
 <div class="screen">
@@ -137,11 +146,20 @@
 
   <section class="panel">
     <h2>Appearance</h2>
-    <div class="seg" role="group" aria-label="Theme">
-      {#each THEMES as t (t.id)}
-        <button type="button" class:on={ctrl.state.theme === t.id} aria-pressed={ctrl.state.theme === t.id} onclick={() => ctrl.act.setTheme(t.id)}>{t.label}</button>
+    <div class="palettes" role="group" aria-label="Colours">
+      {#each PALETTE_CHIPS as p (p.id)}
+        <button type="button" class="btn pal" class:on={ctrl.state.palette === p.id} aria-pressed={ctrl.state.palette === p.id} onclick={() => ctrl.act.setPalette(p.id)}>
+          <span class="plabel">{p.label}</span>
+          <span class="swatches" aria-hidden="true">{#each p.colors as c, i (i)}<i style="background: {c}"></i>{/each}</span>
+        </button>
       {/each}
     </div>
+    <div class="seg" role="group" aria-label="Theme">
+      {#each THEMES as t (t.id)}
+        <button type="button" class:on={ctrl.state.theme === t.id} aria-pressed={ctrl.state.theme === t.id} disabled={darkOnly && t.id !== 'dark'} onclick={() => ctrl.act.setTheme(t.id)}>{t.label}</button>
+      {/each}
+    </div>
+    {#if darkOnly}<p class="hint">Light is only for the Original colours.</p>{/if}
     <button type="button" class="switch" role="switch" aria-checked={ctrl.state.largeType} onclick={() => ctrl.act.setLargeType(!ctrl.state.largeType)}>
       <span>Large type</span><span class="state">{ctrl.state.largeType ? 'On' : 'Off'}</span>
     </button>
@@ -216,6 +234,11 @@
   .release ul { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
   .release li { font-size: .85rem; line-height: 1.4; color: var(--text-2); }
   .chips.grid4 .btn { text-transform: capitalize; }
+  .palettes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+  .pal { flex-direction: column; gap: 7px; padding: 8px 2px; min-height: calc(var(--hit) * 1.35); font-size: 0.66rem; letter-spacing: 0.02em; }
+  .plabel { white-space: nowrap; }
+  .swatches { display: flex; gap: 2px; }
+  .swatches i { display: block; width: 10px; height: 10px; }
   .sound .btn.on { background: var(--pattern-on, var(--text)); color: var(--pattern-on-ink, var(--bg)); border-color: var(--pattern-on, var(--text)); }
   .presets, .pitem { display: flex; flex-direction: column; gap: 4px; }
   .prow {

@@ -10,7 +10,8 @@ import { RAMP_DEFAULT, validateRamp } from '../domain/tempoRamp.ts'
 import type { MutePattern } from '../domain/mutePattern.ts'
 import { MUTE_DEFAULT, validateMute } from '../domain/mutePattern.ts'
 import { DURATION_DEFAULT, validateDuration } from '../domain/duration.ts'
-import type { Theme, CountIn } from '../domain/state.ts'
+import type { Theme, CountIn, Palette } from '../domain/state.ts'
+import { PALETTES } from '../domain/state.ts'
 import type { Library } from '../domain/library.ts'
 import { DEFAULT_LIBRARY, cloneAlbum, cloneSong, validateLibrary } from '../domain/library.ts'
 import type { MeterPreset } from '../domain/timeSignatures.ts'
@@ -34,6 +35,7 @@ export interface UserSettings {
   autoAdvance: boolean
   countIn: CountIn
   theme: Theme
+  palette: Palette
   largeType: boolean
   leftHanded: boolean
   flash: boolean
@@ -99,6 +101,7 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   autoAdvance: false,
   countIn: 0,
   theme: 'dark',
+  palette: 'original',
   largeType: false,
   leftHanded: false,
   flash: false,
@@ -130,6 +133,7 @@ export function extractUserSettings(state: AppState): UserSettings {
     autoAdvance: state.autoAdvance,
     countIn: state.countIn,
     theme: state.theme,
+    palette: state.palette,
     largeType: state.largeType,
     leftHanded: state.leftHanded,
     flash: state.flash,
@@ -189,12 +193,14 @@ export function validateSettings(raw: unknown): UserSettings {
 
   const countIn: CountIn = obj.countIn === 1 || obj.countIn === 2 ? obj.countIn : 0
   const theme: Theme = obj.theme === 'light' || obj.theme === 'auto' ? obj.theme : 'dark'
+  const palette: Palette = (PALETTES as readonly unknown[]).includes(obj.palette) ? (obj.palette as Palette) : 'original'
 
   return {
     bpm, grid, meterName, presets, sound, volume, wakeLock, activeAlbumId, activeSongId, ramp, mute, duration,
     autoAdvance: obj.autoAdvance === true,
     countIn,
     theme,
+    palette,
     largeType: obj.largeType === true,
     leftHanded: obj.leftHanded === true,
     flash: obj.flash === true,

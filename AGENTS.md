@@ -162,6 +162,15 @@ the browsed album id is `appState.activeAlbumId`. "Load album" loads its first s
 cue album. Song numbers are display-only, never part of titles. Motion goes through `motionMs`,
 which returns 0 under reduced motion.
 
+Colour says what a control changes (DESIGN.md, Colors): tempo (`--time`), bar (`--pattern`) or run
+(`--run`); everything else is neutral. A region that changes one thing carries `tone-time`, `tone-pattern`
+or `tone-run` (`tone` on `PracticeSection`), which points the shared primitives' `--signal` at that colour;
+resting labels use `var(--tone-text, <original colour>)`. The palette (`palette` in the settings,
+`data-palette` on `<html>`) is the original amber, where all three jobs are the one signal and nothing
+looks different, or one of four dark-only Wada palettes, which only set tokens in `app.css` (the optional
+hooks are listed there). Choosing a Wada palette sets the dark theme and disables Light / Match system.
+A new control picks the tone of what it changes; it never adds a colour of its own.
+
 ### Practice tab (ramp / gap click / auto stop)
 
 Practice settings are live like everything else: edits write `appState` directly and reach

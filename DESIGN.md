@@ -91,22 +91,22 @@ components:
 
 **Creative North Star: "The Stage Console"**
 
-A flat mixing-desk panel read at a glance in a dim practice room, with one hand free and the other on a stick. Everything is a labelled rectangle on a near-black ground: square corners, 1px hairlines, uppercase monospace labels, and a single amber signal that means "active" or "this is the thing". Nothing is decorative; colour and shape carry state only.
+A flat mixing-desk panel read at a glance in a dim practice room, with one hand free and the other on a stick. Everything is a labelled rectangle on a near-black ground: square corners, 1px hairlines, uppercase monospace labels, and colour that says what a control changes (one amber for everything in the original palette). Nothing is decorative; colour and shape carry state only.
 
 Density is moderate and size is generous. Touch targets scale from one knob (`--u`, `--hit` = 44px at default, scaled by screen size on the Deck), so the system stays usable one-handed on a phone and holds up with large-type mode. The Deck never scrolls; other screens may.
 
-The system is theme-capable: tokens live as CSS variables and a day (light) set already exists. Themes may change colour, never the structure. The brutalist, square-edged identity carries across all of them.
+The system is theme-capable: tokens live as CSS variables, with a day (light) set for the original colours and four dark Wada palettes (see Colors). Themes may change colour, never the structure. The brutalist, square-edged identity carries across all of them.
 
 **Key Characteristics:**
 - Flat: depth comes from tonal surfaces and 1px lines, never shadows.
 - Zero radius everywhere.
 - Monospace only, heavy weights, uppercase labels with tracking.
-- One accent (amber) used for active/primary state.
+- One colour per job: tempo, bar and run (all amber in the original palette).
 - Hit size is a token, not a per-component decision.
 
 ## Colors
 
-Near-black stage with cool grey text steps and one hot amber signal; green and red appear only for status.
+The original palette: near-black stage with cool grey text steps and one hot amber signal; green and red appear only for status. The Wada palettes follow below.
 
 ### Primary
 - **Signal Amber** (#f59e0b): primary buttons, selected segments, accented beats, scrub state, the tempo status line. **Signal Amber Hi** (#fbbf24) is its border/focus partner (3px focus outline).
@@ -121,12 +121,36 @@ Near-black stage with cool grey text steps and one hot amber signal; green and r
 - **Select Lilac** (#c4b5fd; day #8b5cf6, `--select`): the outline of selected beats, and nothing else.
 - **Day set:** Day Bg (#f4f4f5), Day Panel (#ffffff), Day Text (#111113), Day Signal (#b45309); applied by `data-theme="light"` or auto.
 
+### The colour language: one colour per job
+Every control takes the colour of what it changes, so a new control explains itself by its colour:
+- **Tempo** (`--time`): the readout's arrows and tempo word, −5 −1 +1 +5, half, double, Tap, the Tempo ramp, the BPM in the pinned bar.
+- **Bar** (`--pattern`): the beats, adding and removing beats, the clicks and their count, the presets, Gap click, and in Settings the click sound and the presets section.
+- **Run** (`--run`): Play and Stop, Count-in, Auto stop, the sounding click, the playing beat's marker, the beat flash, the song (and album) that is on the Deck.
+- **Neutral** (the text colour): everything about keeping and arranging (Library, Settings switches, tabs, the Changed bar) and all text.
+
+A region that changes one thing carries a tone class (`tone-time`, `tone-pattern`, `tone-run`, or `tone` on `PracticeSection`): inside it the shared primitives (switch, segments, primary button, slider, focus ring) use that colour. Resting controls show their colour in the label only; solid colour is for what is on: a loud beat, a lit switch, the selected segment, Play. Beat loudness is colour strength: accent is the full colour, normal a faint wash, quiet a dashed outline, off a hatch.
+
+In the original palette all three jobs are the one amber, labels stay white and Stop stays red, so it looks as it always has.
+
+### Palettes
+Chosen in Settings → Appearance (`palette`, saved with the settings, `data-palette` on `<html>`). The four Wada palettes are dark only; choosing one sets the dark theme. Every colour is a Wada Sanzo pigment (*A Dictionary of Color Combinations*) paired with its ground in the book, pushed for contrast: ground and text 70% of the way to black and white, the three job colours 15% toward white. Surfaces, lines and secondary text are the ground mixed with the text; normal beats are the bar colour at 14% over a raised surface.
+
+| Palette | Ground | Text | Tempo | Bar | Run | From combinations |
+|---|---|---|---|---|---|---|
+| Original | Stage Black | Paper White | Signal Amber | Signal Amber | Signal Amber | (not Wada) |
+| Stage | Black #050606 | Sulpher Yellow #fcf9ed | Yellow Orange #faac3d | Sea Green #26bfaa | Peach Red #f3734f | #288, #340, #52 |
+| Pop | Black #050606 | Seashell Pink #fef2eb | Orange #f58941 | Eosine Pink #f592a4 | Yellow Green #bbda87 | #276, #256 |
+| Velvet | Dull Violet Black #090413 | Grayish Lavender A #e9e8f3 | Cream Yellow #fdc97f | Old Rose #da838e | Light Green Yellow #cfd869 | #295, #265, #289, #307 |
+| Slate | Deep Slate Green #050e0d | Naples Yellow #fef8e3 | Orange #f58941 | Green Blue #2ea2a7 | Eugenia Red #e06c75 | #149, #271, #325 |
+
+In the Wada palettes the old amber (`--signal`) is the text colour, Stop is the run colour, the selection outline is the text colour, and each has its own delete red (`--warn`).
+
 ### Named Rules
-**The One Signal Rule.** Amber marks the single most important active thing in a region. If two things are amber, one of them is wrong.
+**The One Colour Per Job Rule.** A colour says what a control changes: tempo, bar or run. Never use a job colour to decorate or to mean "active" in general; if a control changes nothing of the three, it is neutral.
 
 **The Status-Only Colour Rule.** Green and red never decorate; they report ok, danger, or blocked.
 
-**The Selection Colour Rule.** Select Lilac means "this beat is selected for click editing" and is used for nothing else. Selection is always an outline, never a fill, because a beat's fill already shows its sound.
+**The Selection Colour Rule.** The selection outline (Select Lilac in the original, the text colour in the Wada palettes) means "this beat is selected for click editing" and is used for nothing else. Selection is always an outline, never a fill, because a beat's fill already shows its sound.
 
 ## Typography
 
@@ -160,6 +184,8 @@ Flat by default. There are no drop shadows. Depth is tonal (bg, panel, panel-rai
 Radius is 0 everywhere. Borders are 1px hairlines; dashed borders mean "ghost/quiet", a diagonal hatch means "silent". The playing beat is emphasised by a 1.04 scale and a brightness lift, with no outline, so it never hides the selection outline. Anything round would break the identity.
 
 ## Components
+
+Colours below are the original palette's. In a Wada palette, "amber" is the job colour of the control (tempo, bar or run) or, outside the three jobs, the text colour.
 
 ### Buttons
 - **Shape:** rectangle, 0 radius, min-height `--hit` (44px), 1px Hairline Strong border.
@@ -198,7 +224,7 @@ Radius is 0 everywhere. Borders are 1px hairlines; dashed borders mean "ghost/qu
 - Panel: Panel fill, 1px hairline, 12px padding, 10px gap, small dim uppercase heading. Field rows are a 1 : 1.2 label/control grid. Inputs sit on Stage Black with a strong border and 3px Amber Hi focus outline.
 
 ### Navigation
-- Bottom tab bar with four text-labelled tabs (Deck, Practice, Library, Settings), amber for the current tab; no popovers, drawers or sheets. `<dialog>` is used only for naming, delete confirmation and import.
+- Bottom tab bar with four text-labelled tabs (Deck, Practice, Library, Settings), the current tab filled in the text colour; no popovers, drawers or sheets. `<dialog>` is used only for naming, delete confirmation and import.
 
 ### Deck tour
 - A black scrim (72%) over the whole app with a square hole over one real control, ringed by a 2px Signal Amber outline 3px outside it; only the control in the hole can be touched. The last step has no hole.

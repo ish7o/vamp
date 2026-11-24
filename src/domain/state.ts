@@ -14,6 +14,9 @@ import { DEFAULT_PRESETS, clonePresets } from './timeSignatures.ts'
 export type { DurationConfig } from './duration.ts'
 
 export type Theme = 'dark' | 'light' | 'auto'
+/** The colour set: the original amber, or one of the Wada themes (dark only). */
+export const PALETTES = ['original', 'stage', 'pop', 'velvet', 'slate'] as const
+export type Palette = (typeof PALETTES)[number]
 /** Bars of clicks played before bar 1. */
 export type CountIn = 0 | 1 | 2
 
@@ -39,6 +42,7 @@ export interface AppState {
   autoAdvance: boolean
   countIn: CountIn
   theme: Theme
+  palette: Palette
   largeType: boolean
   /** Mirror the horizontal order of paired controls. */
   leftHanded: boolean
@@ -68,6 +72,7 @@ export const DEFAULT_STATE: AppState = {
   autoAdvance: false,
   countIn: 0,
   theme: 'dark',
+  palette: 'original',
   largeType: false,
   leftHanded: false,
   flash: false,

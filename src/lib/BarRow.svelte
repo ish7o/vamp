@@ -102,7 +102,7 @@
   }
 </script>
 
-<div class="bar" role="group" aria-label="The bar: {bar.label}">
+<div class="bar tone-pattern" role="group" aria-label="The bar: {bar.label}">
   <div class="cells" class:two={beatRows === 2} data-tour={bar === ctrl.deck ? 'beats' : undefined} style="--cols: {cols}" bind:clientWidth={cellsW} bind:clientHeight={cellsH}>
     {#each bar.grid as beat, i (i)}
       {@const isNow = bar.playing?.beat === i}
@@ -148,13 +148,13 @@
 <style>
   .bar { display: grid; grid-template-columns: minmax(0, 1fr) var(--hit); gap: 4px; min-height: calc(var(--hit) * 2 + 4px); }
   .side { display: grid; grid-template-rows: 1fr 1fr; gap: 4px; }
-  .side button { min-height: var(--hit); border: 1px solid var(--line-hi); background: var(--surface); font-size: 1.4rem; font-weight: 900; }
+  .side button { min-height: var(--hit); border: 1px solid var(--line-hi); background: var(--surface); font-size: 1.4rem; font-weight: 900; color: var(--tone-text, var(--text)); }
   .side button:active:not(:disabled) { background: var(--text); color: var(--bg); }
   .cells { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 4px; grid-auto-rows: minmax(calc(var(--hit) * 1.1), 1fr); }
   .cell {
     display: flex; flex-direction: column; align-items: center; justify-content: space-between;
     padding: 5px 1px; min-width: 0;
-    border: 2px solid var(--line-hi); background: var(--surface2); color: var(--text);
+    border: 2px solid var(--line-hi); background: var(--pattern-tint, var(--surface2)); color: var(--text);
     font-weight: 900;
     position: relative;
     user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
@@ -177,11 +177,12 @@
     aspect-ratio: 1; background: currentColor; opacity: 0.95;
   }
   .dots i.off { background: transparent; border: 1px solid currentColor; opacity: 0.55; }
-  .dots i.tick { background: var(--signal-hi); border-color: var(--signal-hi); opacity: 1; transform: scale(1.4); }
+  /* the sounding click belongs to the run */
+  .dots i.tick { background: var(--run-hi); border-color: var(--run-hi); opacity: 1; transform: scale(1.4); }
   .cells.two .w { display: none; }
 
   .cell.s-accent { background: var(--signal); border-color: var(--signal-hi); color: var(--signal-ink); }
-  .cell.s-ghost { background: var(--bg); border-style: dashed; color: var(--dim); }
+  .cell.s-ghost { background: var(--bg); border-style: dashed; border-color: var(--tone-text, var(--line-hi)); color: var(--dim); }
   .cell.s-silent { background: repeating-linear-gradient(135deg, var(--bg) 0 5px, var(--surface) 5px 10px); border-color: var(--line); color: var(--muted); }
   /* Selection is an outline in its own colour (fill is the sound); the current beat is scale + brightness,
      so a selected beat that is playing still shows both. */
@@ -190,6 +191,11 @@
   /* brighten the cell itself, not the selection outline drawn outside it */
   .cell.now::after {
     content: ''; position: absolute; inset: 0; pointer-events: none;
-    -webkit-backdrop-filter: brightness(1.35); backdrop-filter: brightness(1.35);
+    -webkit-backdrop-filter: brightness(var(--now-lift, 1.35)); backdrop-filter: brightness(var(--now-lift, 1.35));
+  }
+  /* a theme can mark the playing beat with a bar in the run colour along its top */
+  .cell.now::before {
+    content: ''; position: absolute; left: -2px; right: -2px; top: -2px; height: 5px; pointer-events: none;
+    background: var(--now-mark, transparent);
   }
 </style>

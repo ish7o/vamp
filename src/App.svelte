@@ -1096,7 +1096,7 @@
     position: fixed;
     inset: 0;
     pointer-events: none;
-    background: var(--signal);
+    background: var(--run);
     opacity: 0;
     animation: flash 0.22s ease-out;
     z-index: 40;

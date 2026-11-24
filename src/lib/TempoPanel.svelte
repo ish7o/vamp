@@ -147,7 +147,7 @@
   })
 </script>
 
-<section class="tempo" aria-label="Tempo">
+<section class="tempo tone-time" aria-label="Tempo">
   <TempoSide side="down" />
   <div
     class="readout"
@@ -205,7 +205,7 @@
   }
   .readout.scrubbing { border-color: var(--signal); }
   .digitsrow { display: flex; align-items: center; justify-content: center; gap: 8px; }
-  .arrows { font-size: 0.55rem; line-height: 1; color: var(--muted); text-align: center; }
+  .arrows { font-size: 0.55rem; line-height: 1; color: var(--tone-text, var(--muted)); text-align: center; }
   .digits, .digits-input {
     font-size: clamp(2.2rem, min(8vh, 15vw), 4.2rem); font-weight: 900; line-height: 0.95;
     letter-spacing: -0.04em; font-variant-numeric: tabular-nums;
@@ -215,6 +215,6 @@
     border-bottom: 3px solid var(--signal); color: var(--text); user-select: text;
   }
   .sub { display: flex; align-items: baseline; justify-content: center; gap: 10px; min-height: 1em; padding: 0 8px; }
-  .word { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
+  .word { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--tone-text, var(--dim)); }
   .status { font-size: 0.7rem; font-weight: 800; color: var(--signal); font-variant-numeric: tabular-nums; }
 </style>

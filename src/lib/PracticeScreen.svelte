@@ -54,6 +54,7 @@
     open={!closed.includes('ramp')}
     onActive={(on) => (ctrl.state.ramp.active = on)}
     onOpen={(open) => setOpen('ramp', open)}
+    tone="time"
   >
     <div class="field"><span class="lbl">Step</span><Stepper label="Step size" value={s.ramp.step} min={STEP_MIN} max={STEP_MAX} step={0.5} unit="BPM" onChange={(v) => (ctrl.state.ramp.step = v)} /></div>
     <div class="field"><span class="lbl">Every</span><Stepper label="Steps every" value={s.ramp.every} min={1} max={EVERY_MAX[s.ramp.unit]} unit={s.ramp.unit === 'bars' ? 'bars' : 'sec'} onChange={(v) => (ctrl.state.ramp.every = v)} /></div>
@@ -75,6 +76,7 @@
     open={!closed.includes('gap')}
     onActive={(on) => (ctrl.state.mute.active = on)}
     onOpen={(open) => setOpen('gap', open)}
+    tone="pattern"
   >
     <div class="seg" role="group" aria-label="Gap pattern">
       <button type="button" class:on={!gapRandom} aria-pressed={!gapRandom} onclick={() => { delete ctrl.state.mute.random; delete ctrl.state.mute.chance }}>Alternate</button>
@@ -97,6 +99,7 @@
     active={s.duration.active}
     open={!closed.includes('stop')}
     onActive={(on) => (ctrl.state.duration.active = on)}
+    tone="run"
     onOpen={(open) => setOpen('stop', open)}
   >
     <div class="field"><span class="lbl">After</span><Stepper label="Duration" value={s.duration.value} min={1} max={999} onChange={(v) => (ctrl.state.duration.value = v)} /></div>

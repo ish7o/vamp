@@ -18,9 +18,9 @@
   .transport { display: grid; }
   .play {
     min-height: calc(var(--hit) * 1.4);
-    background: var(--signal); color: var(--signal-ink);
+    background: var(--run); color: var(--run-ink);
     font-size: 1.4rem; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase;
-    border: 2px solid var(--signal-hi);
+    border: 2px solid var(--run-hi);
   }
-  .play.running { background: var(--warn); color: #fff; border-color: var(--warn); }
+  .play.running { background: var(--stop, var(--warn)); color: var(--stop-ink, #fff); border-color: var(--stop, var(--warn)); }
 </style>

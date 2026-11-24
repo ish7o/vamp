@@ -75,6 +75,7 @@
     summary={presetsSummary}
     open={opened.includes('presets')}
     onOpen={(o) => setOpen('presets', o)}
+    tone="pattern"
   >
     {#if ctrl.state.presets.length === 0}
       <p class="hint">No presets: the Deck shows no preset row.</p>
@@ -111,7 +112,7 @@
     {#if full}<p class="hint">Up to {MAX_PRESETS} presets. Delete one to add another.</p>{/if}
   </PracticeSection>
 
-  <section class="panel">
+  <section class="panel sound tone-pattern">
     <h2>Click sound</h2>
     <div class="chips grid4">
       {#each SOUNDS as s (s.name)}
@@ -215,6 +216,7 @@
   .release ul { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
   .release li { font-size: .85rem; line-height: 1.4; color: var(--text-2); }
   .chips.grid4 .btn { text-transform: capitalize; }
+  .sound .btn.on { background: var(--pattern-on, var(--text)); color: var(--pattern-on-ink, var(--bg)); border-color: var(--pattern-on, var(--text)); }
   .presets, .pitem { display: flex; flex-direction: column; gap: 4px; }
   .prow {
     display: grid; grid-template-columns: minmax(0, 1fr) var(--hit) var(--hit) auto;

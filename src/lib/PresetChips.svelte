@@ -7,7 +7,7 @@
 </script>
 
 {#if ctrl.state.presets.length > 0}
-  <div class="presets" class:compact data-tour="presets" role="group" aria-label="Time signature presets">
+  <div class="presets tone-pattern" class:compact data-tour="presets" role="group" aria-label="Time signature presets">
     {#each ctrl.state.presets as preset (preset.name)}
       <button
         type="button"
@@ -26,9 +26,9 @@
   .preset {
     min-height: var(--hit); padding: 0 4px;
     border: 1px solid var(--line-hi); background: var(--surface);
-    font-weight: 900;
+    font-weight: 900; color: var(--tone-text, var(--text));
   }
-  .preset.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .preset.on { background: var(--pattern-on, var(--text)); color: var(--pattern-on-ink, var(--bg)); border-color: var(--pattern-on, var(--text)); }
   .presets.compact { gap: 3px; }
   .presets.compact .preset { min-height: calc(var(--hit) * 0.62); }
 </style>

@@ -39,7 +39,7 @@
   })
 </script>
 
-<section class="editor" aria-label="Edit the clicks of {who}">
+<section class="editor tone-pattern" aria-label="Edit the clicks of {who}">
   {#if hintRoom}
     <p class="learn" class:gone={ctrl.ui.holdLearned} aria-hidden={ctrl.ui.holdLearned}>Hold a beat to edit its clicks</p>
   {/if}
@@ -72,7 +72,7 @@
   .pad { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; align-items: stretch; }
   .clicks { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, calc(var(--hit) * 1.1))); grid-auto-rows: var(--hit); gap: 4px; justify-content: start; align-content: start; }
   .ctl { display: flex; gap: 4px; }
-  .ctl button { width: var(--hit); min-height: var(--hit); border: 1px solid var(--line-hi); background: var(--surface); font-size: 1.4rem; font-weight: 900; }
+  .ctl button { width: var(--hit); min-height: var(--hit); border: 1px solid var(--line-hi); background: var(--surface); font-size: 1.4rem; font-weight: 900; color: var(--tone-text, var(--text)); }
   .ctl button:active:not(:disabled) { background: var(--text); color: var(--bg); }
   .ctl.stacked { flex-direction: column-reverse; }
   .ctl.stacked button { flex: 1; }

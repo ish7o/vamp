@@ -138,7 +138,8 @@
   .row5 { display: grid; grid-template-columns: var(--hit) var(--hit) minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(0, 1.1fr); gap: 4px; }
   .songs { display: flex; flex-direction: column; gap: 4px; }
   .song { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--hit) * 1.2); border: 1px solid var(--line-hi); background: var(--surface); }
-  .song.cur { border-color: var(--signal); box-shadow: inset 4px 0 0 var(--signal); }
+  /* the song on the Deck: the run colour */
+  .song.cur { border-color: var(--run); box-shadow: inset 4px 0 0 var(--run); }
   .loadsong { min-height: calc(var(--hit) * 1.15); display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; align-items: center; gap: 6px; text-align: left; padding: 0 10px; }
   .ix { color: var(--dim); font-weight: 800; font-size: 0.8rem; }
   .t { font-weight: 900; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

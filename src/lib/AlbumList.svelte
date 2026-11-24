@@ -62,7 +62,8 @@
   .bar .btn { padding: 0 14px; }
   .list { display: flex; flex-direction: column; gap: 4px; }
   .row { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--hit) * 1.2) calc(var(--hit) * 1.2); border: 1px solid var(--line-hi); background: var(--surface); }
-  .row.cur { border-color: var(--signal); box-shadow: inset 4px 0 0 var(--signal); }
+  /* the album holding the song on the Deck: the run colour */
+  .row.cur { border-color: var(--run); box-shadow: inset 4px 0 0 var(--run); }
   .body { min-height: calc(var(--hit) * 1.15); display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: left; padding: 0 12px; min-width: 0; }
   .name { font-weight: 900; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .count { font-size: 0.7rem; font-weight: 800; color: var(--dim); }

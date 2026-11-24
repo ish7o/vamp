@@ -24,11 +24,11 @@
   }
   .bpm { display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 0 16px; min-width: 38%; align-self: center; }
   .bpm b { font-size: 1.6rem; font-weight: 900; font-variant-numeric: tabular-nums; }
-  .bpm small { font-size: 0.65rem; color: var(--dim); letter-spacing: 0.1em; }
+  .bpm small { font-size: 0.65rem; color: var(--time-text, var(--dim)); letter-spacing: 0.1em; }
   .play {
     flex: 1; min-height: calc(var(--hit) * 1.3);
-    background: var(--signal); color: var(--signal-ink);
+    background: var(--run); color: var(--run-ink);
     font-weight: 900; font-size: 1.1rem; letter-spacing: 0.1em; text-transform: uppercase;
   }
-  .play.running { background: var(--warn); color: #fff; }
+  .play.running { background: var(--stop, var(--warn)); color: var(--stop-ink, #fff); }
 </style>

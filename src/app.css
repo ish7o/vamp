@@ -219,9 +219,16 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   border: 1px solid var(--line-hi); background: var(--surface);
   font-weight: 800; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase;
 }
-.switch .state { font-size: .75rem; color: var(--muted); }
-.switch[aria-checked="true"] { background: var(--signal); color: var(--signal-ink); border-color: var(--signal-hi); }
-.switch[aria-checked="true"] .state { color: var(--signal-ink); }
+/* The one on/off mark, in switch rows and in Practice section headers: a square knob in a square track */
+.mark {
+  flex: none; width: 44px; height: 24px; padding: 3px;
+  border: 1px solid var(--line-hi); background: var(--bg);
+  display: flex; align-items: center;
+}
+.mark::after { content: ''; width: 16px; height: 16px; background: var(--muted); transition: transform 120ms, background 120ms; }
+[aria-checked="true"] > .mark { background: var(--signal); border-color: var(--signal-hi); }
+[aria-checked="true"] > .mark::after { transform: translateX(20px); background: var(--signal-ink); }
+@media (prefers-reduced-motion: reduce) { .mark::after { transition: none; } }
 
 .panel { background: var(--surface); border: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .panel > h2 { font-size: .75rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }

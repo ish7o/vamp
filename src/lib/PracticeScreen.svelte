@@ -109,7 +109,7 @@
       {/each}
     </div>
     <button type="button" class="switch" role="switch" aria-checked={s.autoAdvance} onclick={() => (ctrl.state.autoAdvance = !ctrl.state.autoAdvance)}>
-      <span>Then play the next song</span><span class="state">{s.autoAdvance ? 'On' : 'Off'}</span>
+      <span>Then play the next song</span><span class="mark"></span>
     </button>
   </PracticeSection>
 </div>

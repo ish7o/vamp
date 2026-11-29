@@ -39,7 +39,7 @@
     </button>
     {#if onActive}
       <button type="button" class="toggle" role="switch" aria-checked={!!active} aria-label="{title} on" onclick={() => onActive(!active)}>
-        <span class="track"><span class="knob"></span></span>
+        <span class="mark"></span>
       </button>
     {:else}
       <span></span>
@@ -67,14 +67,6 @@
   .sub { font-size: .75rem; color: var(--dim); line-height: 1.35; }
   .on .sub { color: var(--text-2); }
   .toggle { align-self: stretch; min-height: var(--hit); padding: 0 8px; display: flex; align-items: center; }
-  .track {
-    width: 46px; height: 26px; padding: 2px; border-radius: 13px;
-    border: 1px solid var(--line-hi); background: var(--bg);
-    display: flex; align-items: center;
-  }
-  .knob { width: 20px; height: 20px; border-radius: 50%; background: var(--muted); transition: transform 120ms, background 120ms; }
-  .toggle[aria-checked="true"] .track { background: var(--signal); border-color: var(--signal-hi); }
-  .toggle[aria-checked="true"] .knob { transform: translateX(20px); background: var(--signal-ink); }
   .fold { align-self: stretch; min-height: var(--hit); font-size: 1.3rem; font-weight: 900; border-left: 1px solid var(--line); }
   .body { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 10px; }
 </style>

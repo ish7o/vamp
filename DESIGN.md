@@ -194,7 +194,7 @@ Colours below are the original palette's. In a Wada palette, "amber" is the job 
 - **On:** inverted: white fill, black text. **Danger:** red border and text. Disabled: 35% opacity.
 
 ### Segmented control / Switch / Stepper
-- Segments share one border with 1px dividers; selected segment is amber. Switch is a full-width bar that fills amber when on, with a right-aligned state word. Stepper is a -/value/+ row, buttons separated by hairlines.
+- Segments share one border with 1px dividers; selected segment is amber. A switch shows one mark everywhere (`.mark`): a square track with a square knob that moves right and fills amber when on. In a switch row (full-width bar, label on the left) it sits at the right; a Practice section header carries the same mark. Stepper is a -/value/+ row, buttons separated by hairlines.
 
 ### Beat cell (signature)
 - A square-edged cell per beat in the bar row. Accent = amber fill; normal = panel; ghost = dashed on bg; silent = diagonal hatch. Selected adds the Select Lilac outline; the current beat scales to 1.04 and brightens (both show when they land on one cell). Click dots sit inside, grouped into balanced rows.

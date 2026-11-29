@@ -137,10 +137,10 @@
   <section class="panel">
     <h2>Screen</h2>
     <button type="button" class="switch" role="switch" aria-checked={ctrl.state.wakeLock} onclick={ctrl.act.toggleWake}>
-      <span>Keep the screen awake</span><span class="state">{ctrl.state.wakeLock ? 'On' : 'Off'}</span>
+      <span>Keep the screen awake</span><span class="mark"></span>
     </button>
     <button type="button" class="switch" role="switch" aria-checked={ctrl.state.flash} onclick={() => ctrl.act.setFlash(!ctrl.state.flash)}>
-      <span>Flash on every beat</span><span class="state">{ctrl.state.flash ? 'On' : 'Off'}</span>
+      <span>Flash on every beat</span><span class="mark"></span>
     </button>
   </section>
 
@@ -160,10 +160,10 @@
       {/each}
     </div>
     <button type="button" class="switch" role="switch" aria-checked={ctrl.state.largeType} onclick={() => ctrl.act.setLargeType(!ctrl.state.largeType)}>
-      <span>Large type</span><span class="state">{ctrl.state.largeType ? 'On' : 'Off'}</span>
+      <span>Large type</span><span class="mark"></span>
     </button>
     <button type="button" class="switch" role="switch" aria-checked={ctrl.state.leftHanded} onclick={() => ctrl.act.setLeftHanded(!ctrl.state.leftHanded)}>
-      <span>Mirror</span><span class="state">{ctrl.state.leftHanded ? 'On' : 'Off'}</span>
+      <span>Mirror</span><span class="mark"></span>
     </button>
   </section>
 

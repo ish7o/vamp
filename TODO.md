@@ -54,6 +54,7 @@ Do these in order, one commit per step. The formats are described in `docs/forma
 - [x] Rename "Left-handed layout" to "Mirror"
 - [x] Fold the presets section like the Practice sections (closed by default)
 - [x] Install button
+- [ ] Light versions of the Stage, Pop, Velvet and Slate themes
 - [ ] Language support
 
 ## Polish

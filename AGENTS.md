@@ -229,7 +229,8 @@ clamps on Enter/blur, Escape reverts).
   otherwise saved settings; otherwise defaults.
 - State syncs back to localStorage + URL through a debounced `$effect` (150ms);
   `history.replaceState` is intentionally debounced because it is expensive on
-  mobile during BPM drags.
+  mobile during BPM drags. The pending write runs at once on `pagehide` and when the page is hidden
+  (`flushSync`), so closing the tab or swiping the app away right after an edit keeps it.
 
 ### PWA
 

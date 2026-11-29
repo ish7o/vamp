@@ -967,7 +967,9 @@
   }
 
   function handleVisibility() {
-    if (!document.hidden) {
+    // Closing the tab or swiping the app away hides it first: save what the debounce still holds.
+    if (document.hidden) flushSync()
+    else {
       clock.resume()
       if (appState.wakeLock) updateWakeLock()
       void checkForUpdate()
@@ -986,6 +988,7 @@
   onMount(() => {
     const search = location.search
     window.addEventListener('storage', handleStorage)
+    window.addEventListener('pagehide', flushSync)
     document.addEventListener('visibilitychange', handleVisibility)
     document.addEventListener('keydown', handleKeydown)
     window.addEventListener('beforeinstallprompt', handleInstallPrompt)
@@ -1008,6 +1011,7 @@
 
     return () => {
       window.removeEventListener('storage', handleStorage)
+      window.removeEventListener('pagehide', flushSync)
       document.removeEventListener('visibilitychange', handleVisibility)
       document.removeEventListener('keydown', handleKeydown)
       window.removeEventListener('beforeinstallprompt', handleInstallPrompt)
@@ -1038,6 +1042,14 @@
 
   // URL & LocalStorage sync
   let syncTimer: ReturnType<typeof setTimeout> | undefined
+  // The write still waiting for the debounce; flushed at once when the page is hidden or closed.
+  let pendingSync: (() => void) | null = null
+  function flushSync() {
+    clearTimeout(syncTimer)
+    const run = pendingSync
+    pendingSync = null
+    run?.()
+  }
   $effect(() => {
     // The tour's edits are thrown away when it ends; this runs again then and saves the restored Deck.
     if (ui.tour !== null) return
@@ -1047,11 +1059,12 @@
     const settings = extractUserSettings(appState)
 
     clearTimeout(syncTimer)
-    syncTimer = setTimeout(() => {
+    pendingSync = () => {
       noteSave('settings', saveSettings(settings))
       saveLastQuery(url)
       history.replaceState(null, '', url)
-    }, 150)
+    }
+    syncTimer = setTimeout(flushSync, 150)
   })
 
   // Elapsed counters while playing

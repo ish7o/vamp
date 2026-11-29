@@ -62,4 +62,4 @@ Do these in order, one commit per step. The formats are described in `docs/forma
 - [ ] Make shared controls look the same on every tab (the Practice switches differ from the Settings ones)
 - [ ] Remove the leftover labels at the bottom of Practice and Settings
 - [ ] Remove the keyboard shortcuts (←/→ and PageUp/PageDown step through songs); a pocket metronome doesn't need them
-- [ ] Don't lose the last edit when the tab is closed right after it
+- [x] Don't lose the last edit when the tab is closed right after it

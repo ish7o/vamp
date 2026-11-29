@@ -6,6 +6,7 @@ Written for the people who use the app; Settings → What's new shows it. Each r
 ## Unreleased
 
 - Four new colour themes in Settings → Appearance: Stage, Pop, Velvet and Slate. In them each control takes the colour of what it changes: the tempo, the bar, or starting and stopping.
+- A change made just before closing the app is no longer lost.
 
 ## 0.1.0 (2026-11-23)
 

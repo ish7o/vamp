@@ -954,16 +954,14 @@
   provideCtrl(ctrl)
 
   /* ---------------- lifecycle ---------------- */
+  // No app-wide shortcuts: only Escape, to leave the tour.
   function handleKeydown(e: KeyboardEvent) {
+    if (ui.tour === null || e.key !== 'Escape') return
     const t = e.target as HTMLElement | null
     if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return
     if (e.metaKey || e.ctrlKey || e.altKey) return
-    if (ui.tour !== null) {
-      if (e.key === 'Escape') { e.preventDefault(); endTour() }
-      return
-    }
-    if (e.key === 'PageDown' || e.key === 'ArrowRight') { e.preventDefault(); act.cue(1) }
-    else if (e.key === 'PageUp' || e.key === 'ArrowLeft') { e.preventDefault(); act.cue(-1) }
+    e.preventDefault()
+    endTour()
   }
 
   function handleVisibility() {

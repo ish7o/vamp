@@ -3,7 +3,7 @@
 Written for the people who use the app; What's new in Settings → About shows it. Each release moves the
 `Unreleased` items under a `## X.Y.Z (YYYY-MM-DD)` heading. Only `##` headings and `- ` bullets are read.
 
-## Unreleased
+## 0.2.0 (2026-11-29)
 
 - Four new colour themes in Settings → Appearance: Stage, Pop, Velvet and Slate. In them each control takes the colour of what it changes: the tempo, the bar, or starting and stopping.
 - A change made just before closing the app is no longer lost.

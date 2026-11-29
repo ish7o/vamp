@@ -132,7 +132,8 @@ from `ui.banner`, version news from `ui.update`, so neither overwrites the other
 
 ### UI rules
 
-No dropdowns, popovers, drawers or sheets for editing; `<dialog>` only in `Dialog.svelte`
+No dropdowns, popovers, drawers or sheets for editing, except one native `<select>` for Settings → Click
+sound (`.select` in `app.css`); `<dialog>` only in `Dialog.svelte`
 (naming, delete confirmation, text/import) and `WhatsNew.svelte` (reading the changelog). No swipe navigation (it conflicts with the
 BPM drag); bottom tabs only. The Deck never scrolls: `DeckScreen` measures content and
 gives way in order (presets shrink to thin rows of four, compact controls, scroll as last resort);

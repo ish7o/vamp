@@ -227,7 +227,8 @@ Colours below are the original palette's. In a Wada palette, "amber" is the job 
 - Ramp progress: a 4px line along the bottom edge fills from the start tempo to the target in the tempo colour; with auto stop on, a 3px line under it in the run colour empties as the time or bars run out. Both sit on a Hairline track and only show while playing. The pinned transport on the other tabs carries the ramp line under its tempo.
 
 ### Panels, fields, inputs
-- Panel: Panel fill, 1px hairline, 12px padding, 10px gap, small dim uppercase heading. Field rows are a 1 : 1.2 label/control grid. Inputs sit on Stage Black with a strong border and 3px Amber Hi focus outline.
+- Panel: Panel fill, 1px hairline, 12px padding, 10px gap, small dim uppercase heading. Field rows are a 1 : 1.2 label/control grid.
+- The click sound is the one dropdown: a native select in a field row, square, Panel fill, Hairline Strong border, uppercase label, and a ▾ in the region's tone at the right. Inputs sit on Stage Black with a strong border and 3px Amber Hi focus outline.
 
 ### Navigation
 - Bottom tab bar with four text-labelled tabs (Deck, Practice, Library, Settings), the current tab filled in the text colour; no popovers, drawers or sheets. `<dialog>` is used only for naming, delete confirmation, import, and the What's new popup (a card with the title and ✕ on top and the notes scrolling below; the running version's heading in amber, the others dim; a tap outside closes it).

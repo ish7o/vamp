@@ -219,6 +219,20 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   border: 1px solid var(--line-hi); background: var(--surface);
   font-weight: 800; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase;
 }
+/* The one dropdown (Settings → Click sound): a native select, square, with a ▾ in the region's tone */
+.select { position: relative; display: block; }
+.select select {
+  appearance: none; -webkit-appearance: none; width: 100%; min-height: var(--hit); padding: 0 36px 0 12px;
+  border: 1px solid var(--line-hi); border-radius: 0; background: var(--surface); color: var(--text);
+  font: inherit; font-size: .8rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; cursor: pointer;
+}
+.select select:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
+.select::after {
+  content: '▾'; position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  pointer-events: none; font-size: .9rem; color: var(--tone-text, var(--text));
+}
+.select option { text-transform: none; background: var(--surface); color: var(--text); }
+
 /* Drag to reorder (sortable.ts): a handle of three short grey lines; only the handle starts a drag */
 .sort-handle {
   min-width: var(--hit); min-height: var(--hit);

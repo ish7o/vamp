@@ -1,6 +1,6 @@
 <script lang="ts">
   import { slide } from 'svelte/transition'
-  import { SOUNDS } from '../domain/sounds.ts'
+  import { SOUNDS, type SoundName } from '../domain/sounds.ts'
   import type { Palette, Theme } from '../domain/state.ts'
   import { MAX_PRESETS, PRESET_NAME_MAX, barSummary, cleanPresetName, type MeterPreset } from '../domain/timeSignatures.ts'
   import { APP_BUILD, APP_VERSION } from '../storage/format.ts'
@@ -118,10 +118,15 @@
 
   <section class="panel sound tone-pattern">
     <h2>Click sound</h2>
-    <div class="chips grid4">
-      {#each SOUNDS as s (s.name)}
-        <button type="button" class="btn" class:on={ctrl.state.sound === s.name} aria-pressed={ctrl.state.sound === s.name} onclick={() => ctrl.act.setSound(s.name)}>{s.name}</button>
-      {/each}
+    <div class="field">
+      <label for="sound">Sound</label>
+      <span class="select">
+        <select id="sound" value={ctrl.state.sound} onchange={(e) => ctrl.act.setSound(e.currentTarget.value as SoundName)}>
+          {#each SOUNDS as s (s.name)}
+            <option value={s.name}>{s.name[0].toUpperCase() + s.name.slice(1)}</option>
+          {/each}
+        </select>
+      </span>
     </div>
     <div class="field">
       <label for="volume">Volume {Math.round(ctrl.state.volume * 100)}%</label>
@@ -209,13 +214,11 @@
 
 <style>
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .chips.grid4 .btn { text-transform: capitalize; }
   .palettes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
   .pal { flex-direction: column; gap: 7px; padding: 8px 2px; min-height: calc(var(--hit) * 1.35); font-size: 0.66rem; letter-spacing: 0.02em; }
   .plabel { white-space: nowrap; }
   .swatches { display: flex; gap: 2px; }
   .swatches i { display: block; width: 10px; height: 10px; }
-  .sound .btn.on { background: var(--pattern-on, var(--text)); color: var(--pattern-on-ink, var(--bg)); border-color: var(--pattern-on, var(--text)); }
   .presets, .pitem { display: flex; flex-direction: column; gap: 4px; }
   .prow {
     display: grid; grid-template-columns: minmax(0, 1fr) auto var(--hit);

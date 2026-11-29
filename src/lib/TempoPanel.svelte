@@ -136,15 +136,17 @@
     else if (e.key === 'ArrowDown') { e.preventDefault(); ctrl.act.nudge(e.shiftKey ? -5 : -1) }
   }
 
-  const statusText = $derived.by(() => {
-    const s = ctrl.view.status
-    const parts: string[] = []
-    if (ctrl.ui.countingIn) parts.push('Count-in')
-    if (s.barNumber !== null) parts.push(`Bar ${s.barNumber}`)
-    if (s.remaining) parts.push(s.remaining)
-    if (s.ramp) parts.push(s.ramp)
-    return parts.join(' · ')
+  // While playing, one line per thing: where we are, the ramp, the auto stop (in the run colour).
+  const status = $derived(ctrl.view.status)
+  const lines = $derived.by(() => {
+    const out: { key: string; text: string }[] = []
+    if (ctrl.ui.countingIn) out.push({ key: 'where', text: 'Count-in' })
+    else if (status.barNumber !== null) out.push({ key: 'where', text: `Bar ${status.barNumber}` })
+    if (status.ramp) out.push({ key: 'ramp', text: status.ramp })
+    if (status.remaining) out.push({ key: 'stop', text: status.remaining })
+    return out
   })
+  const pct = (x: number) => `${(x * 100).toFixed(2)}%`
 </script>
 
 <section class="tempo tone-time" aria-label="Tempo">
@@ -189,8 +191,15 @@
     </div>
     <div class="sub">
       <span class="word">{ctrl.view.italian}</span>
-      {#if statusText}<span class="status">{statusText}</span>{/if}
+      {#each lines as l (l.key)}<span class="status {l.key}">{l.text}</span>{/each}
     </div>
+    {#if status.rampProgress !== null || status.stopLeft !== null}
+      <!-- the same as the lines above, drawn: the ramp fills towards its target, the auto stop empties -->
+      <div class="progress" aria-hidden="true">
+        {#if status.rampProgress !== null}<span class="track"><i style:width={pct(status.rampProgress)}></i></span>{/if}
+        {#if status.stopLeft !== null}<span class="track stop"><i style:width={pct(status.stopLeft)}></i></span>{/if}
+      </div>
+    {/if}
   </div>
   <TempoSide side="up" />
 </section>
@@ -214,7 +223,15 @@
     width: 3.4ch; text-align: center; background: transparent; border: 0; outline: 0;
     border-bottom: 3px solid var(--signal); color: var(--text); user-select: text;
   }
-  .sub { display: flex; align-items: baseline; justify-content: center; gap: 10px; min-height: 1em; padding: 0 8px; }
+  .sub { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 1em; padding: 0 8px; }
   .word { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--tone-text, var(--dim)); }
-  .status { font-size: 0.7rem; font-weight: 800; color: var(--signal); font-variant-numeric: tabular-nums; }
+  .status { font-size: 0.7rem; font-weight: 800; line-height: 1.2; color: var(--signal); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .status.stop { color: var(--run); }
+  .readout { position: relative; }
+  .progress { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
+  .track { display: block; height: 4px; background: var(--line); }
+  .track.stop { height: 3px; }
+  .track i { display: block; height: 100%; background: var(--time); transition: width 200ms ease; }
+  .track.stop i { background: var(--run); }
+  @media (prefers-reduced-motion: reduce) { .track i { transition: none; } }
 </style>

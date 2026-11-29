@@ -232,23 +232,32 @@
   )
 
   const status = $derived.by(() => {
-    if (!appState.running) return { barNumber: null, remaining: null, ramp: null }
+    if (!appState.running) return { barNumber: null, remaining: null, ramp: null, rampProgress: null, stopLeft: null }
     const d = appState.duration
     let remaining: string | null = null
-    if (d.active && !ui.countingIn) {
+    let stopLeft: number | null = null
+    if (d.active) {
       if (d.unit === 'bars') {
         const left = Math.max(0, d.value - appState.elapsedBars)
         remaining = `${left} bar${left === 1 ? '' : 's'} left`
+        stopLeft = left / d.value
       } else {
-        const left = Math.max(0, Math.ceil(d.value * (d.unit === 'min' ? 60 : 1) - appState.elapsedSec))
+        const total = d.value * (d.unit === 'min' ? 60 : 1)
+        const left = Math.max(0, Math.ceil(total - appState.elapsedSec))
         remaining = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left`
+        stopLeft = Math.max(0, total - appState.elapsedSec) / total
       }
+      // nothing has been used during the count-in
+      if (ui.countingIn) { remaining = null; stopLeft = 1 }
     }
     const r = appState.ramp
+    const from = rampFromBpm ?? appState.bpm
     return {
       barNumber: ui.countingIn ? null : appState.elapsedBars + 1,
       remaining,
-      ramp: r.active ? `${appState.bpm} to ${r.targetBpm} BPM` : null,
+      ramp: r.active ? (appState.bpm === r.targetBpm ? `At ${r.targetBpm} BPM` : `${appState.bpm} to ${r.targetBpm} BPM`) : null,
+      rampProgress: r.active ? (r.targetBpm === from ? 1 : Math.max(0, Math.min(1, (appState.bpm - from) / (r.targetBpm - from)))) : null,
+      stopLeft,
     }
   })
 

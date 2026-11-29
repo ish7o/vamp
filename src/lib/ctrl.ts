@@ -63,6 +63,10 @@ export interface StatusLine {
   barNumber: number | null
   remaining: string | null
   ramp: string | null
+  /** How far a running ramp has got from its start tempo to the target, 0 to 1; null without a ramp. */
+  rampProgress: number | null
+  /** How much of a running auto stop is left, 1 to 0; null without one. */
+  stopLeft: number | null
 }
 
 /** Values derived from the state; read inside templates so they stay reactive. */

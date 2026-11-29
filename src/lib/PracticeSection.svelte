@@ -35,7 +35,7 @@
   <div class="head">
     <button type="button" class="title" aria-expanded={open} aria-controls="{id}-body" onclick={() => onOpen(!open)}>
       <h2>{title}</h2>
-      <span class="sub">{open ? description : active !== false ? summary : 'Off'}</span>
+      <span class="sub">{open ? description : summary}</span>
     </button>
     {#if onActive}
       <button type="button" class="toggle" role="switch" aria-checked={!!active} aria-label="{title} on" onclick={() => onActive(!active)}>

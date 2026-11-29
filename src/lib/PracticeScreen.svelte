@@ -112,6 +112,4 @@
       <span>Then play the next song</span><span class="state">{s.autoAdvance ? 'On' : 'Off'}</span>
     </button>
   </PracticeSection>
-
-  <p class="hint">Saved with the song when you save or update it.</p>
 </div>

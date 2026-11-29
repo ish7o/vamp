@@ -159,7 +159,6 @@
         <button type="button" class:on={ctrl.state.theme === t.id} aria-pressed={ctrl.state.theme === t.id} disabled={darkOnly && t.id !== 'dark'} onclick={() => ctrl.act.setTheme(t.id)}>{t.label}</button>
       {/each}
     </div>
-    {#if darkOnly}<p class="hint">Light is only for the Original colours.</p>{/if}
     <button type="button" class="switch" role="switch" aria-checked={ctrl.state.largeType} onclick={() => ctrl.act.setLargeType(!ctrl.state.largeType)}>
       <span>Large type</span><span class="state">{ctrl.state.largeType ? 'On' : 'Off'}</span>
     </button>
@@ -222,7 +221,6 @@
 
   <section class="panel">
     <h2>About</h2>
-    <p class="hint">Vamp is a metronome for drummers. It runs in your browser, works offline once installed, and keeps everything on this device.</p>
     <p class="hint">Version {APP_VERSION} ({APP_BUILD})</p>
     <div><button type="button" class="btn" onclick={ctrl.act.startTour}>Show the tutorial</button></div>
   </section>

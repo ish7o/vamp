@@ -1,8 +1,6 @@
 <script lang="ts">
   import { flip } from 'svelte/animate'
   import { slide } from 'svelte/transition'
-  import changelogText from '../../CHANGELOG.md?raw'
-  import { UNRELEASED, parseChangelog, type Release } from '../domain/changelog.ts'
   import { SOUNDS } from '../domain/sounds.ts'
   import type { Palette, Theme } from '../domain/state.ts'
   import { MAX_PRESETS, PRESET_NAME_MAX, barSummary, cleanPresetName, type MeterPreset } from '../domain/timeSignatures.ts'
@@ -56,9 +54,6 @@
     screen.scrollTo({ top: screen.scrollTop + top - view.top - offset, behavior: motionMs(1) ? 'smooth' : 'auto' })
   }
 
-  // Unreleased notes are for development builds only.
-  const releases = parseChangelog(changelogText).filter((r) => !import.meta.env.PROD || r.version !== UNRELEASED)
-  const releaseTitle = (r: Release) => (r.date ? `${r.version} · ${r.date}` : r.version)
 
   const THEMES: { id: Theme; label: string }[] = [
     { id: 'dark', label: 'Dark' },
@@ -199,38 +194,18 @@
     </section>
   {/if}
 
-  {#if releases.length > 0}
-    <PracticeSection
-      id="changes"
-      title="What's new"
-      description="What changed in each version."
-      summary={releaseTitle(releases[0])}
-      open={opened.includes('changes')}
-      onOpen={(o) => setOpen('changes', o)}
-    >
-      {#each releases as r (r.version)}
-        <div class="release">
-          <h3>{releaseTitle(r)}</h3>
-          <ul>
-            {#each r.items as item, i (i)}<li>{item}</li>{/each}
-          </ul>
-        </div>
-      {/each}
-    </PracticeSection>
-  {/if}
-
   <section class="panel">
     <h2>About</h2>
     <p class="hint">Version {APP_VERSION} ({APP_BUILD})</p>
-    <div><button type="button" class="btn" onclick={ctrl.act.startTour}>Show the tutorial</button></div>
+    <div class="two">
+      <button type="button" class="btn" onclick={() => (ctrl.ui.whatsNew = true)}>What's new</button>
+      <button type="button" class="btn" onclick={ctrl.act.startTour}>Show the tutorial</button>
+    </div>
   </section>
 </div>
 
 <style>
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .release h3 { font-size: .75rem; font-weight: 800; letter-spacing: .06em; color: var(--dim); margin-bottom: 4px; }
-  .release ul { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
-  .release li { font-size: .85rem; line-height: 1.4; color: var(--text-2); }
   .chips.grid4 .btn { text-transform: capitalize; }
   .palettes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
   .pal { flex-direction: column; gap: 7px; padding: 8px 2px; min-height: calc(var(--hit) * 1.35); font-size: 0.66rem; letter-spacing: 0.02em; }

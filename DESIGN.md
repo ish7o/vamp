@@ -224,7 +224,7 @@ Colours below are the original palette's. In a Wada palette, "amber" is the job 
 - Panel: Panel fill, 1px hairline, 12px padding, 10px gap, small dim uppercase heading. Field rows are a 1 : 1.2 label/control grid. Inputs sit on Stage Black with a strong border and 3px Amber Hi focus outline.
 
 ### Navigation
-- Bottom tab bar with four text-labelled tabs (Deck, Practice, Library, Settings), the current tab filled in the text colour; no popovers, drawers or sheets. `<dialog>` is used only for naming, delete confirmation and import.
+- Bottom tab bar with four text-labelled tabs (Deck, Practice, Library, Settings), the current tab filled in the text colour; no popovers, drawers or sheets. `<dialog>` is used only for naming, delete confirmation, import, and the What's new popup (a card with the title and ✕ on top and the notes scrolling below; the running version's heading in amber, the others dim; a tap outside closes it).
 
 ### Deck tour
 - A black scrim (72%) over the whole app with a square hole over one real control, ringed by a 2px Signal Amber outline 3px outside it; only the control in the hole can be touched. The last step has no hole.

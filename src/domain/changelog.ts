@@ -12,9 +12,28 @@ export const UNRELEASED = 'Unreleased'
 const HEADING = /^##\s+(.+?)(?:\s+\((\d{4}-\d{2}-\d{2})\))?\s*$/
 const BULLET = /^[-*]\s+(.*)$/
 
+function versionNumbers(version: string): number[] | null {
+  const m = /^(\d+)\.(\d+)\.(\d+)/.exec(version)
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null
+}
+
+/** Newest first, whatever order the file is in: Unreleased, then versions from highest; anything else last. */
+export function sortReleases(releases: Release[]): Release[] {
+  const rank = (r: Release) => (r.version === UNRELEASED ? 0 : versionNumbers(r.version) ? 1 : 2)
+  return [...releases].sort((a, b) => {
+    const ra = rank(a)
+    const rb = rank(b)
+    if (ra !== rb || ra !== 1) return ra - rb
+    const va = versionNumbers(a.version)!
+    const vb = versionNumbers(b.version)!
+    for (let i = 0; i < 3; i++) if (va[i] !== vb[i]) return vb[i] - va[i]
+    return 0
+  })
+}
+
 /**
  * Reads `## ` headings and `- ` bullets; an indented line continues the bullet above it. Everything
- * else (the title, prose) is ignored. Newest first, as written.
+ * else (the title, prose) is ignored. In file order; `sortReleases` puts the newest first.
  */
 export function parseChangelog(text: string): Release[] {
   const releases: Release[] = []

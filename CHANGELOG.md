@@ -1,12 +1,13 @@
 # Changelog
 
-Written for the people who use the app; Settings → What's new shows it. Each release moves the
+Written for the people who use the app; What's new in Settings → About shows it. Each release moves the
 `Unreleased` items under a `## X.Y.Z (YYYY-MM-DD)` heading. Only `##` headings and `- ` bullets are read.
 
 ## Unreleased
 
 - Four new colour themes in Settings → Appearance: Stage, Pop, Velvet and Slate. In them each control takes the colour of what it changes: the tempo, the bar, or starting and stopping.
 - A change made just before closing the app is no longer lost.
+- What's new opens as a popup from Settings → About, newest first, with the version you are running marked.
 
 ## 0.1.0 (2026-11-23)
 

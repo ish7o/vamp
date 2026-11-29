@@ -56,7 +56,7 @@ Domain logic is pure and lives in `src/domain/`. Infrastructure sits at the edge
     import helpers.
   - `bpm.ts` — clamp + Italian tempo marks.
   - `tempoRamp.ts`, `mutePattern.ts`, `duration.ts`, `sounds.ts`.
-  - `changelog.ts` — `parseChangelog` (`##` headings and `- ` bullets only) for Settings → What's new.
+  - `changelog.ts` — `parseChangelog` (`##` headings and `- ` bullets only) and `sortReleases` for What's new.
 - `src/audio/clock.ts` — `MetronomeClock`: Web Audio scheduling + callbacks.
 - `src/audio/scheduler-worker.ts` — worker ticker that drives look-ahead.
 - `src/storage/format.ts` — pure: `SCHEMA`, the `{ v, app, at, data }` wrapper, migrations.
@@ -133,7 +133,7 @@ from `ui.banner`, version news from `ui.update`, so neither overwrites the other
 ### UI rules
 
 No dropdowns, popovers, drawers or sheets for editing; `<dialog>` only in `Dialog.svelte`
-(naming, delete confirmation, text/import). No swipe navigation (it conflicts with the
+(naming, delete confirmation, text/import) and `WhatsNew.svelte` (reading the changelog). No swipe navigation (it conflicts with the
 BPM drag); bottom tabs only. The Deck never scrolls: `DeckScreen` measures content and
 gives way in order (presets shrink to thin rows of four, compact controls, scroll as last resort);
 presets are never removed. Preset chips are always four to a row, and names (up to 8 chars) shrink to
@@ -145,8 +145,10 @@ preset draft from `createDraftBar` (`draftBar.svelte.ts`); both use the same pur
 Settings edits presets inline: Edit/New opens `PresetEditor` (name, the same bar row and click editor,
 Copy the Deck's bar, Delete) and nothing is saved until Accept. The presets section folds like a Practice
 section (a `PracticeSection` without the switch); it starts closed and the opened ones are kept per
-device in `mtr.device`. "What's new" folds the same way and renders `CHANGELOG.md` (imported `?raw`);
-`## Unreleased` shows only in development, and the section is hidden while nothing else is there.
+device in `mtr.device`. "What's new" (Settings → About, and the banner after an update) opens
+`WhatsNew.svelte`, a popup (`ui.whatsNew`) that renders `CHANGELOG.md` (imported `?raw`) newest first
+(`sortReleases`), the running version headed "Current (…)" in the accent colour; ✕, Escape or a tap
+outside closes it. `## Unreleased` shows only in development.
 The Deck keeps the BPM readout in the middle: touch size (`--hit`) is set by `DeckScreen` from the
 screen size and steps down until the readout is centred (within 15px) and nothing scrolls; short
 screens and 16 x 16 bars cannot always be centred. What each screen holds is in `DESIGN.md`.

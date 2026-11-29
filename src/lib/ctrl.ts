@@ -47,6 +47,8 @@ export interface Ui {
   /** News about the app's version, kept apart from `banner` so neither overwrites the other. Shown only while stopped. */
   update: { text: string; reload: boolean } | null
   dialog: DialogSpec | null
+  /** The What's new popup is open. */
+  whatsNew: boolean
   shared: SharedPayload | null
   /** Result of the last tap-tempo run, shown briefly. */
   tapBpm: number | null

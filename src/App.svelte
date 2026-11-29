@@ -2,6 +2,7 @@
   import { onMount, untrack } from 'svelte'
   import Banner from './lib/Banner.svelte'
   import Tour from './lib/Tour.svelte'
+  import WhatsNew from './lib/WhatsNew.svelte'
   import { tourSteps, type TourSnap } from './lib/tour.ts'
   import DeckScreen from './lib/DeckScreen.svelte'
   import PracticeScreen from './lib/PracticeScreen.svelte'
@@ -79,7 +80,6 @@
     loadHoldLearned,
     loadLastSeenVersion,
     loadLibrary,
-    loadSettingsOpen,
     loadTour,
     reloadLibrary,
     rescue,
@@ -90,7 +90,6 @@
     saveLastSeenVersion,
     saveLibrary,
     saveSettings,
-    saveSettingsOpen,
     saveTour,
     STORAGE_KEYS,
   } from './storage/persistence.ts'
@@ -155,15 +154,13 @@
     ui.update = null
   }
 
-  // After an update, say so once and open What's new in Settings. A first visit just records the version.
+  // After an update, say so once, with a way to What's new. A first visit just records the version.
   function noteVersionSeen() {
     const seen = loadLastSeenVersion()
     if (seen === APP_VERSION) return
     saveLastSeenVersion(APP_VERSION)
     if (seen === null || !isNewerVersion(APP_VERSION, seen)) return
-    ui.update = { text: `Updated to ${APP_VERSION}. See What's new in Settings.`, reload: false }
-    const open = loadSettingsOpen()
-    if (!open.includes('changes')) saveSettingsOpen([...open, 'changes'])
+    ui.update = { text: `Updated to ${APP_VERSION}.`, reload: false }
   }
 
   // The Deck tempo when a ramp run started; stopping returns to it.
@@ -184,6 +181,7 @@
     banner: null,
     update: null,
     dialog: null,
+    whatsNew: false,
     shared: null,
     tapBpm: null,
     tour: null,
@@ -1087,7 +1085,9 @@
     <Banner
       text={ui.update.text}
       tone="info"
-      action={ui.update.reload ? { label: 'Reload', run: () => location.reload() } : undefined}
+      action={ui.update.reload
+        ? { label: 'Reload', run: () => location.reload() }
+        : { label: "What's new", run: () => { ui.whatsNew = true; dismissUpdate() } }}
       onDismiss={dismissUpdate}
     />
   {/if}
@@ -1110,6 +1110,7 @@
   {#if ui.dialog}
     {#key ui.dialog}<Dialog spec={ui.dialog} onClose={act.closeDialog} />{/key}
   {/if}
+  {#if ui.whatsNew}<WhatsNew onClose={() => (ui.whatsNew = false)} />{/if}
   {#if ui.tour !== null}<Tour />{/if}
   {#if appState.flash && ui.flashTick > 0}
     {#key ui.flashTick}<div class="flash" class:accent={ui.flashAccent} aria-hidden="true"></div>{/key}

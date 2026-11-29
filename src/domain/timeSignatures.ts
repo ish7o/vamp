@@ -126,11 +126,11 @@ export function removePreset(presets: MeterPreset[], index: number): MeterPreset
   return presets.filter((_, i) => i !== index)
 }
 
-export function movePreset(presets: MeterPreset[], index: number, delta: -1 | 1): MeterPreset[] {
-  const to = index + delta
-  if (index < 0 || index >= presets.length || to < 0 || to >= presets.length) return presets
+export function movePreset(presets: MeterPreset[], from: number, to: number): MeterPreset[] {
+  if (from === to || from < 0 || to < 0 || from >= presets.length || to >= presets.length) return presets
   const next = [...presets]
-  ;[next[index], next[to]] = [next[to], next[index]]
+  const [preset] = next.splice(from, 1)
+  next.splice(to, 0, preset)
   return next
 }
 

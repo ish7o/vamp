@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { tick } from 'svelte'
   import { slide } from 'svelte/transition'
   import { meterLabel } from '../domain/timeSignatures.ts'
   import Notice from './Notice.svelte'
   import { motionMs } from './motion.ts'
+  import { sortable } from './sortable.ts'
   import { useCtrl } from './ctrl.ts'
   const ctrl = useCtrl()
 
@@ -36,6 +38,17 @@
       name = album?.name ?? ''
       ;(e.currentTarget as HTMLInputElement).blur()
     }
+  }
+
+  // A drag closes an open actions panel at once, so the rows are measured without it.
+  let instant = $state(false)
+  async function closeActions() {
+    if (open === null) return
+    instant = true
+    open = null
+    await tick()
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+    instant = false
   }
 
   function load(songId: string) {
@@ -76,22 +89,21 @@
 
 <div>
   <div class="section-tag">Songs <span class="val">tap one to load it</span></div>
-  <div class="songs" role="list">
+  <div class="songs" role="list" use:sortable={{ onMove: (from, to) => ctrl.act.moveSong(songs[from], to), onStart: closeActions }}>
     {#each songs as song, i (song.id)}
       {@const current = song.id === ctrl.state.activeSongId}
-      <div class="song" class:cur={current} role="listitem">
+      <div class="song" class:cur={current} role="listitem" data-sort-item>
         <button type="button" class="loadsong" onclick={() => load(song.id)}>
           <span class="ix">{String(i + 1).padStart(2, '0')}</span>
           <span class="t">{song.title}</span>
           <span class="s">{song.bpm} · {meterLabel(song.grid, song.meterName, ctrl.state.presets)}</span>
         </button>
         <button type="button" class="more" aria-expanded={open === song.id} aria-label="Actions for {song.title}" onclick={() => (open = open === song.id ? null : song.id)}>•••</button>
+        <button type="button" class="sort-handle" data-sort-handle disabled={songs.length < 2} aria-label="Move {song.title}: drag, or use the up and down arrow keys"></button>
       </div>
       {#if open === song.id}
-        <div class="actions" transition:slide={{ duration: motionMs(150) }}>
-          <div class="row5">
-            <button type="button" class="btn" disabled={i === 0} aria-label="Move up" onclick={() => ctrl.act.moveSongBy(song, -1)}>↑</button>
-            <button type="button" class="btn" disabled={i === songs.length - 1} aria-label="Move down" onclick={() => ctrl.act.moveSongBy(song, 1)}>↓</button>
+        <div class="actions" transition:slide={{ duration: instant ? 0 : motionMs(150) }}>
+          <div class="row3">
             <button type="button" class="btn" onclick={() => ctrl.act.renameSong(song)}>Rename</button>
             <button type="button" class="btn" onclick={() => ctrl.act.shareSong(song)}>Share</button>
             <button type="button" class="btn danger" onclick={() => ctrl.act.deleteSong(song)}>Delete</button>
@@ -135,9 +147,10 @@
   .name.fixed { display: flex; align-items: center; }
   .actions { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px dashed var(--line-hi); margin-bottom: 2px; }
   .actions.two { display: grid; grid-template-columns: 1fr 1fr; margin: 0; }
-  .row5 { display: grid; grid-template-columns: var(--hit) var(--hit) minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(0, 1.1fr); gap: 4px; }
+  .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
   .songs { display: flex; flex-direction: column; gap: 4px; }
-  .song { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--hit) * 1.2); border: 1px solid var(--line-hi); background: var(--surface); }
+  .song { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--hit) * 1.2) var(--hit); border: 1px solid var(--line-hi); background: var(--surface); }
+  .song .sort-handle { border-left: 1px solid var(--line); }
   /* the song on the Deck: the run colour */
   .song.cur { border-color: var(--run); box-shadow: inset 4px 0 0 var(--run); }
   .loadsong { min-height: calc(var(--hit) * 1.15); display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; align-items: center; gap: 6px; text-align: left; padding: 0 10px; }

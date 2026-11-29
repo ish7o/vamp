@@ -212,7 +212,11 @@ Colours below are the original palette's. In a Wada palette, "amber" is the job 
 ### Preset chips and the preset editor
 - The Deck's preset chips are the user's own presets (0 to 8), always four to a row; with none there is no preset row. On short screens the rows thin to 0.62 × `--hit`.
 - A preset name is up to 8 characters and shrinks to fit its chip (never clipped): monospace, so the font size follows the name's length and the chip's width.
-- Settings lists the presets (name over a dim summary such as "7 beats · 2+2+3 · 1 click", ↑ ↓, Edit). Edit or New opens the editor inline under the row, never as a sheet: name field with a chip preview, the same bar row and click editor as the Deck, Copy the Deck's bar, Delete, then Accept (amber) or Cancel. Nothing is saved before Accept; a duplicate or empty name disables Accept and says why.
+- Settings lists the presets (name over a dim summary such as "7 beats · 2+2+3 · 1 click", Edit, and a drag handle). Edit or New opens the editor inline under the row, never as a sheet: name field with a chip preview, the same bar row and click editor as the Deck, Copy the Deck's bar, Delete, then Accept (amber) or Cancel. Nothing is saved before Accept; a duplicate or empty name disables Accept and says why.
+
+### Drag handle
+- Songs in an album, albums (not Loose songs) and presets are reordered by a handle at the right end of the row: three short grey lines in a `--hit` square. Only the handle drags, so the rest of the row still scrolls the list.
+- Pressing it lifts the row (a 2px outline in the text colour, no shadow), which follows the finger while the others slide aside (160 ms); near the screen's top or bottom edge the list scrolls. Letting go settles the row into the gap. ↑/↓ on a focused handle moves the row one place. No handles while the album search is in use, or while a preset is open in the editor.
 
 ### Song row
 - ◀ / album and title / ▶ under the presets. While a song is loaded a ✕ sits beside ▶ (inside the row, no extra height; dim, red only while pressed): it unloads the song and leaves a plain metronome at the same tempo and bar. The Changed bar goes with the song.

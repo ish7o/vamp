@@ -297,17 +297,30 @@ export function renameAlbum(library: Library, albumId: string, name: string): Li
   return { ...library, albums: library.albums.map(a => (a.id === albumId ? { ...a, name: clean } : a)) }
 }
 
-/** Move a song one place up (-1) or down (+1) inside its own list. */
-export function moveSongBy(library: Library, songId: string, delta: -1 | 1): Library {
-  const swap = (list: Song[]): Song[] => {
-    const i = list.findIndex(s => s.id === songId)
-    const j = i + delta
-    if (i < 0 || j < 0 || j >= list.length) return list
-    const next = [...list]
-    ;[next[i], next[j]] = [next[j], next[i]]
-    return next
-  }
-  return { songs: swap(library.songs), albums: library.albums.map(a => ({ ...a, songs: swap(a.songs) })) }
+/** The item at `from` taken out and put back at `to`; the same array when either is out of range. */
+export function moveItem<T>(list: T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return list
+  const next = [...list]
+  const [item] = next.splice(from, 1)
+  next.splice(to, 0, item)
+  return next
+}
+
+/** Move a song to `index` inside its own list. */
+export function moveSongToIndex(library: Library, songId: string, index: number): Library {
+  const move = (list: Song[]): Song[] => moveItem(list, list.findIndex(s => s.id === songId), index)
+  const songs = move(library.songs)
+  if (songs !== library.songs) return { ...library, songs }
+  return { ...library, albums: library.albums.map(a => {
+    const next = move(a.songs)
+    return next === a.songs ? a : { ...a, songs: next }
+  }) }
+}
+
+/** Move an album to `index` in the album list. */
+export function moveAlbumToIndex(library: Library, albumId: string, index: number): Library {
+  const albums = moveItem(library.albums, library.albums.findIndex(a => a.id === albumId), index)
+  return albums === library.albums ? library : { ...library, albums }
 }
 
 /** Move a song to another album (null = loose songs); it lands at the end of that list. */

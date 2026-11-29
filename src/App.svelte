@@ -53,8 +53,9 @@
     hasRoomForAlbum,
     isDeckModified,
     isListFull,
-    moveSongBy,
+    moveAlbumToIndex,
     moveSongToAlbum,
+    moveSongToIndex,
     newId,
     removeAlbum,
     removeSong,
@@ -738,7 +739,7 @@
         },
       })
     },
-    movePreset: (index, delta) => { setPresets(movePreset(appState.presets, index, delta)) },
+    movePreset: (from, to) => { setPresets(movePreset(appState.presets, from, to)) },
     resetPresets: () => {
       openDialog({
         kind: 'confirm',
@@ -820,7 +821,8 @@
       kind: 'name', title: 'Rename song', label: 'Song title', value: song.title, confirmLabel: 'Rename',
       onSubmit: (title) => { if (title.trim()) commitLibrary(renameSong(library, song.id, title.trim().toUpperCase())) },
     }),
-    moveSongBy: (song, delta) => { commitLibrary(moveSongBy(library, song.id, delta)) },
+    moveSong: (song, index) => { commitLibrary(moveSongToIndex(library, song.id, index)) },
+    moveAlbum: (album, index) => { commitLibrary(moveAlbumToIndex(library, album.id, index)) },
     moveSongTo: (song, albumId) => {
       if (isListFull(library, albumId)) { ui.banner = LIST_FULL; return }
       commitLibrary(moveSongToAlbum(library, song.id, albumId))

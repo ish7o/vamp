@@ -219,6 +219,21 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   border: 1px solid var(--line-hi); background: var(--surface);
   font-weight: 800; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase;
 }
+/* Drag to reorder (sortable.ts): a handle of three short grey lines; only the handle starts a drag */
+.sort-handle {
+  min-width: var(--hit); min-height: var(--hit);
+  display: flex; align-items: center; justify-content: center;
+  touch-action: none; cursor: grab; color: var(--dim);
+}
+.sort-handle::before {
+  content: ''; width: 18px; height: 2px; background: currentColor;
+  box-shadow: 0 -6px 0 currentColor, 0 6px 0 currentColor;
+}
+.sort-handle:active { cursor: grabbing; color: var(--text); }
+.sort-handle:disabled { opacity: .35; cursor: default; }
+/* the lifted row: bordered in the text colour above the others (no shadow) */
+.sort-lifted { position: relative; z-index: 2; outline: 2px solid var(--text); outline-offset: -1px; }
+
 /* The one on/off mark, in switch rows and in Practice section headers: a square knob in a square track */
 .mark {
   flex: none; width: 44px; height: 24px; padding: 3px;

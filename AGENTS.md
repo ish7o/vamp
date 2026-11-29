@@ -159,6 +159,10 @@ It is a sandbox: saving pauses while it runs, and Skip or Done puts back the tem
 It auto-starts while `mtr.device.tour` is `'pending'` (set on a true first visit, not on devices from
 before it; a share link wins and it waits for the next visit) and Settings → About replays it.
 
+Songs, albums and presets are reordered by dragging a handle (`sortable.ts`, a Svelte action on the
+list: rows are `data-sort-item`, the handle `data-sort-handle`). Rows move by `transform` only, and
+`onMove(from, to)` runs once the row has settled, so nothing re-renders mid-drag; ↑/↓ on a focused handle
+moves one place.
 Library is a two-level browser, album list and album view; `ui.libraryAlbum` says which shows and
 the browsed album id is `appState.activeAlbumId`. "Load album" loads its first song and makes it the
 cue album. Song numbers are display-only, never part of titles. Motion goes through `motionMs`,

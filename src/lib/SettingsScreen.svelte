@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { flip } from 'svelte/animate'
   import { slide } from 'svelte/transition'
   import { SOUNDS } from '../domain/sounds.ts'
   import type { Palette, Theme } from '../domain/state.ts'
@@ -10,6 +9,7 @@
   import PracticeSection from './PracticeSection.svelte'
   import PresetEditor from './PresetEditor.svelte'
   import { motionMs } from './motion.ts'
+  import { sortable } from './sortable.ts'
   import { useCtrl } from './ctrl.ts'
   const ctrl = useCtrl()
 
@@ -84,17 +84,16 @@
     {#if ctrl.state.presets.length === 0}
       <p class="hint">No presets: the Deck shows no preset row.</p>
     {/if}
-    <div class="presets" role="list" aria-label="Presets">
+    <div class="presets" role="list" aria-label="Presets" use:sortable={{ onMove: ctrl.act.movePreset, disabled: editing !== null }}>
       {#each ctrl.state.presets as preset, i (preset.name)}
-        <div class="pitem" role="listitem" animate:flip={{ duration: motionMs(160) }}>
+        <div class="pitem" role="listitem" data-sort-item>
           <div class="prow">
             <span class="info">
               <span class="pname">{preset.name}</span>
               <span class="sum">{barSummary(preset.grid)}</span>
             </span>
-            <button type="button" class="cell" aria-label="Move {preset.name} up" disabled={i === 0 || editing !== null} onclick={() => ctrl.act.movePreset(i, -1)}>↑</button>
-            <button type="button" class="cell" aria-label="Move {preset.name} down" disabled={i === ctrl.state.presets.length - 1 || editing !== null} onclick={() => ctrl.act.movePreset(i, 1)}>↓</button>
             <button type="button" class="cell edit" aria-expanded={editing === i} onclick={() => (editing = editing === i ? null : i)}>Edit</button>
+            <button type="button" class="cell sort-handle" data-sort-handle disabled={editing !== null || ctrl.state.presets.length < 2} aria-label="Move {preset.name}: drag, or use the up and down arrow keys"></button>
           </div>
           {#if editing === i}
             <div transition:slide={{ duration: motionMs(160) }} onintroend={reveal}>
@@ -215,7 +214,7 @@
   .sound .btn.on { background: var(--pattern-on, var(--text)); color: var(--pattern-on-ink, var(--bg)); border-color: var(--pattern-on, var(--text)); }
   .presets, .pitem { display: flex; flex-direction: column; gap: 4px; }
   .prow {
-    display: grid; grid-template-columns: minmax(0, 1fr) var(--hit) var(--hit) auto;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto var(--hit);
     gap: 4px; align-items: stretch;
   }
   .prow .info {

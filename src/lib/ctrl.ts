@@ -103,7 +103,7 @@ export interface Actions {
   savePreset: (index: number | null, preset: MeterPreset) => void
   /** Asks first; `onDeleted` runs once the preset is gone. */
   deletePreset: (index: number, onDeleted?: () => void) => void
-  movePreset: (index: number, delta: -1 | 1) => void
+  movePreset: (from: number, to: number) => void
   resetPresets: () => void
   // songs and albums
   loadSong: (song: Song, albumId: string | null) => void
@@ -122,7 +122,9 @@ export interface Actions {
   /** Cut the deck loose from its song (tempo, bar and playback stay; auto-advance turns off). */
   unloadSong: () => void
   renameSong: (song: Song) => void
-  moveSongBy: (song: Song, delta: -1 | 1) => void
+  /** Move a song to `index` inside its own list. */
+  moveSong: (song: Song, index: number) => void
+  moveAlbum: (album: Album, index: number) => void
   moveSongTo: (song: Song, albumId: string | null) => void
   deleteSong: (song: Song) => void
   shareSong: (song: Song) => void

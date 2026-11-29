@@ -2,8 +2,9 @@ import { getContext, setContext } from 'svelte'
 import type { AppState, CountIn, Palette, Theme } from '../domain/state.ts'
 import type { MeterPreset } from '../domain/timeSignatures.ts'
 import type { BeatGrid } from '../domain/beatGrid.ts'
-import type { Album, Library, Song, SongDestination } from '../domain/library.ts'
+import type { Album, Library, MergePlan, Song, SongDestination } from '../domain/library.ts'
 import type { SoundName } from '../domain/sounds.ts'
+import type { BackupData } from '../storage/backup.ts'
 import type { SharedPayload } from '../storage/share.ts'
 
 export type Tab = 'deck' | 'practice' | 'library' | 'settings'
@@ -49,6 +50,8 @@ export interface Ui {
   dialog: DialogSpec | null
   /** The What's new popup is open. */
   whatsNew: boolean
+  /** A pasted full backup, shown in the Import panel (Settings → Backup) until added, replaced or cancelled. */
+  importing: BackupData | null
   shared: SharedPayload | null
   /** Result of the last tap-tempo run, shown briefly. */
   tapBpm: number | null
@@ -143,6 +146,11 @@ export interface Actions {
   setLeftHanded: (on: boolean) => void
   exportJson: () => void
   importJson: () => void
+  /** Add the picked songs and albums of `ui.importing` to the library; settings stay. */
+  mergeImport: (plan: MergePlan) => void
+  /** Asks first, then restores `ui.importing` over everything (the old data goes to the rescue store). */
+  replaceWithImport: () => void
+  cancelImport: () => void
   /** Copy the rescued data as text (only when `view.rescued`). */
   copyRescued: () => void
   /** Asks first. */

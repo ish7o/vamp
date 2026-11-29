@@ -5,6 +5,7 @@
   import { MAX_PRESETS, PRESET_NAME_MAX, barSummary, cleanPresetName, type MeterPreset } from '../domain/timeSignatures.ts'
   import { APP_BUILD, APP_VERSION } from '../storage/format.ts'
   import { loadSettingsOpen, saveSettingsOpen } from '../storage/persistence.ts'
+  import ImportPanel from './ImportPanel.svelte'
   import Notice from './Notice.svelte'
   import PracticeSection from './PracticeSection.svelte'
   import PresetEditor from './PresetEditor.svelte'
@@ -167,6 +168,9 @@
       <button type="button" class="btn" onclick={ctrl.act.exportJson}>Copy backup</button>
       <button type="button" class="btn" onclick={ctrl.act.importJson}>Import backup</button>
     </div>
+    {#if ctrl.ui.importing}
+      {#key ctrl.ui.importing}<ImportPanel data={ctrl.ui.importing} />{/key}
+    {/if}
     <Notice key="backup" />
     <p class="hint">A backup holds your songs, albums and settings as text you can keep anywhere.</p>
     {#if ctrl.view.rescued}

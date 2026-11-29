@@ -42,7 +42,7 @@
     removePreset,
     upsertPreset,
   } from './domain/timeSignatures.ts'
-  import type { Album, Library, Song } from './domain/library.ts'
+  import type { Album, Library, MergePlan, MergeResult, Song } from './domain/library.ts'
   import {
     MAX_ALBUMS,
     MAX_SONGS_PER_LIST,
@@ -53,6 +53,7 @@
     hasRoomForAlbum,
     isDeckModified,
     isListFull,
+    mergeLibrary,
     moveAlbumToIndex,
     moveSongToAlbum,
     moveSongToIndex,
@@ -183,6 +184,7 @@
     update: null,
     dialog: null,
     whatsNew: false,
+    importing: null,
     shared: null,
     tapBpm: null,
     tour: null,
@@ -694,16 +696,50 @@
     if (result.kind === 'link') { void openShareLink(result.hash); return }
     if (result.kind === 'song') { ui.shared = { kind: 'song', song: result.song }; ui.tab = 'library'; return }
     if (result.kind === 'album') { ui.shared = { kind: 'album', album: result.album }; ui.tab = 'library'; return }
-    const { data } = result
-    const songs = data.library.songs.length + data.library.albums.reduce((n, a) => n + a.songs.length, 0)
-    // The import dialog closes right after this returns, so open the confirm after it.
-    queueMicrotask(() => openDialog({
-      kind: 'confirm', title: 'Restore this backup?',
-      label: `Your library and settings are replaced by the backup (${data.library.albums.length} album${data.library.albums.length === 1 ? '' : 's'}, ${songs} song${songs === 1 ? '' : 's'}). Your current data is kept in Settings, Backup until you discard it.`,
-      confirmLabel: 'Restore', danger: true,
-      onSubmit: () => restoreBackup(data),
-    }))
+    // A full backup opens the Import panel in Settings → Backup: pick what to add, or replace everything.
+    ui.importing = result.data
+    ui.tab = 'settings'
   }
+
+  function replaceWithImport() {
+    const data = ui.importing
+    if (!data) return
+    const songs = data.library.songs.length + data.library.albums.reduce((n, a) => n + a.songs.length, 0)
+    openDialog({
+      kind: 'confirm', title: 'Restore this backup?',
+      label: `Your library and settings are replaced by the backup (${plural(data.library.albums.length, 'album')}, ${plural(songs, 'song')}). Your current data is kept in Settings, Backup until you discard it.`,
+      confirmLabel: 'Restore', danger: true,
+      onSubmit: () => { ui.importing = null; restoreBackup(data) },
+    })
+  }
+
+  function mergeImport(plan: MergePlan) {
+    const data = ui.importing
+    if (!data) return
+    const result = mergeLibrary(library, data.library, plan)
+    // Replacing an album drops its songs: keep the library as it was, as a full restore does.
+    if (result.replaced > 0) {
+      rescue('import', 'albums replaced by an imported backup', backupText())
+      rescued = true
+    }
+    commitLibrary(result.library)
+    normalizeSelection()
+    ui.importing = null
+    notify('backup', mergeNotice(result))
+  }
+
+  function mergeNotice(r: MergeResult): string {
+    const parts: string[] = []
+    if (r.albums > 0) parts.push(plural(r.albums, 'album'))
+    if (r.replaced > 0) parts.push(`${plural(r.replaced, 'album')} replaced`)
+    const lines = [parts.length || r.songs > 0 ? `Added ${[...parts, plural(r.songs, 'song')].join(', ')}.` : 'Nothing new to add.']
+    if (r.skipped > 0) lines.push(`${plural(r.skipped, 'song')} ${r.skipped === 1 ? 'was' : 'were'} already here.`)
+    if (r.leftOut > 0) lines.push(`${r.leftOut} didn't fit: a list is full.`)
+    if (r.replaced > 0) lines.push('Your previous data is kept below.')
+    return lines.join(' ')
+  }
+
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
   /** Drop active ids that point at songs/albums that no longer exist. */
   function normalizeSelection() {
@@ -903,6 +939,9 @@
       confirmLabel: 'Discard', danger: true,
       onSubmit: () => { clearRescue(); rescued = false },
     }),
+    mergeImport,
+    replaceWithImport,
+    cancelImport: () => { ui.importing = null },
     importJson: () => openDialog({
       kind: 'text', title: 'Import', label: 'Paste a backup, a song or album file, or a share link.', value: '', confirmLabel: 'Import', onSubmit: importFromText,
     }),

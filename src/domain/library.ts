@@ -279,6 +279,86 @@ export function saveImportedAlbum(library: Library, album: Album): { library: Li
   return { library: addAlbum(library, copy), album: copy }
 }
 
+/** Same content: title, tempo, bar, meter label and practice settings (ids don't count). */
+export function sameSong(a: Song, b: Song): boolean {
+  return a.title === b.title
+    && a.bpm === b.bpm
+    && (a.meterName ?? null) === (b.meterName ?? null)
+    && JSON.stringify(a.grid) === JSON.stringify(b.grid)
+    && (a.practice ? practiceKey(a.practice) : null) === (b.practice ? practiceKey(b.practice) : null)
+}
+
+/** What to bring in from another library (a backup), by the ids it has there. */
+export interface MergePlan {
+  looseSongIds: string[]
+  albums: {
+    id: string
+    songIds: string[]
+    /**
+     * `add`: a new album, named `name` (default: its own name, made unique). `merge`: its songs go into
+     * the existing album of the same name. `replace`: that album's songs are swapped for these.
+     */
+    action: 'add' | 'merge' | 'replace'
+    name?: string
+  }[]
+}
+
+export interface MergeResult {
+  library: Library
+  /** Songs added, and albums added or replaced. */
+  songs: number
+  albums: number
+  replaced: number
+  /** Songs that were already there (merge and loose songs only). */
+  skipped: number
+  /** Songs, or whole albums, left out because a list or the album list was full. */
+  leftOut: number
+}
+
+/** Everything comes in with fresh ids. `library` is never changed in place. */
+export function mergeLibrary(library: Library, incoming: Library, plan: MergePlan): MergeResult {
+  let lib = library
+  let songs = 0, albums = 0, replaced = 0, skipped = 0, leftOut = 0
+
+  // Songs from `from` into the list `albumId`, skipping ones already in it.
+  const addInto = (albumId: string | null, from: Song[]) => {
+    for (const song of from) {
+      if (songsIn(lib, albumId).some(s => sameSong(s, song))) { skipped++; continue }
+      if (isListFull(lib, albumId)) { leftOut++; continue }
+      lib = addSong(lib, albumId, cloneSong(song, true))
+      songs++
+    }
+  }
+  const pick = (list: Song[], ids: string[]) => list.filter(s => ids.includes(s.id))
+
+  addInto(null, pick(incoming.songs, plan.looseSongIds))
+
+  for (const item of plan.albums) {
+    const source = incoming.albums.find(a => a.id === item.id)
+    if (!source) continue
+    const picked = pick(source.songs, item.songIds)
+    const existing = lib.albums.find(a => a.name === source.name)
+    if (existing && item.action === 'merge') {
+      addInto(existing.id, picked)
+    } else if (existing && item.action === 'replace') {
+      const kept = picked.slice(0, MAX_SONGS_PER_LIST).map(s => cloneSong(s, true))
+      leftOut += picked.length - kept.length
+      lib = { ...lib, albums: lib.albums.map(a => (a.id === existing.id ? { ...a, songs: kept } : a)) }
+      songs += kept.length
+      replaced++
+    } else {
+      if (!hasRoomForAlbum(lib)) { leftOut += Math.max(1, picked.length); continue }
+      const kept = picked.slice(0, MAX_SONGS_PER_LIST)
+      leftOut += picked.length - kept.length
+      const name = uniqueAlbumName(lib, cleanName(item.name ?? source.name, source.name))
+      lib = addAlbum(lib, { id: newId('album'), name, songs: kept.map(s => cloneSong(s, true)) })
+      songs += kept.length
+      albums++
+    }
+  }
+  return { library: lib, songs, albums, replaced, skipped, leftOut }
+}
+
 /** Replace the song's content in place (title, id and album stay). */
 export function updateSong(library: Library, songId: string, patch: Partial<Omit<Song, 'id'>>): Library {
   const apply = (s: Song): Song => (s.id === songId ? { ...s, ...patch } : s)

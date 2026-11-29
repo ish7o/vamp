@@ -205,9 +205,13 @@ clamps on Enter/blur, Escape reverts).
   Imported songs/albums always get fresh ids.
 - Backup and export files (`backup.ts`): `{ format: 'mtr', kind: 'backup' | 'song' | 'album', v,
   app, at, data }`. `readImport()` takes any pasted text: a file of any kind, a share link, or an
-  old `{ version: 3 }` backup; anything else is "not a backup". A full backup asks first, copies the
-  current data to the rescue store, then restores everything (`applySettings`, preferences
-  included). Song and album files open in the `SharedInbox`.
+  old `{ version: 3 }` backup; anything else is "not a backup". A full backup opens the Import panel
+  (`ImportPanel.svelte`, inline in Settings → Backup, `ui.importing`): everything starts picked, an album
+  folds open to pick songs, and an album whose name is already taken asks Merge / Replace / New name.
+  Add (`mergeLibrary` in `library.ts`) brings in the picks with fresh ids and leaves the settings alone;
+  merging skips songs already there (`sameSong`), and replacing an album first copies the library to the
+  rescue store. Replace everything asks first, copies the current data to the rescue store, then restores
+  everything (`applySettings`, preferences included). Song and album files open in the `SharedInbox`.
 - Storage keys are name-neutral: `mtr.settings`, `mtr.library` (`{ songs, albums }`) and
   `mtr.device` (folded sections, hold hint, last query, last seen app version, tour state). Each is stored as
   `{ v, app, at, data }` (`format.ts`): `v` is the schema version (`SCHEMA`), `app` the

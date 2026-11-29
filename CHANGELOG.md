@@ -8,6 +8,7 @@ Written for the people who use the app; What's new in Settings → About shows i
 - Four new colour themes in Settings → Appearance: Stage, Pop, Velvet and Slate. In them each control takes the colour of what it changes: the tempo, the bar, or starting and stopping.
 - A change made just before closing the app is no longer lost.
 - Reorder songs, albums and presets by dragging the handle at the end of each row.
+- Importing a backup can add its songs and albums to yours instead of replacing everything. Pick which ones; for an album with a name you already have, choose to merge, replace or rename it.
 - What's new opens as a popup from Settings → About, newest first, with the version you are running marked.
 
 ## 0.1.0 (2026-11-23)

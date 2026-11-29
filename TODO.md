@@ -42,7 +42,7 @@ Do these in order, one commit per step. The formats are described in `docs/forma
 ## Library
 
 - [x] Drag to reorder songs, like Apple Music: a handle of a few grey horizontal lines, with a smooth animation
-- [ ] Merge a backup into the library instead of replacing it, choosing which songs and albums to bring in
+- [x] Merge a backup into the library instead of replacing it, choosing which songs and albums to bring in
 - [ ] Export songs and albums as a file: one, or several picked in a select mode
 - [ ] QR code or short link for sharing
 

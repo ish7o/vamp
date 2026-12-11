@@ -45,6 +45,12 @@ Do these in order, one commit per step. The formats are described in `docs/forma
 - [x] Merge a backup into the library instead of replacing it, choosing which songs and albums to bring in
 - [ ] Export songs and albums as a file: one, or several picked in a select mode
 - [ ] QR code or short link for sharing
+- [ ] Notes on a song, and a best tempo (say, top paradiddle speed) with a "use current tempo" button; a ramp run could offer to save the tempo it reached
+- [ ] Idea: practice log (date, song, tempo, time played) in its own storage key, with a small progress line per song
+
+## Tuner
+
+- [ ] Idea: a tuner from the microphone, either chromatic or for drums (the strongest low peak after a hit). Needs its own audio context with the metronome stopped, and a decision on where it lives in the tabs
 
 ## Settings
 

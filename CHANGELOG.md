@@ -7,6 +7,7 @@ Written for the people who use the app; What's new in Settings → About shows i
 
 - The installed app on iPhone no longer cuts off the top of the screen under the status bar.
 - The installed app on iPhone now reaches the bottom of the screen instead of leaving a gap.
+- A new app icon. An app already on your home screen may keep the old one until you add it again.
 
 ## 0.2.0 (2026-11-29)
 

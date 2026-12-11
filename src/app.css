@@ -138,6 +138,8 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   max-width: 480px;
   margin: 0 auto;
   height: 100dvh;
+  /* the installed iOS app draws under the status bar (black-translucent, viewport-fit=cover) */
+  padding-top: env(safe-area-inset-top);
   display: flex;
   flex-direction: column;
   background: var(--bg);

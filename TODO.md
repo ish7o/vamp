@@ -36,7 +36,7 @@ Do these in order, one commit per step. The formats are described in `docs/forma
 
 ## Practice
 
-- [ ] Option for the tempo ramp to come back down after reaching the target
+- [x] Tempo ramp: no limit, stop at the goal, or back and forth between the start tempo and the goal
 - [ ] Speed trainer that raises the tempo after a clean run
 
 ## Library

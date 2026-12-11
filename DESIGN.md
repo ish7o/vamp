@@ -223,8 +223,8 @@ Colours below are the original palette's. In a Wada palette, "amber" is the job 
 
 ### Tempo readout (signature)
 - Bordered well with a huge tabular BPM number, small up/down arrow glyphs, scrub state turning the border amber. Dragging scrubs; tap types.
-- Under the tempo word, while playing, one short line per thing (0.7rem, 800): "Bar 4" (or "Count-in"), the ramp ("212 to 240 BPM", "At 240 BPM") in the tempo colour, the auto stop ("0:57 left") in the run colour. Nothing while stopped.
-- Ramp progress: a 4px line along the bottom edge fills from the start tempo to the target in the tempo colour; with auto stop on, a 3px line under it in the run colour empties as the time or bars run out. Both sit on a Hairline track and only show while playing. The pinned transport on the other tabs carries the ramp line under its tempo.
+- Under the tempo word, while playing, one short line per thing (0.7rem, 800): "Bar 4" (or "Count-in"), the ramp ("212 to 240 BPM", "At 240 BPM", "230 back to 212 BPM" on the way back, "230 BPM, no limit") in the tempo colour, the auto stop ("0:57 left") in the run colour. Nothing while stopped.
+- Ramp progress: a 4px line along the bottom edge fills from the start tempo to the goal in the tempo colour (and empties again on the way back); with auto stop on, a 3px line under it in the run colour empties as the time or bars run out. Both sit on a Hairline track and only show while playing. The pinned transport on the other tabs carries the ramp line under its tempo.
 
 ### Panels, fields, inputs
 - Panel: Panel fill, 1px hairline, 12px padding, 10px gap, small dim uppercase heading. Field rows are a 1 : 1.2 label/control grid.

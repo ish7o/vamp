@@ -3,6 +3,13 @@
 Written for the people who use the app; What's new in Settings → About shows it. Each release moves the
 `Unreleased` items under a `## X.Y.Z (YYYY-MM-DD)` heading. Only `##` headings and `- ` bullets are read.
 
+## Unreleased
+
+- The tempo ramp's step is now a whole number of BPM (1 to 20), so it takes fewer taps to set. A saved 0.5 step becomes 1.
+- The tempo ramp can have no limit: it keeps speeding up until you stop, up to 300 BPM.
+- When the ramp reaches its tempo it can now stay there (as before), stop, or go back and forth between the start tempo and the goal.
+- The ramp shows how long it will take to get there.
+
 ## 0.2.1 (2026-12-11)
 
 - The installed app on iPhone no longer cuts off the top of the screen under the status bar.

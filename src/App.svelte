@@ -28,6 +28,7 @@
     toggleInSelection,
   } from './domain/beatGrid.ts'
   import { clampBpm, italianMark } from './domain/bpm.ts'
+  import { rampGoal } from './domain/tempoRamp.ts'
   import type { Practice } from './domain/practice.ts'
   import { clonePractice } from './domain/practice.ts'
   import type { MeterPreset } from './domain/timeSignatures.ts'
@@ -177,6 +178,7 @@
     currentBeat: -1,
     currentSub: -1,
     countingIn: false,
+    rampBack: false,
     flashTick: 0,
     flashAccent: false,
     notice: null,
@@ -252,11 +254,19 @@
     }
     const r = appState.ramp
     const from = rampFromBpm ?? appState.bpm
+    const goal = rampGoal(r)
+    const end = ui.rampBack ? from : goal
+    let ramp: string | null = null
+    if (r.active) {
+      if (appState.bpm === end) ramp = `At ${end} BPM`
+      else if (r.toMax) ramp = `${appState.bpm} BPM, no limit`
+      else ramp = `${appState.bpm} ${ui.rampBack ? 'back to' : 'to'} ${end} BPM`
+    }
     return {
       barNumber: ui.countingIn ? null : appState.elapsedBars + 1,
       remaining,
-      ramp: r.active ? (appState.bpm === r.targetBpm ? `At ${r.targetBpm} BPM` : `${appState.bpm} to ${r.targetBpm} BPM`) : null,
-      rampProgress: r.active ? (r.targetBpm === from ? 1 : Math.max(0, Math.min(1, (appState.bpm - from) / (r.targetBpm - from)))) : null,
+      ramp,
+      rampProgress: r.active ? (goal === from ? 1 : Math.max(0, Math.min(1, (appState.bpm - from) / (goal - from)))) : null,
       stopLeft,
     }
   })
@@ -388,6 +398,7 @@
 
   clock.callbacks.onBpmChange = (bpm: number) => {
     appState.bpm = bpm
+    ui.rampBack = clock.rampBack
   }
 
   clock.callbacks.onStop = () => {
@@ -399,6 +410,7 @@
     ui.currentBeat = -1
     ui.currentSub = -1
     ui.countingIn = false
+    ui.rampBack = false
   }
 
   clock.callbacks.onFinish = () => {

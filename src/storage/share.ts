@@ -36,7 +36,7 @@ type Envelope = { v: number; t: 's'; d: SongTuple } | { v: number; t: 'a'; d: Al
  * when the app's own defaults do; a new field gets a new key instead.
  */
 const LINK_DEFAULTS = {
-  r: { active: false, step: 2, unit: 'bars', every: 4, targetBpm: 140 },
+  r: { active: false, step: 2, unit: 'bars', every: 4, targetBpm: 140, toMax: false, then: 'stay' },
   m: { active: false, barsOn: 4, barsOff: 2, random: false, chance: 25 },
   d: { active: false, value: 4, unit: 'bars' },
 } as const

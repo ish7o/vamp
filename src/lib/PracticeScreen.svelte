@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { EVERY_MAX, STEP_MAX, STEP_MIN, rampSentence, rampSummary, type RampUnit } from '../domain/tempoRamp.ts'
+  import { EVERY_MAX, STEP_MAX, STEP_MIN, rampGoal, rampSentence, rampSummary, type RampThen, type RampUnit } from '../domain/tempoRamp.ts'
   import { CHANCE_DEFAULT } from '../domain/mutePattern.ts'
   import type { DurationConfig } from '../domain/duration.ts'
   import { BPM_MAX, BPM_MIN } from '../domain/bpm.ts'
@@ -22,6 +22,15 @@
   const UNITS: { id: RampUnit; label: string }[] = [
     { id: 'bars', label: 'Bars' },
     { id: 'sec', label: 'Seconds' },
+  ]
+  const GOALS: { toMax: boolean; label: string }[] = [
+    { toMax: false, label: 'To a tempo' },
+    { toMax: true, label: 'No limit' },
+  ]
+  const THENS: { id: RampThen; label: string }[] = [
+    { id: 'stay', label: 'Stay' },
+    { id: 'stop', label: 'Stop' },
+    { id: 'repeat', label: 'Back and forth' },
   ]
   const DURATION_UNITS: { id: DurationConfig['unit']; label: string }[] = [
     { id: 'bars', label: 'Bars' },
@@ -56,15 +65,27 @@
     onOpen={(open) => setOpen('ramp', open)}
     tone="time"
   >
-    <div class="field"><span class="lbl">Step</span><Stepper label="Step size" value={s.ramp.step} min={STEP_MIN} max={STEP_MAX} step={0.5} unit="BPM" onChange={(v) => (ctrl.state.ramp.step = v)} /></div>
+    <div class="field"><span class="lbl">Step</span><Stepper label="Step size" value={s.ramp.step} min={STEP_MIN} max={STEP_MAX} unit="BPM" onChange={(v) => (ctrl.state.ramp.step = v)} /></div>
     <div class="field"><span class="lbl">Every</span><Stepper label="Steps every" value={s.ramp.every} min={1} max={EVERY_MAX[s.ramp.unit]} unit={s.ramp.unit === 'bars' ? 'bars' : 'sec'} onChange={(v) => (ctrl.state.ramp.every = v)} /></div>
     <div class="seg" role="group" aria-label="Count steps in">
       {#each UNITS as u (u.id)}
         <button type="button" class:on={s.ramp.unit === u.id} aria-pressed={s.ramp.unit === u.id} onclick={() => setRampUnit(u.id)}>{u.label}</button>
       {/each}
     </div>
-    <div class="field"><span class="lbl">Up to</span><Stepper label="Target tempo" value={s.ramp.targetBpm} min={BPM_MIN} max={BPM_MAX} unit="BPM" onChange={(v) => (ctrl.state.ramp.targetBpm = v)} /></div>
-    <p class="hint" class:warn={deckBpm === s.ramp.targetBpm}>{rampSentence(s.ramp, deckBpm)} Stopping returns to the starting tempo.</p>
+    <div class="seg" role="group" aria-label="Ramp goal">
+      {#each GOALS as g (g.label)}
+        <button type="button" class:on={s.ramp.toMax === g.toMax} aria-pressed={s.ramp.toMax === g.toMax} onclick={() => (ctrl.state.ramp.toMax = g.toMax)}>{g.label}</button>
+      {/each}
+    </div>
+    {#if !s.ramp.toMax}
+      <div class="field"><span class="lbl">To</span><Stepper label="Target tempo" value={s.ramp.targetBpm} min={BPM_MIN} max={BPM_MAX} unit="BPM" onChange={(v) => (ctrl.state.ramp.targetBpm = v)} /></div>
+      <div class="seg" role="group" aria-label="When it gets there">
+        {#each THENS as t (t.id)}
+          <button type="button" class:on={s.ramp.then === t.id} aria-pressed={s.ramp.then === t.id} onclick={() => (ctrl.state.ramp.then = t.id)}>{t.label}</button>
+        {/each}
+      </div>
+    {/if}
+    <p class="hint" class:warn={deckBpm === rampGoal(s.ramp)}>{rampSentence(s.ramp, deckBpm, s.grid.length)} Stopping returns to the starting tempo.</p>
   </PracticeSection>
 
   <PracticeSection

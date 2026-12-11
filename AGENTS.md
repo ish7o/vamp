@@ -104,9 +104,12 @@ bar; random gap click decides audible/silent once per bar; ramps can step every 
 `onFinish` fires when a duration limit ends (auto-advance).
 
 Tempo ramp: there is no start tempo. A run starts from the Deck BPM at Play and moves
-towards `targetBpm` (up or down) and stays there. `unit: 'bars'` steps `step` BPM after
-every `every` bars; `unit: 'sec'` moves `step` BPM per `every` seconds, applied at bar
-boundaries as `step * barSeconds / every`. Stopping puts the Deck back on the tempo the run
+towards the goal (`rampGoal`: `targetBpm` up or down, or `BPM_MAX` when `toMax` is "No limit"). `unit: 'bars'` steps
+`step` BPM (a whole number, 1-20) after every `every` bars; `unit: 'sec'` moves `step` BPM per `every` seconds,
+applied at bar boundaries as `step * barSeconds / every`. `then` says what happens at the goal: `stay`
+(default), `stop` (the clock stops after one bar there) or `repeat` (back to the start tempo and again;
+`nextRamp` in `tempoRamp.ts` is pure and the clock keeps the `RampRun`). `toMax` always stays.
+Stopping puts the Deck back on the tempo the run
 started from (`rampFromBpm` in `App.svelte`), and a loaded song is compared against that
 tempo during a run. The clock keeps the fractional tempo and reports the rounded
 value (`setBpm` ignores a value equal to the current rounded tempo).
@@ -205,7 +208,8 @@ clamps on Enter/blur, Escape reverts).
 - Share links: `#s=<payload>` in the fragment carries one song or album
   (`share.ts`: `{ v: SCHEMA, t, d }` with compact tuples -> JSON -> deflate-raw when available ->
   base64url). A song's practice settings are a small block holding only values that differ from
-  `LINK_DEFAULTS`, which are frozen: never change them; a new field gets a new key. Decoding is
+  `LINK_DEFAULTS`, which are frozen: never change a value; a new field gets a new key, added there with
+  what an old link meant by leaving it out (`toMax: false`, `then: 'stay'`). Decoding is
   size-capped, every field is re-validated (`validateSong`/`validateAlbum`), and a failure
   returns why (`corrupt`, `too-large`, `newer`, `unsupported`), shown in the banner.
   `App.onMount` reads the fragment before the sync effect rewrites the URL, then

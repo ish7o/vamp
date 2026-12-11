@@ -38,6 +38,8 @@ export interface Ui {
   currentSub: number
   /** The count-in is playing. */
   countingIn: boolean
+  /** A back-and-forth ramp is on its way back to the tempo it started from. */
+  rampBack: boolean
   flashTick: number
   flashAccent: boolean
   /** Library tab: an album is open (otherwise the album list shows). */

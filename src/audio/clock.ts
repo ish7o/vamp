@@ -2,8 +2,8 @@ import type { BeatState } from '../domain/constants.ts'
 import type { BeatGrid } from '../domain/beatGrid.ts'
 import type { SoundName } from '../domain/sounds.ts'
 import { SOUNDS } from '../domain/sounds.ts'
-import type { TempoRamp } from '../domain/tempoRamp.ts'
-import { nextRampBpm } from '../domain/tempoRamp.ts'
+import type { RampRun, TempoRamp } from '../domain/tempoRamp.ts'
+import { nextRamp, startRun } from '../domain/tempoRamp.ts'
 import type { MutePattern } from '../domain/mutePattern.ts'
 import { isBarAudible, isRandomMute, randomBarAudible } from '../domain/mutePattern.ts'
 import type { DurationConfig } from '../domain/state.ts'
@@ -31,6 +31,7 @@ export class MetronomeClock {
   private _sound: SoundName = 'woodblock'
   private _volume = 0.5
   private _ramp: TempoRamp | null = null
+  private _rampRun: RampRun = startRun(120)
   private _mute: MutePattern | null = null
   private _duration: DurationConfig | null = null
   private _noiseBuf: AudioBuffer | null = null
@@ -56,6 +57,8 @@ export class MetronomeClock {
   get bpm() { return this._bpm }
   get elapsedBars() { return this._barIndex }
   get elapsedSec() { return this._elapsedSec }
+  /** True while a back-and-forth ramp is on its way back to the tempo it started from. */
+  get rampBack() { return this._rampRun.back }
 
   /**
    * Ramps keep a fractional tempo inside the clock; callers only know the rounded
@@ -85,6 +88,7 @@ export class MetronomeClock {
     this._running = true
     this._bpm = Math.round(this._bpm)
     this._reportedBpm = this._bpm
+    this._rampRun = startRun(this._bpm)
     this._beatIndex = 0
     this._barIndex = 0
     this._elapsedSec = 0
@@ -195,10 +199,15 @@ export class MetronomeClock {
       this.callbacks.onBar(this._barIndex)
 
       if (this._ramp?.active) {
-        const next = nextRampBpm(this._bpm, this._ramp, this._grid.length * beatTime, this._barIndex)
-        if (next !== this._bpm) {
-          this._bpm = next
-          const shown = Math.round(next)
+        const step = nextRamp(this._bpm, this._ramp, this._rampRun, this._grid.length * beatTime, this._barIndex)
+        this._rampRun = step.run
+        if (step.stop) {
+          this.stop()
+          return
+        }
+        if (step.bpm !== this._bpm) {
+          this._bpm = step.bpm
+          const shown = Math.round(step.bpm)
           if (shown !== this._reportedBpm) {
             this._reportedBpm = shown
             this.callbacks.onBpmChange(shown)

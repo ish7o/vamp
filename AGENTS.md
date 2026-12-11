@@ -14,21 +14,26 @@ Node 20.19+ or 22.12+ (Vite 8); the repo uses `package-lock.json`, so use npm.
 - Production build: `npm run build` (runs `check` first, so a type error stops the deploy)
 - Preview build: `npm run preview`
 - Type/lint gate: `npm run check` (svelte-check + tsc). Run this after any change.
+- Release: `npm run release patch|minor|major` (commits and tags, never pushes; see Releases).
 
 There is no test suite. `npm run check` is the verification gate.
 
 ## Git workflow
 
-- Features, fixes and releases each get their own branch (`feat/…`, `fix/…`, `release/…`): one branch
-  per piece of work, one commit per step, Conventional Commits. Docs-only changes (`TODO.md`, plans in
-  `docs/`, `AGENTS.md`) need no branch and are committed straight to `master`. A step's doc updates (`AGENTS.md`, `TODO.md`,
-  `CHANGELOG.md`) go in its own commit, not a later one.
+- `preview` is the long-lived test branch and `master` is production. Work goes
+  `feat/…` or `fix/…` (from `preview`) -> `preview` -> `master`.
+- Features and fixes each get their own branch: one branch per piece of work, one commit per step,
+  Conventional Commits. Docs-only changes (`TODO.md`, plans in `docs/`, `AGENTS.md`) need no branch and
+  are committed straight to `preview`. A step's doc updates (`AGENTS.md`, `TODO.md`, `CHANGELOG.md`) go
+  in its own commit, not a later one.
+- Nothing is committed straight to `master`: it only moves by `git merge --ff-only preview`, so
+  everything on `preview` ships together. An urgent fix that can't wait for that branches from `master`,
+  is merged into `master`, then `master` is merged into `preview`.
 - Production is vamp.ishto.me on Cloudflare (`wrangler.jsonc`: `dist/` as static assets, single-page
-  fallback). A pushed branch gets a preview at its own URL, with its own storage and service worker, so
-  production data is never touched. Test there, above all changes to storage, sharing or updates.
-  Vercel can still be used for test deploys.
-- When it works, `git merge --ff-only` into `master`; pushing `master` deploys to production.
-- No separate staging branch: the branch preview is the test step.
+  fallback). Cloudflare also builds every other pushed branch with `wrangler preview`, which needs the
+  `previews` block in `wrangler.jsonc`. A preview has its own URL, storage and service worker, so
+  production data is never touched. Test on `preview`, above all changes to storage, sharing or updates;
+  keep work branches local unless they need their own preview.
 - Push only when asked.
 
 ## Stack
@@ -257,12 +262,20 @@ The manifest's `"id": "/"` is the installed app's identity: keep it when the nam
 ### Releases
 
 `CHANGELOG.md` is written by hand for users; commit messages stay developer-facing. Add user-visible
-changes under `## Unreleased` as they land. To release, by hand:
+changes under `## Unreleased` as they land, adding the heading if the last release took it.
 
-1. Move the `## Unreleased` items under `## X.Y.Z (YYYY-MM-DD)` in `CHANGELOG.md`.
-2. Set `"version"` in `package.json`.
-3. Commit `chore(release): vX.Y.Z`, then `git tag vX.Y.Z`.
-4. Push with tags; Cloudflare deploys from master.
+Release once the changes have been tested on `preview` and should go live: `patch` for fixes and small
+polish, `minor` for a new feature. Changes users can't see (docs, deploy config) need no release. A
+release commits and tags, so agents run it only when asked.
+
+1. On `preview`, `npm run release patch|minor|major` (`scripts/release.mjs`): sets the version in
+   `package.json` and the lockfile, moves `## Unreleased` under `## X.Y.Z (YYYY-MM-DD)`, builds, commits
+   `chore(release): vX.Y.Z` and makes an annotated tag. It stops if there is nothing to release.
+2. Push `preview`, `git switch master && git merge --ff-only preview`, then
+   `git push --follow-tags origin master`; Cloudflare deploys from `master`.
+
+The installed app offers Reload only when the version changes, so a user-visible change that reaches
+production without a release goes unannounced.
 
 ## Invariants and sharp edges
 

@@ -27,8 +27,10 @@ There is no test suite. `npm run check` is the verification gate.
   are committed straight to `preview`. A step's doc updates (`AGENTS.md`, `TODO.md`, `CHANGELOG.md`) go
   in its own commit, not a later one.
 - Nothing is committed straight to `master`: it only moves by `git merge --ff-only preview`, so
-  everything on `preview` ships together. An urgent fix that can't wait for that branches from `master`,
-  is merged into `master`, then `master` is merged into `preview`.
+  everything on `preview` ships together.
+- Push `master` only as part of a release: its tip is always a tagged version.
+- An urgent fix that can't wait for `preview` branches from `master`, is released by hand (the script
+  only runs on `preview`) and merged into `master`, then `master` is merged into `preview`.
 - Production is vamp.ishto.me on Cloudflare (`wrangler.jsonc`: `dist/` as static assets, single-page
   fallback). Cloudflare also builds every other pushed branch with `wrangler preview`, which needs the
   `previews` block in `wrangler.jsonc`. A preview has its own URL, storage and service worker, so
@@ -265,7 +267,8 @@ The manifest's `"id": "/"` is the installed app's identity: keep it when the nam
 changes under `## Unreleased` as they land, adding the heading if the last release took it.
 
 Release once the changes have been tested on `preview` and should go live: `patch` for fixes and small
-polish, `minor` for a new feature. Changes users can't see (docs, deploy config) need no release. A
+polish, `minor` for a new feature. Changes users can't see (docs, deploy config) don't call for a release
+of their own: they wait on `preview` for the next one. A
 release commits and tags, so agents run it only when asked.
 
 1. On `preview`, `npm run release patch|minor|major` (`scripts/release.mjs`): sets the version in

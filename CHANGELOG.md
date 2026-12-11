@@ -3,7 +3,7 @@
 Written for the people who use the app; What's new in Settings → About shows it. Each release moves the
 `Unreleased` items under a `## X.Y.Z (YYYY-MM-DD)` heading. Only `##` headings and `- ` bullets are read.
 
-## Unreleased
+## 0.2.1 (2026-12-11)
 
 - The installed app on iPhone no longer cuts off the top of the screen under the status bar.
 - The installed app on iPhone now reaches the bottom of the screen instead of leaving a gap.

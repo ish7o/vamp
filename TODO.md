@@ -31,6 +31,7 @@ Do these in order, one commit per step. The formats are described in `docs/forma
 - [ ] Remove the song row from the Deck completely
 - [ ] Rethink the count-in display (maybe light the beats up white)
 - [x] Show ramp progress: a line along the bottom of the BPM readout that fills from the start tempo to the target (the same line can show the auto stop timer)
+- [ ] Show the elapsed time in the BPM button on the Main screen
 - [ ] Swing
 - [ ] Per-click volume
 

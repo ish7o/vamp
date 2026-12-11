@@ -147,6 +147,10 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   position: relative;
   overflow: hidden;
 }
+/* installed on iOS, dvh and % can stop a status bar's height short of the screen; vh does not */
+@media (display-mode: standalone) {
+  html, body, #app, .app { height: 100vh; }
+}
 .screens { flex: 1; min-height: 0; position: relative; }
 .screen { position: absolute; inset: 0; overflow-y: auto; padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 14px; }
 

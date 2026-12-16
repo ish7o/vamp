@@ -3,7 +3,7 @@
 Written for the people who use the app; What's new in Settings → About shows it. Each release moves the
 `Unreleased` items under a `## X.Y.Z (YYYY-MM-DD)` heading. Only `##` headings and `- ` bullets are read.
 
-## Unreleased
+## 0.2.2 (2026-12-16)
 
 - The tempo ramp's step is now a whole number of BPM (1 to 20), so it takes fewer taps to set. A saved 0.5 step becomes 1.
 - The tempo ramp can have no limit: it keeps speeding up until you stop, up to 300 BPM.

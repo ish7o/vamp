@@ -3,7 +3,7 @@
 Written for the people who use the app; What's new in Settings → About shows it. Each release moves the
 `Unreleased` items under a `## X.Y.Z (YYYY-MM-DD)` heading. Only `##` headings and `- ` bullets are read.
 
-## Unreleased
+## 0.2.3 (2026-12-18)
 
 - New in Practice: the subdivision ladder. Every beat steps through more clicks, for example 1, 2, 3 and 4 (quarters, eighths, triplets, sixteenths), a few bars each. After the last step it can stay, start over, or go back down. Your beats and accents stay as they are, and the beats show the clicks as they change.
 

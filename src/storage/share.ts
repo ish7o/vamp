@@ -25,8 +25,8 @@ const MAX_DATA_LENGTH = 100_000
 // song  = [title, bpm, g, c, k, meterName, practice?]
 // album = [name, song[]]
 // `practice` is present when the song saved practice settings, and holds only the values that
-// differ from LINK_DEFAULTS: { r?: ramp, m?: mute, d?: duration, a?: 1 (auto-advance) }.
-type PracticeDiff = { r?: Record<string, unknown>; m?: Record<string, unknown>; d?: Record<string, unknown>; a?: 1 }
+// differ from LINK_DEFAULTS: { r?: ramp, m?: mute, l?: subdivision ladder, d?: duration, a?: 1 (auto-advance) }.
+type PracticeDiff = { r?: Record<string, unknown>; m?: Record<string, unknown>; l?: Record<string, unknown>; d?: Record<string, unknown>; a?: 1 }
 type SongTuple = [string, number, string, string, string, string, PracticeDiff?]
 type AlbumTuple = [string, SongTuple[]]
 type Envelope = { v: number; t: 's'; d: SongTuple } | { v: number; t: 'a'; d: AlbumTuple }
@@ -39,6 +39,7 @@ const LINK_DEFAULTS = {
   r: { active: false, step: 2, unit: 'bars', every: 4, targetBpm: 140, toMax: false, then: 'stay' },
   m: { active: false, barsOn: 4, barsOff: 2, random: false, chance: 25 },
   d: { active: false, value: 4, unit: 'bars' },
+  l: { active: false, from: 1, to: 4, every: 2, then: 'stay' },
 } as const
 
 function diff(value: object, defaults: Record<string, unknown>): Record<string, unknown> | undefined {
@@ -54,8 +55,10 @@ function practiceToDiff(p: Practice): PracticeDiff {
   const r = diff(p.ramp, LINK_DEFAULTS.r)
   const m = diff(p.mute, LINK_DEFAULTS.m)
   const d = diff(p.duration, LINK_DEFAULTS.d)
+  const l = diff(p.ladder, LINK_DEFAULTS.l)
   if (r) out.r = r
   if (m) out.m = m
+  if (l) out.l = l
   if (d) out.d = d
   if (p.autoAdvance) out.a = 1
   return out
@@ -64,8 +67,8 @@ function practiceToDiff(p: Practice): PracticeDiff {
 function diffToPractice(raw: unknown): unknown {
   if (!raw || typeof raw !== 'object') return undefined
   const o = raw as Record<string, unknown>
-  const part = (key: 'r' | 'm' | 'd') => ({ ...LINK_DEFAULTS[key], ...(o[key] && typeof o[key] === 'object' ? o[key] as object : {}) })
-  return { ramp: part('r'), mute: part('m'), duration: part('d'), autoAdvance: o.a === 1 }
+  const part = (key: 'r' | 'm' | 'd' | 'l') => ({ ...LINK_DEFAULTS[key], ...(o[key] && typeof o[key] === 'object' ? o[key] as object : {}) })
+  return { ramp: part('r'), mute: part('m'), ladder: part('l'), duration: part('d'), autoAdvance: o.a === 1 }
 }
 
 function songToTuple(song: Song): SongTuple {

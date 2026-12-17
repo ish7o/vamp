@@ -1,6 +1,8 @@
 <script lang="ts">
   import { EVERY_MAX, STEP_MAX, STEP_MIN, rampGoal, rampSentence, rampSummary, type RampThen, type RampUnit } from '../domain/tempoRamp.ts'
   import { CHANCE_DEFAULT } from '../domain/mutePattern.ts'
+  import { LADDER_EVERY_MAX, ladderSentence, ladderSummary, type LadderThen } from '../domain/subdivisionLadder.ts'
+  import { MAX_CLICKS, MIN_CLICKS } from '../domain/constants.ts'
   import type { DurationConfig } from '../domain/duration.ts'
   import { BPM_MAX, BPM_MIN } from '../domain/bpm.ts'
   import { loadPracticeClosed, savePracticeClosed } from '../storage/persistence.ts'
@@ -31,6 +33,11 @@
     { id: 'stay', label: 'Stay' },
     { id: 'stop', label: 'Stop' },
     { id: 'repeat', label: 'Back and forth' },
+  ]
+  const LADDER_THENS: { id: LadderThen; label: string }[] = [
+    { id: 'stay', label: 'Stay' },
+    { id: 'repeat', label: 'Again' },
+    { id: 'bounce', label: 'Back and forth' },
   ]
   const DURATION_UNITS: { id: DurationConfig['unit']; label: string }[] = [
     { id: 'bars', label: 'Bars' },
@@ -86,6 +93,28 @@
       </div>
     {/if}
     <p class="hint" class:warn={deckBpm === rampGoal(s.ramp)}>{rampSentence(s.ramp, deckBpm, s.grid.length)} Stopping returns to the starting tempo.</p>
+  </PracticeSection>
+
+  <PracticeSection
+    id="ladder"
+    title="Subdivision ladder"
+    description="Step every beat through more clicks, bar after bar."
+    summary={ladderSummary(s.ladder)}
+    active={s.ladder.active}
+    open={!closed.includes('ladder')}
+    onActive={(on) => (ctrl.state.ladder.active = on)}
+    onOpen={(open) => setOpen('ladder', open)}
+    tone="pattern"
+  >
+    <div class="field"><span class="lbl">From</span><Stepper label="Clicks per beat to start with" value={s.ladder.from} min={MIN_CLICKS} max={MAX_CLICKS} unit="clicks" onChange={(v) => (ctrl.state.ladder.from = v)} /></div>
+    <div class="field"><span class="lbl">To</span><Stepper label="Clicks per beat to end with" value={s.ladder.to} min={MIN_CLICKS} max={MAX_CLICKS} unit="clicks" onChange={(v) => (ctrl.state.ladder.to = v)} /></div>
+    <div class="field"><span class="lbl">Every</span><Stepper label="Each step lasts" value={s.ladder.every} min={1} max={LADDER_EVERY_MAX} unit="bars" onChange={(v) => (ctrl.state.ladder.every = v)} /></div>
+    <div class="seg" role="group" aria-label="After the last step">
+      {#each LADDER_THENS as t (t.id)}
+        <button type="button" class:on={s.ladder.then === t.id} aria-pressed={s.ladder.then === t.id} onclick={() => (ctrl.state.ladder.then = t.id)}>{t.label}</button>
+      {/each}
+    </div>
+    <p class="hint">{ladderSentence(s.ladder)} The bar keeps its beats and accents; muted clicks are ignored while it runs.</p>
   </PracticeSection>
 
   <PracticeSection

@@ -5,6 +5,8 @@ import type { TempoRamp } from './tempoRamp.ts'
 import { RAMP_DEFAULT } from './tempoRamp.ts'
 import type { MutePattern } from './mutePattern.ts'
 import { MUTE_DEFAULT } from './mutePattern.ts'
+import type { SubdivisionLadder } from './subdivisionLadder.ts'
+import { LADDER_DEFAULT } from './subdivisionLadder.ts'
 import type { SoundName } from './sounds.ts'
 import type { DurationConfig } from './duration.ts'
 import { DURATION_DEFAULT } from './duration.ts'
@@ -37,6 +39,7 @@ export interface AppState {
   elapsedSec: number
   ramp: TempoRamp
   mute: MutePattern
+  ladder: SubdivisionLadder
   duration: DurationConfig
   /** When the duration limit ends, load the next song and keep going. */
   autoAdvance: boolean
@@ -68,6 +71,7 @@ export const DEFAULT_STATE: AppState = {
   elapsedSec: 0,
   ramp: { ...RAMP_DEFAULT },
   mute: { ...MUTE_DEFAULT },
+  ladder: { ...LADDER_DEFAULT },
   duration: { ...DURATION_DEFAULT },
   autoAdvance: false,
   countIn: 0,

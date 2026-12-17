@@ -9,7 +9,8 @@ phone, and keeps everything on the device: no account, no backend, no network.
 - **Bar editing**: 1-16 beats, each with its own sound (accent, normal, quiet, off) and
   1-13 clicks that can be muted one by one, so any meter, subdivision or groove can be built.
 - **Presets**: named meters you edit in Settings.
-- **Practice**: tempo ramps toward a target BPM, gap click (bars heard / silent, or random),
+- **Practice**: tempo ramps toward a target BPM, a subdivision ladder (every beat steps through
+  more clicks), gap click (bars heard / silent, or random),
   auto stop after bars or time, auto-advance to the next song.
 - **Library**: songs and albums, with share links for a song or a whole album, plus JSON backups.
 

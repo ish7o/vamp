@@ -177,6 +177,7 @@
     libraryAlbum: false,
     currentBeat: -1,
     currentSub: -1,
+    ladderClicks: null,
     countingIn: false,
     rampBack: false,
     flashTick: 0,
@@ -376,13 +377,15 @@
     clock.setVolume(appState.volume)
     clock.setRamp(appState.ramp)
     clock.setMute(appState.mute)
+    clock.setLadder(appState.ladder)
     clock.setDuration(appState.duration)
     clock.setCountIn(appState.countIn)
   }
 
-  clock.callbacks.onBeat = (beatIndex: number, subIndex: number, barIndex: number) => {
+  clock.callbacks.onBeat = (beatIndex: number, subIndex: number, barIndex: number, _state: unknown, ladder: number | null) => {
     ui.currentBeat = beatIndex
     ui.currentSub = subIndex
+    ui.ladderClicks = ladder
     ui.countingIn = barIndex < 0
     if (subIndex === 0 && appState.flash) {
       ui.flashTick++
@@ -409,6 +412,7 @@
     }
     ui.currentBeat = -1
     ui.currentSub = -1
+    ui.ladderClicks = null
     ui.countingIn = false
     ui.rampBack = false
   }
@@ -579,8 +583,8 @@
     noteSave('library', saveLibrary(library))
   }
 
-  function practiceOf(s: { ramp: AppState['ramp']; mute: AppState['mute']; duration: AppState['duration']; autoAdvance: boolean }): Practice {
-    return clonePractice({ ramp: s.ramp, mute: s.mute, duration: s.duration, autoAdvance: s.autoAdvance })
+  function practiceOf(s: { ramp: AppState['ramp']; mute: AppState['mute']; ladder: AppState['ladder']; duration: AppState['duration']; autoAdvance: boolean }): Practice {
+    return clonePractice({ ramp: s.ramp, mute: s.mute, ladder: s.ladder, duration: s.duration, autoAdvance: s.autoAdvance })
   }
   function currentPractice(): Practice {
     return practiceOf(appState)
@@ -589,6 +593,7 @@
   function applyPractice(p: Practice) {
     appState.ramp = { ...p.ramp }
     appState.mute = { ...p.mute }
+    appState.ladder = { ...p.ladder }
     appState.duration = { ...p.duration }
     appState.autoAdvance = p.autoAdvance
   }
@@ -665,6 +670,7 @@
     normalizeSelection()
     appState.ramp = { ...s.ramp }
     appState.mute = { ...s.mute }
+    appState.ladder = { ...s.ladder }
     appState.duration = { ...s.duration }
     appState.autoAdvance = s.autoAdvance
     appState.countIn = s.countIn
@@ -991,6 +997,7 @@
     get focus() { return selection[0] ?? 0 },
     get label() { return view.label },
     get playing() { return appState.running ? { beat: ui.currentBeat, sub: ui.currentSub } : null },
+    get ladderClicks() { return appState.running ? ui.ladderClicks : null },
     tapBeat: (index) => {
       if (selection.length > 0) toggleSelect(index)
       else updateGrid(cycleCell(appState.grid, index))

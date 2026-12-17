@@ -124,7 +124,7 @@ The original palette: near-black stage with cool grey text steps and one hot amb
 ### The colour language: one colour per job
 Every control takes the colour of what it changes, so a new control explains itself by its colour:
 - **Tempo** (`--time`): the readout's arrows and tempo word, −5 −1 +1 +5, half, double, Tap, the Tempo ramp, the BPM in the pinned bar.
-- **Bar** (`--pattern`): the beats, adding and removing beats, the clicks and their count, the presets, Gap click, and in Settings the click sound and the presets section.
+- **Bar** (`--pattern`): the beats, adding and removing beats, the clicks and their count, the presets, Subdivision ladder, Gap click, and in Settings the click sound and the presets section.
 - **Run** (`--run`): Play and Stop, Count-in, Auto stop, the sounding click, the playing beat's marker, the beat flash, the song (and album) that is on the Deck.
 - **Neutral** (the text colour): everything about keeping and arranging (Library, Settings switches, tabs, the Changed bar) and all text.
 

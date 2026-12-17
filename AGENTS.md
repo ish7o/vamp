@@ -58,7 +58,8 @@ Domain logic is pure and lives in `src/domain/`. Infrastructure sits at the edge
   - `timeSignatures.ts` — presets (`{ name, grid }`: a named exact bar, 0-8, user-edited;
     `DEFAULT_PRESETS` are the eight built-in meters) and their list ops/validation,
     `meterLabel` (preset name while the pattern still matches, else "n beats").
-  - `practice.ts` — ramp + mute + duration + auto-advance bundle saved with songs.
+  - `practice.ts` — ramp + mute + ladder + duration + auto-advance bundle saved with songs.
+  - `subdivisionLadder.ts` — pure `ladderClicks(ladder, barIndex)` and the ladder's text/validation.
   - `library.ts` — `Song`, `Album`, `Library` (loose songs + albums), validation,
     import helpers.
   - `bpm.ts` — clamp + Italian tempo marks.
@@ -102,6 +103,13 @@ derived (`meterLabel`) and never changes speed. Accent groups (`2+2+3`) are just
 beats are `accent`. A count-in (`setCountIn`, 0-2 bars) plays before bar 1 and is not a
 bar; random gap click decides audible/silent once per bar; ramps can step every N bars;
 `onFinish` fires when a duration limit ends (auto-advance).
+
+Subdivision ladder: `from`/`to` (1-13 clicks per beat) stepped every `every` bars, then `stay` on the
+last step, `repeat` from the first, or `bounce` back down. While it is on, every beat of the bar plays
+the step's click count, all clicks sounding (a beat's own count and muted clicks are ignored); the beats,
+their sounds and the meter stay. The count-in plays the bar as it is. The step depends only on the bar
+index (`ladderClicks`), so the clock keeps no run state. The clock passes the step to `onBeat`; it is shown
+as `ui.ladderClicks` in the Deck's bar cells (`BarModel.ladderClicks`) and never written to the grid.
 
 Tempo ramp: there is no start tempo. A run starts from the Deck BPM at Play and moves
 towards the goal (`rampGoal`: `targetBpm` up or down, or `BPM_MAX` when `toMax` is "No limit"). `unit: 'bars'` steps
@@ -188,7 +196,7 @@ looks different, or one of four dark-only Wada palettes, which only set tokens i
 hooks are listed there). Choosing a Wada palette sets the dark theme and disables Light / Match system.
 A new control picks the tone of what it changes; it never adds a colour of its own.
 
-### Practice tab (ramp / gap click / auto stop)
+### Practice tab (ramp / subdivision ladder / gap click / auto stop)
 
 Practice settings are live like everything else: edits write `appState` directly and reach
 the clock at the next bar (`onBar` re-runs `syncClock()`).

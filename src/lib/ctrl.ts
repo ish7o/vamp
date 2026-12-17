@@ -36,6 +36,8 @@ export interface Ui {
   holdLearned: boolean
   currentBeat: number
   currentSub: number
+  /** Clicks per beat the subdivision ladder gave the bar now playing; null when it is not stepping. */
+  ladderClicks: number | null
   /** The count-in is playing. */
   countingIn: boolean
   /** A back-and-forth ramp is on its way back to the tempo it started from. */
@@ -186,6 +188,8 @@ export interface BarModel {
   label: string
   /** The beat and click sounding now, or null when this bar is not playing. */
   playing: { beat: number; sub: number } | null
+  /** While the subdivision ladder plays, the clicks per beat shown instead of each beat's own (all sounding). */
+  ladderClicks?: number | null
   tapBeat: (index: number) => void
   toggleSelect: (index: number) => void
   addBeat: () => void

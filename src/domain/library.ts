@@ -12,7 +12,7 @@ export interface Song {
   grid: BeatGrid
   /** Name of the meter preset last used (the "6/8" label); the label is never a control. */
   meterName?: string
-  /** Practice setup saved with the song (ramp, gap click, duration, auto-advance). */
+  /** Practice setup saved with the song (ramp, subdivision ladder, gap click, duration, auto-advance). */
   practice?: Practice
 }
 

@@ -106,7 +106,9 @@
   <div class="cells" class:two={beatRows === 2} data-tour={bar === ctrl.deck ? 'beats' : undefined} style="--cols: {cols}" bind:clientWidth={cellsW} bind:clientHeight={cellsH}>
     {#each bar.grid as beat, i (i)}
       {@const isNow = bar.playing?.beat === i}
-      {@const g = group(beat.clicks.length)}
+      {@const lad = bar.ladderClicks ?? null}
+      {@const n = lad ?? beat.clicks.length}
+      {@const g = group(n)}
       {@const isSel = bar.selection.includes(i)}
       <button
         type="button"
@@ -114,7 +116,7 @@
         class:sel={isSel}
         class:now={isNow}
         aria-pressed={isSel}
-        aria-label="Beat {i + 1}, {FULL[beat.state]}, {beat.clicks.length} click{beat.clicks.length === 1 ? '' : 's'}"
+        aria-label="Beat {i + 1}, {FULL[beat.state]}, {n} click{n === 1 ? '' : 's'}"
         onpointerdown={(e) => down(e, i)}
         onpointermove={move}
         onpointerup={(e) => up(e, i)}
@@ -127,10 +129,11 @@
         {#if holding === i}<span class="hold" aria-hidden="true"></span>{/if}
         <span class="n">{i + 1}</span>
         <span class="dots" style="--c: {g.c}; --r: {g.r}">
-          {#each split(beat.clicks.length, g.r) as row, k (k)}
+          {#each split(n, g.r) as row, k (k)}
             <span class="drow">
               {#each row as j (j)}
-                <i class:off={!beat.clicks[j]} class:tick={isNow && bar.playing?.sub === j && beat.clicks[j]}></i>
+                {@const on = lad !== null || beat.clicks[j]}
+                <i class:off={!on} class:tick={isNow && bar.playing?.sub === j && on}></i>
               {/each}
             </span>
           {/each}

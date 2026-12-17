@@ -9,6 +9,8 @@ import type { TempoRamp } from '../domain/tempoRamp.ts'
 import { RAMP_DEFAULT, validateRamp } from '../domain/tempoRamp.ts'
 import type { MutePattern } from '../domain/mutePattern.ts'
 import { MUTE_DEFAULT, validateMute } from '../domain/mutePattern.ts'
+import type { SubdivisionLadder } from '../domain/subdivisionLadder.ts'
+import { LADDER_DEFAULT, validateLadder } from '../domain/subdivisionLadder.ts'
 import { DURATION_DEFAULT, validateDuration } from '../domain/duration.ts'
 import type { Theme, CountIn, Palette } from '../domain/state.ts'
 import { PALETTES } from '../domain/state.ts'
@@ -31,6 +33,7 @@ export interface UserSettings {
   activeSongId: string | null
   ramp: TempoRamp
   mute: MutePattern
+  ladder: SubdivisionLadder
   duration: DurationConfig
   autoAdvance: boolean
   countIn: CountIn
@@ -97,6 +100,7 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   activeSongId: null,
   ramp: { ...RAMP_DEFAULT },
   mute: { ...MUTE_DEFAULT },
+  ladder: { ...LADDER_DEFAULT },
   duration: { ...DURATION_DEFAULT },
   autoAdvance: false,
   countIn: 0,
@@ -129,6 +133,7 @@ export function extractUserSettings(state: AppState): UserSettings {
     activeSongId: state.activeSongId,
     ramp: { ...state.ramp },
     mute: { ...state.mute },
+    ladder: { ...state.ladder },
     duration: { ...state.duration },
     autoAdvance: state.autoAdvance,
     countIn: state.countIn,
@@ -179,6 +184,9 @@ export function validateSettings(raw: unknown): UserSettings {
   // Mute
   const mute = validateMute(obj.mute)
 
+  // Subdivision ladder (absent in data saved before it existed: off)
+  const ladder = validateLadder(obj.ladder)
+
   // Duration
   const duration = validateDuration(obj.duration)
 
@@ -196,7 +204,7 @@ export function validateSettings(raw: unknown): UserSettings {
   const palette: Palette = (PALETTES as readonly unknown[]).includes(obj.palette) ? (obj.palette as Palette) : 'original'
 
   return {
-    bpm, grid, meterName, presets, sound, volume, wakeLock, activeAlbumId, activeSongId, ramp, mute, duration,
+    bpm, grid, meterName, presets, sound, volume, wakeLock, activeAlbumId, activeSongId, ramp, mute, ladder, duration,
     autoAdvance: obj.autoAdvance === true,
     countIn,
     theme,

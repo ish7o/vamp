@@ -6,11 +6,13 @@ import type { RampRun, TempoRamp } from '../domain/tempoRamp.ts'
 import { nextRamp, startRun } from '../domain/tempoRamp.ts'
 import type { MutePattern } from '../domain/mutePattern.ts'
 import { isBarAudible, isRandomMute, randomBarAudible } from '../domain/mutePattern.ts'
+import type { SubdivisionLadder } from '../domain/subdivisionLadder.ts'
+import { ladderClicks } from '../domain/subdivisionLadder.ts'
 import type { DurationConfig } from '../domain/state.ts'
 
 export interface SchedulerCallbacks {
-  /** `barIndex` is -1 while the count-in plays. */
-  onBeat: (beatIndex: number, subIndex: number, barIndex: number, state: BeatState) => void
+  /** `barIndex` is -1 while the count-in plays; `ladder` is the clicks per beat the subdivision ladder gave this bar, else null. */
+  onBeat: (beatIndex: number, subIndex: number, barIndex: number, state: BeatState, ladder: number | null) => void
   onBar: (barIndex: number) => void
   onBpmChange: (bpm: number) => void
   onStop: () => void
@@ -33,6 +35,7 @@ export class MetronomeClock {
   private _ramp: TempoRamp | null = null
   private _rampRun: RampRun = startRun(120)
   private _mute: MutePattern | null = null
+  private _ladder: SubdivisionLadder | null = null
   private _duration: DurationConfig | null = null
   private _noiseBuf: AudioBuffer | null = null
 
@@ -70,6 +73,7 @@ export class MetronomeClock {
   setVolume(v: number) { this._volume = Math.max(0, Math.min(1, v)) }
   setRamp(r: TempoRamp | null) { this._ramp = r }
   setMute(m: MutePattern | null) { this._mute = m }
+  setLadder(l: SubdivisionLadder | null) { this._ladder = l }
   setDuration(d: DurationConfig | null) { this._duration = d }
   /** Bars of clicks played before bar 1; they count as no bar, no time, and ignore gap click and ramp. */
   setCountIn(bars: number) { this._countInBars = Math.max(0, Math.min(2, Math.round(bars) || 0)) }
@@ -148,9 +152,11 @@ export class MetronomeClock {
     const beatTime = 60 / this._bpm
     const beatIndex = this._beatIndex % this._grid.length
     const beat = this._grid[beatIndex]
-    const subCount = beat.clicks.length
-    const subTime = beatTime / subCount
     const counting = this._countInLeft > 0
+    // The ladder replaces every beat's click count (and its muted clicks) for the bar; the count-in plays the bar as it is.
+    const ladder = !counting && this._ladder?.active ? ladderClicks(this._ladder, this._barIndex) : null
+    const subCount = ladder ?? beat.clicks.length
+    const subTime = beatTime / subCount
     // Random gap click: one coin flip per bar, taken at its first beat.
     if (!counting && beatIndex === 0 && isRandomMute(this._mute)) {
       this._randomAudible = randomBarAudible(this._mute!, Math.random())
@@ -165,7 +171,7 @@ export class MetronomeClock {
       const time = this.nextSchedTime + s * subTime
 
       // First click of the beat plays the beat's sound, the rest play default.
-      const clickState: BeatState = (beat.state === 'silent' || !beat.clicks[s])
+      const clickState: BeatState = (beat.state === 'silent' || (ladder === null && !beat.clicks[s]))
         ? 'silent'
         : (s === 0 ? beat.state : 'normal')
 
@@ -176,7 +182,7 @@ export class MetronomeClock {
       const delayMs = Math.max(0, (time - this.ctx.currentTime) * 1000)
       setTimeout(() => {
         if (this._running) {
-          this.callbacks.onBeat(beatIndex, s, counting ? -1 : this._barIndex, clickState)
+          this.callbacks.onBeat(beatIndex, s, counting ? -1 : this._barIndex, clickState, ladder)
         }
       }, delayMs)
     }

@@ -38,6 +38,7 @@ Do these in order, one commit per step. The formats are described in `docs/forma
 ## Practice
 
 - [x] Tempo ramp: no limit, stop at the goal, or back and forth between the start tempo and the goal
+- [x] Subdivision ladder: every beat steps through more clicks, bar after bar
 - [ ] Speed trainer that raises the tempo after a clean run
 
 ## Library

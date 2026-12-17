@@ -14,6 +14,10 @@ export interface Song {
   meterName?: string
   /** Practice setup saved with the song (ramp, subdivision ladder, gap click, duration, auto-advance). */
   practice?: Practice
+  /** The fastest tempo played cleanly, set by hand or from a ramp. Personal: never in share links. */
+  bestBpm?: number
+  /** Free notes. Personal: never in share links. */
+  notes?: string
 }
 
 export interface Album {
@@ -29,6 +33,7 @@ export interface Library {
 }
 
 const MAX_NAME_LENGTH = 60
+export const MAX_NOTES_LENGTH = 1000
 /** Per list: each album, and the loose songs. Loading keeps only this many, so adding stops here. */
 export const MAX_SONGS_PER_LIST = 200
 export const MAX_ALBUMS = 100
@@ -96,6 +101,8 @@ export function cloneSong(song: Song, newIdentity = false): Song {
     grid: cloneGrid(song.grid),
     ...(song.meterName ? { meterName: song.meterName } : {}),
     ...(song.practice ? { practice: clonePractice(song.practice) } : {}),
+    ...(song.bestBpm !== undefined ? { bestBpm: song.bestBpm } : {}),
+    ...(song.notes ? { notes: song.notes } : {}),
   }
 }
 
@@ -189,6 +196,8 @@ export function validateSong(raw: unknown): Song | null {
     grid,
     ...(typeof o.meterName === 'string' && o.meterName.trim() ? { meterName: o.meterName.trim().slice(0, 12) } : {}),
     ...(validatePractice(o.practice) ? { practice: validatePractice(o.practice) as Practice } : {}),
+    ...(typeof o.bestBpm === 'number' && Number.isFinite(o.bestBpm) ? { bestBpm: clampBpm(o.bestBpm) } : {}),
+    ...(typeof o.notes === 'string' && o.notes.trim() ? { notes: o.notes.slice(0, MAX_NOTES_LENGTH) } : {}),
   }
 }
 

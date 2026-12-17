@@ -22,7 +22,7 @@ export type ShareResult = { ok: true; payload: SharedPayload } | { ok: false; re
 const MAX_JSON_BYTES = 512 * 1024
 const MAX_DATA_LENGTH = 100_000
 
-// song  = [title, bpm, g, c, k, meterName, practice?]
+// song  = [title, bpm, g, c, k, meterName, practice?]; a song's best tempo and notes are personal and never go in a link
 // album = [name, song[]]
 // `practice` is present when the song saved practice settings, and holds only the values that
 // differ from LINK_DEFAULTS: { r?: ramp, m?: mute, l?: subdivision ladder, d?: duration, a?: 1 (auto-advance) }.

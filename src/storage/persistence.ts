@@ -42,6 +42,7 @@ export interface UserSettings {
   largeType: boolean
   leftHanded: boolean
   flash: boolean
+  offerBest: boolean
 }
 
 /** Name-neutral keys, so renaming the app never touches saved data. */
@@ -109,6 +110,7 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   largeType: false,
   leftHanded: false,
   flash: false,
+  offerBest: true,
 }
 
 /** Check if running as an installed PWA / standalone mode */
@@ -142,6 +144,7 @@ export function extractUserSettings(state: AppState): UserSettings {
     largeType: state.largeType,
     leftHanded: state.leftHanded,
     flash: state.flash,
+    offerBest: state.offerBest,
   }
 }
 
@@ -212,6 +215,7 @@ export function validateSettings(raw: unknown): UserSettings {
     largeType: obj.largeType === true,
     leftHanded: obj.leftHanded === true,
     flash: obj.flash === true,
+    offerBest: obj.offerBest !== false,
   }
 }
 

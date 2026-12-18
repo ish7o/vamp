@@ -51,6 +51,8 @@ export interface AppState {
   leftHanded: boolean
   /** Flash the screen on every beat. */
   flash: boolean
+  /** After a ramp run, offer to save the tempo it reached as the loaded song's best. */
+  offerBest: boolean
   /** Album being browsed/cued; null = the loose songs. */
   activeAlbumId: string | null
   /** Song last loaded onto the deck; null when the deck is not tied to a song. */
@@ -80,6 +82,7 @@ export const DEFAULT_STATE: AppState = {
   largeType: false,
   leftHanded: false,
   flash: false,
+  offerBest: true,
   activeAlbumId: DEFAULT_LIBRARY.albums[0]?.id ?? null,
   activeSongId: null,
 }

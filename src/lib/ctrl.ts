@@ -155,6 +155,7 @@ export interface Actions {
   setVolume: (volume: number) => void
   toggleWake: () => void
   setFlash: (on: boolean) => void
+  setOfferBest: (on: boolean) => void
   setTheme: (theme: Theme) => void
   /** A Wada palette is dark only, so choosing one also sets the dark theme. */
   setPalette: (palette: Palette) => void

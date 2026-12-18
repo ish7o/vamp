@@ -413,7 +413,7 @@
   // After a ramp run on an unchanged loaded song: offer the fastest tempo it reached when that beats the song's best.
   function offerBest(from: number) {
     const song = activeRef?.song
-    if (!song || ui.tour !== null || rampPeakBpm <= from) return
+    if (!song || !appState.offerBest || ui.tour !== null || rampPeakBpm <= from) return
     if (JSON.stringify(appState.grid) !== JSON.stringify(song.grid)) return
     if (rampPeakBpm > (song.bestBpm ?? 0)) ui.bestOffer = { songId: song.id, bpm: rampPeakBpm }
   }
@@ -696,6 +696,7 @@
     appState.largeType = s.largeType
     appState.leftHanded = s.leftHanded
     appState.flash = s.flash
+    appState.offerBest = s.offerBest
     syncClock()
   }
 
@@ -964,6 +965,7 @@
     setVolume: (volume) => { appState.volume = volume; clock.setVolume(volume) },
     toggleWake: () => { appState.wakeLock = !appState.wakeLock; void updateWakeLock() },
     setFlash: (on) => { appState.flash = on },
+    setOfferBest: (on) => { appState.offerBest = on },
     setTheme: (theme) => { appState.theme = theme },
     setPalette: (palette) => {
       appState.palette = palette

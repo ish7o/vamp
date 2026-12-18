@@ -145,6 +145,14 @@
   </section>
 
   <section class="panel">
+    <h2>Practice</h2>
+    <button type="button" class="switch" role="switch" aria-checked={ctrl.state.offerBest} onclick={() => ctrl.act.setOfferBest(!ctrl.state.offerBest)}>
+      <span>Offer to save a new best tempo</span><span class="mark"></span>
+    </button>
+    <p class="hint">After a tempo ramp on a loaded song, ask whether to keep the tempo it reached as the song's best.</p>
+  </section>
+
+  <section class="panel">
     <h2>Appearance</h2>
     <div class="palettes" role="group" aria-label="Colours">
       {#each PALETTE_CHIPS as p (p.id)}

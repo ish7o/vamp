@@ -144,7 +144,8 @@ its actions panel in the album view (Best tempo with "Use the current tempo", an
 personal: backups keep them, share links never carry them, and loading a song does not touch them.
 After a ramp run stops, `App.svelte` (`offerBest`) sets `ui.bestOffer` when a song is loaded, the Deck's bar
 still equals the song's, the run's fastest tempo (`rampPeakBpm`, above where it started) beats the song's best,
-and no tour is running; an info `Banner` ("Reached 132 BPM on X. Save as its best?") shows it while stopped.
+no tour is running and Settings → Practice → "Offer to save a new best tempo" (`offerBest`, on by default and
+saved with the settings; absent in older data means on) is on; an info `Banner` ("Reached 132 BPM on X. Save as its best?") shows it while stopped.
 It clears on the next Play, Save or ✕, and survives auto-advance (it names its own song). The song row's ✕ (`unloadSong`) sets
 `activeSongId` to null but keeps tempo, bar, playback and the cue album; it turns auto-advance off.
 

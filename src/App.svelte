@@ -63,6 +63,7 @@
     removeSong,
     renameAlbum,
     renameSong,
+    MAX_NOTES_LENGTH,
     saveImportedAlbum,
     saveImportedSong,
     songsIn,
@@ -870,6 +871,11 @@
         meterName: appState.meterName ?? undefined,
         practice: currentPractice(),
       }))
+    },
+    setSongBest: (song, bpm) => commitLibrary(updateSong(library, song.id, { bestBpm: bpm === null ? undefined : clampBpm(bpm) })),
+    setSongNotes: (song, text) => {
+      const notes = text.trim() ? text.slice(0, MAX_NOTES_LENGTH) : undefined
+      if (notes !== song.notes) commitLibrary(updateSong(library, song.id, { notes }))
     },
     revertSong: () => { if (activeRef) loadSong(activeRef.song, activeRef.albumId) },
     unloadSong: () => {

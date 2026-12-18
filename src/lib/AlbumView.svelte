@@ -2,7 +2,10 @@
   import { tick } from 'svelte'
   import { slide } from 'svelte/transition'
   import { meterLabel } from '../domain/timeSignatures.ts'
+  import { BPM_MAX, BPM_MIN } from '../domain/bpm.ts'
+  import { MAX_NOTES_LENGTH } from '../domain/library.ts'
   import Notice from './Notice.svelte'
+  import Stepper from './Stepper.svelte'
   import { motionMs } from './motion.ts'
   import { sortable } from './sortable.ts'
   import { useCtrl } from './ctrl.ts'
@@ -96,7 +99,7 @@
         <button type="button" class="loadsong" onclick={() => load(song.id)}>
           <span class="ix">{String(i + 1).padStart(2, '0')}</span>
           <span class="t">{song.title}</span>
-          <span class="s">{song.bpm} · {meterLabel(song.grid, song.meterName, ctrl.state.presets)}</span>
+          <span class="s">{song.bpm} · {meterLabel(song.grid, song.meterName, ctrl.state.presets)}{song.bestBpm === undefined ? '' : ` · best ${song.bestBpm}`}</span>
         </button>
         <button type="button" class="more" aria-expanded={open === song.id} aria-label="Actions for {song.title}" onclick={() => (open = open === song.id ? null : song.id)}>•••</button>
         <button type="button" class="sort-handle" data-sort-handle disabled={songs.length < 2} aria-label="Move {song.title}: drag, or use the up and down arrow keys"></button>
@@ -112,6 +115,26 @@
           {#if current && ctrl.view.modified}
             <button type="button" class="btn primary wide" onclick={ctrl.act.updateSong}>Update with the current setup</button>
           {/if}
+          <div class="lbl">Best tempo</div>
+          {#if song.bestBpm === undefined}
+            <button type="button" class="btn wide" onclick={() => ctrl.act.setSongBest(song, ctrl.view.rampStartBpm)}>Use the current tempo ({ctrl.view.rampStartBpm} BPM)</button>
+          {:else}
+            <Stepper label="Best tempo of {song.title}" value={song.bestBpm} min={BPM_MIN} max={BPM_MAX} unit="BPM" onChange={(v) => ctrl.act.setSongBest(song, v)} />
+            <div class="row2">
+              <button type="button" class="btn" onclick={() => ctrl.act.setSongBest(song, ctrl.view.rampStartBpm)}>Use the current tempo</button>
+              <button type="button" class="btn" onclick={() => ctrl.act.setSongBest(song, null)}>Clear</button>
+            </div>
+          {/if}
+          <label class="lbl" for="notes-{song.id}">Notes</label>
+          <textarea
+            id="notes-{song.id}"
+            class="notes"
+            rows="3"
+            maxlength={MAX_NOTES_LENGTH}
+            placeholder="Only on this device and in backups, never in share links."
+            value={song.notes ?? ''}
+            onblur={(e) => ctrl.act.setSongNotes(song, e.currentTarget.value)}
+          ></textarea>
           <div class="lbl">Move to</div>
           <div class="chips">
             {#if albumId !== null}
@@ -148,6 +171,10 @@
   .actions { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px dashed var(--line-hi); margin-bottom: 2px; }
   .actions.two { display: grid; grid-template-columns: 1fr 1fr; margin: 0; }
   .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .notes { width: 100%; resize: vertical; padding: 8px 10px; background: var(--bg); border: 1px solid var(--line-hi); border-radius: 0; outline: 0; font-size: 0.85rem; line-height: 1.4; }
+  .notes:focus { box-shadow: inset 0 -3px 0 var(--signal); }
+  .notes::placeholder { color: var(--muted); }
   .songs { display: flex; flex-direction: column; gap: 4px; }
   .song { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--hit) * 1.2) var(--hit); border: 1px solid var(--line-hi); background: var(--surface); }
   .song .sort-handle { border-left: 1px solid var(--line); }

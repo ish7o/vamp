@@ -139,7 +139,9 @@ Volume goes straight to `clock.setVolume`.
 Library: `appState.activeSongId` is the song last loaded onto the deck;
 `activeAlbumId` is the browsed/containing album (`null` = loose songs). Songs and
 albums are referenced by id, never by title. Loading a song copies it onto the
-deck; later deck edits do not write back to the song. The song row's ✕ (`unloadSong`) sets
+deck; later deck edits do not write back to the song. A song may also hold `bestBpm` and `notes`, set in
+its actions panel in the album view (Best tempo with "Use the current tempo", and a notes box). They are
+personal: backups keep them, share links never carry them, and loading a song does not touch them. The song row's ✕ (`unloadSong`) sets
 `activeSongId` to null but keeps tempo, bar, playback and the cue album; it turns auto-advance off.
 
 Feedback: there is no toast and no Undo. Deleting saved things (songs, albums, presets, restoring the

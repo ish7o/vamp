@@ -3,6 +3,10 @@
 Written for the people who use the app; What's new in Settings → About shows it. Each release moves the
 `Unreleased` items under a `## X.Y.Z (YYYY-MM-DD)` heading. Only `##` headings and `- ` bullets are read.
 
+## Unreleased
+
+- Each song can now keep a best tempo (say, your top paradiddle speed) and notes. Open a song's ••• in the Library: "Use the current tempo" sets the best from the Deck. The best shows next to the song. They stay on your device and in backups, and are not included when you share a song.
+
 ## 0.2.3 (2026-12-18)
 
 - New in Practice: the subdivision ladder. Every beat steps through more clicks, for example 1, 2, 3 and 4 (quarters, eighths, triplets, sixteenths), a few bars each. After the last step it can stay, start over, or go back down. Your beats and accents stay as they are, and the beats show the clicks as they change.

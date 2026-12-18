@@ -133,6 +133,9 @@ export interface Actions {
   /** Cut the deck loose from its song (tempo, bar and playback stay; auto-advance turns off). */
   unloadSong: () => void
   renameSong: (song: Song) => void
+  /** Set or clear (`null`) a song's best tempo; personal, never in share links. */
+  setSongBest: (song: Song, bpm: number | null) => void
+  setSongNotes: (song: Song, text: string) => void
   /** Move a song to `index` inside its own list. */
   moveSong: (song: Song, index: number) => void
   moveAlbum: (album: Album, index: number) => void

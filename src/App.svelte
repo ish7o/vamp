@@ -169,6 +169,8 @@
 
   // The Deck tempo when a ramp run started; stopping returns to it.
   let rampFromBpm: number | null = $state(null)
+  // The fastest tempo that run reached (a back-and-forth ramp turns around, so the tempo at Stop can be lower).
+  let rampPeakBpm = 0
   let noticeTimer: ReturnType<typeof setTimeout> | undefined
 
   const ui: Ui = $state({
@@ -179,6 +181,7 @@
     currentBeat: -1,
     currentSub: -1,
     ladderClicks: null,
+    bestOffer: null,
     countingIn: false,
     rampBack: false,
     flashTick: 0,
@@ -220,6 +223,7 @@
   const selection = $derived(clampSelection(ui.selectedBeats, appState.grid.length))
   const activeRef = $derived(appState.activeSongId ? findSong(library, appState.activeSongId) : null)
   // The cue walks the loaded song's container; before any song is loaded, the browsed album.
+  const offeredSong = $derived(ui.bestOffer ? (findSong(library, ui.bestOffer.songId)?.song ?? null) : null)
   const cueAlbumId = $derived(activeRef ? activeRef.albumId : appState.activeAlbumId)
   const cueSongs = $derived(songsIn(library, cueAlbumId))
   const cueIndex = $derived(cueSongs.findIndex((s) => s.id === appState.activeSongId))
@@ -402,12 +406,22 @@
 
   clock.callbacks.onBpmChange = (bpm: number) => {
     appState.bpm = bpm
+    rampPeakBpm = Math.max(rampPeakBpm, bpm)
     ui.rampBack = clock.rampBack
+  }
+
+  // After a ramp run on an unchanged loaded song: offer the fastest tempo it reached when that beats the song's best.
+  function offerBest(from: number) {
+    const song = activeRef?.song
+    if (!song || ui.tour !== null || rampPeakBpm <= from) return
+    if (JSON.stringify(appState.grid) !== JSON.stringify(song.grid)) return
+    if (rampPeakBpm > (song.bestBpm ?? 0)) ui.bestOffer = { songId: song.id, bpm: rampPeakBpm }
   }
 
   clock.callbacks.onStop = () => {
     appState.running = false
     if (rampFromBpm !== null) {
+      offerBest(rampFromBpm)
       setBpm(rampFromBpm)
       rampFromBpm = null
     }
@@ -437,6 +451,8 @@
       clock.stop()
     } else {
       rampFromBpm = appState.ramp.active ? appState.bpm : null
+      rampPeakBpm = appState.bpm
+      ui.bestOffer = null
       syncClock()
       clock.start()
       appState.elapsedSec = 0
@@ -872,6 +888,13 @@
         practice: currentPractice(),
       }))
     },
+    saveBestOffer: () => {
+      const offer = ui.bestOffer
+      ui.bestOffer = null
+      const found = offer ? findSong(library, offer.songId) : null
+      if (offer && found && offer.bpm > (found.song.bestBpm ?? 0)) commitLibrary(updateSong(library, offer.songId, { bestBpm: offer.bpm }))
+    },
+    dismissBestOffer: () => { ui.bestOffer = null },
     setSongBest: (song, bpm) => commitLibrary(updateSong(library, song.id, { bestBpm: bpm === null ? undefined : clampBpm(bpm) })),
     setSongNotes: (song, text) => {
       const notes = text.trim() ? text.slice(0, MAX_NOTES_LENGTH) : undefined
@@ -1164,6 +1187,15 @@
         ? { label: 'Reload', run: () => location.reload() }
         : { label: "What's new", run: () => { ui.whatsNew = true; dismissUpdate() } }}
       onDismiss={dismissUpdate}
+    />
+  {/if}
+
+  {#if offeredSong && ui.bestOffer && !appState.running}
+    <Banner
+      text="Reached {ui.bestOffer.bpm} BPM on {offeredSong.title}. Save as its best?"
+      tone="info"
+      action={{ label: 'Save', run: act.saveBestOffer }}
+      onDismiss={act.dismissBestOffer}
     />
   {/if}
 

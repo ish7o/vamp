@@ -38,6 +38,8 @@ export interface Ui {
   currentSub: number
   /** Clicks per beat the subdivision ladder gave the bar now playing; null when it is not stepping. */
   ladderClicks: number | null
+  /** A ramp run reached a new best tempo for a song: offered for saving once stopped. */
+  bestOffer: { songId: string; bpm: number } | null
   /** The count-in is playing. */
   countingIn: boolean
   /** A back-and-forth ramp is on its way back to the tempo it started from. */
@@ -133,6 +135,9 @@ export interface Actions {
   /** Cut the deck loose from its song (tempo, bar and playback stay; auto-advance turns off). */
   unloadSong: () => void
   renameSong: (song: Song) => void
+  /** Save or drop the best tempo a ramp run offered (`ui.bestOffer`). */
+  saveBestOffer: () => void
+  dismissBestOffer: () => void
   /** Set or clear (`null`) a song's best tempo; personal, never in share links. */
   setSongBest: (song: Song, bpm: number | null) => void
   setSongNotes: (song: Song, text: string) => void

@@ -6,6 +6,7 @@ Written for the people who use the app; What's new in Settings → About shows i
 ## Unreleased
 
 - Each song can now keep a best tempo (say, your top paradiddle speed) and notes. Open a song's ••• in the Library: "Use the current tempo" sets the best from the Deck. The best shows next to the song. They stay on your device and in backups, and are not included when you share a song.
+- After a tempo ramp on a song you loaded, the app offers to save the fastest tempo it reached as that song's best, when it beats the old one.
 
 ## 0.2.3 (2026-12-18)
 

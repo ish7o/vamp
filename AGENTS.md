@@ -141,7 +141,11 @@ Library: `appState.activeSongId` is the song last loaded onto the deck;
 albums are referenced by id, never by title. Loading a song copies it onto the
 deck; later deck edits do not write back to the song. A song may also hold `bestBpm` and `notes`, set in
 its actions panel in the album view (Best tempo with "Use the current tempo", and a notes box). They are
-personal: backups keep them, share links never carry them, and loading a song does not touch them. The song row's ✕ (`unloadSong`) sets
+personal: backups keep them, share links never carry them, and loading a song does not touch them.
+After a ramp run stops, `App.svelte` (`offerBest`) sets `ui.bestOffer` when a song is loaded, the Deck's bar
+still equals the song's, the run's fastest tempo (`rampPeakBpm`, above where it started) beats the song's best,
+and no tour is running; an info `Banner` ("Reached 132 BPM on X. Save as its best?") shows it while stopped.
+It clears on the next Play, Save or ✕, and survives auto-advance (it names its own song). The song row's ✕ (`unloadSong`) sets
 `activeSongId` to null but keeps tempo, bar, playback and the cue album; it turns auto-advance off.
 
 Feedback: there is no toast and no Undo. Deleting saved things (songs, albums, presets, restoring the

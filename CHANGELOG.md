@@ -3,7 +3,7 @@
 Written for the people who use the app; What's new in Settings → About shows it. Each release moves the
 `Unreleased` items under a `## X.Y.Z (YYYY-MM-DD)` heading. Only `##` headings and `- ` bullets are read.
 
-## Unreleased
+## 0.2.4 (2026-12-18)
 
 - Each song can now keep a best tempo (say, your top paradiddle speed) and notes. Open a song's ••• in the Library: "Use the current tempo" sets the best from the Deck. The best shows next to the song. They stay on your device and in backups, and are not included when you share a song.
 - After a tempo ramp on a song you loaded, the app offers to save the fastest tempo it reached as that song's best, when it beats the old one. You can turn this off in Settings → Practice.
